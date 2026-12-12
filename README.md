@@ -46,7 +46,7 @@ Each house has a small sign with the repository it stands for; rest the mouse on
 
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
-- **Display:** season, position, project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
+- **Display:** season, position, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
 - **Projects:** every repository found, with commit counts
 - **AI tools:** what is tracked today, and a switch to turn tracking off
 - **Settings:** hide the hamlet, start with Windows, language (English or Turkish)

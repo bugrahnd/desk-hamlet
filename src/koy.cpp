@@ -7,11 +7,12 @@
 #include <dwmapi.h>
 #include <time.h>
 #include <stdio.h>
-#define VER L"1.3.0"
+#define VER L"1.3.1"
 using std::wstring; using std::vector;
 u32* ATL;
 static HWND hMain,hV; static HINSTANCE hI; static bool paused=false,covered=false; static int pos=0; /* 0 sol 1 orta 2 sag */ static wstring DIR; static UINT WM_TBC;
 static bool aiOn=true; static int langOpt=0; /* 0 otomatik 1 tr 2 en */ static void setLang(){TR=langOpt?langOpt==1:PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_TURKISH;}
+static int fpsOpt=2; static const int FPS_[3]={15,30,60}; static double qms(){static LARGE_INTEGER f={};LARGE_INTEGER n;if(!f.QuadPart)QueryPerformanceFrequency(&f);QueryPerformanceCounter(&n);return n.QuadPart*1000.0/f.QuadPart;}
 static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
 
 // --- metin ----------------------------------------------------------------
@@ -46,13 +47,14 @@ static void startScan(){if(InterlockedExchange(&scanning,1))return;CloseHandle(C
 static wstring u16(const std::string&s){int n=MultiByteToWideChar(CP_UTF8,0,s.c_str(),(int)s.size(),0,0);wstring w(n,0);MultiByteToWideChar(CP_UTF8,0,s.c_str(),(int)s.size(),&w[0],n);return w;}
 static std::string u8s(const wstring&s){int n=WideCharToMultiByte(CP_UTF8,0,s.c_str(),(int)s.size(),0,0,0,0);std::string w(n,0);WideCharToMultiByte(CP_UTF8,0,s.c_str(),(int)s.size(),&w[0],n,0,0);return w;}
 static bool seeded=false; static int deskOnly_(); static void setDesk(int);
-static void save(){if(shotN>=0)return;std::string o="koy 1\nbuilt "+std::to_string(G.built)+"\npts "+std::to_string(G.pts)+"\ntotal "+std::to_string(G.total)+"\nseeded "+std::to_string(seeded)+"\nday "+std::to_string(dayKey)+" "+std::to_string(dayAI)+"\npos "+std::to_string(pos)+"\nvname "+u8s(vName)+"\nhname "+u8s(hName)+"\npname "+u8s(pName)+"\nlook "+std::to_string(look.body)+" "+std::to_string(look.hair)+" "+std::to_string(look.hairC)+" "+std::to_string(look.shirt)+" "+std::to_string(look.pants)+" "+std::to_string(look.skin)+" "+std::to_string(look.pet)+"\nseason "+std::to_string(seasonOpt)+"\nsigns "+std::to_string(signsOn)+"\ndesk "+std::to_string(deskOnly_())+"\nlang "+std::to_string(langOpt)+"\nai "+std::to_string(aiOn)+"\n";for(auto&r:repos)o+="repo "+std::to_string(r.commits)+" "+std::to_string(r.last)+" "+u8s(r.path)+"\n";
+static void save(){if(shotN>=0)return;std::string o="koy 1\nbuilt "+std::to_string(G.built)+"\npts "+std::to_string(G.pts)+"\ntotal "+std::to_string(G.total)+"\nseeded "+std::to_string(seeded)+"\nday "+std::to_string(dayKey)+" "+std::to_string(dayAI)+"\npos "+std::to_string(pos)+"\nvname "+u8s(vName)+"\nhname "+u8s(hName)+"\npname "+u8s(pName)+"\nlook "+std::to_string(look.body)+" "+std::to_string(look.hair)+" "+std::to_string(look.hairC)+" "+std::to_string(look.shirt)+" "+std::to_string(look.pants)+" "+std::to_string(look.skin)+" "+std::to_string(look.pet)+"\nseason "+std::to_string(seasonOpt)+"\nsigns "+std::to_string(signsOn)+"\ndesk "+std::to_string(deskOnly_())+"\nfps "+std::to_string(FPS_[fpsOpt])+"\nlang "+std::to_string(langOpt)+"\nai "+std::to_string(aiOn)+"\n";for(auto&r:repos)o+="repo "+std::to_string(r.commits)+" "+std::to_string(r.last)+" "+u8s(r.path)+"\n";
   wstring p=DIR+L"\\koy.sav",t=p+L".tmp";HANDLE h=CreateFileW(t.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);if(h==INVALID_HANDLE_VALUE)return;DWORD n;WriteFile(h,o.data(),(DWORD)o.size(),&n,0);CloseHandle(h);MoveFileExW(t.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING);}
 static wstring nameOf(const wstring&git){wstring d=git.substr(0,git.size()-5);return d.substr(d.rfind(L'\\')+1);}
 static void load(){std::string s;if(!readFrom(DIR+L"\\koy.sav",0,s))return;size_t i=0;while(i<s.size()){size_t e=s.find('\n',i);if(e==std::string::npos)e=s.size();std::string l=s.substr(i,e-i);i=e+1;int a=0,b=0;if(!l.empty()&&l.back()=='\r')l.pop_back();
   if(!l.compare(0,6,"vname "))vName=u16(l.substr(6));else if(!l.compare(0,6,"hname "))hName=u16(l.substr(6));else if(!l.compare(0,6,"pname "))pName=u16(l.substr(6));
   else if(!l.compare(0,5,"look ")){int v[7]={0};if(sscanf(l.c_str()+5,"%d %d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5,v+6)==7){static const int M[7]={2,HAIR_N,12,12,12,6,5};for(int q=0;q<7;q++)if(v[q]<0||v[q]>=M[q])v[q]=0;look={v[0],v[1],v[2],v[3],v[4],v[5],v[6]};}}
   else if(sscanf(l.c_str(),"desk %d",&a)==1)setDesk(a);
+  else if(sscanf(l.c_str(),"fps %d",&a)==1)fpsOpt=a<=15?0:a<=30?1:2;
   else if(sscanf(l.c_str(),"lang %d",&a)==1)langOpt=a<0||a>2?0:a;
   else if(sscanf(l.c_str(),"ai %d",&a)==1)aiOn=a!=0;
   else if(sscanf(l.c_str(),"signs %d",&a)==1)signsOn=a!=0;
@@ -122,7 +124,11 @@ static void bmp(const wstring&p){BITMAPFILEHEADER f={0x4d42,(DWORD)(54+W*HH*4),0
 int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_PATH];GetModuleFileNameW(0,b,MAX_PATH);DIR=b;DIR.resize(DIR.rfind(L'\\'));rs^=GetTickCount()|1;InitializeCriticalSection(&cs);setLang();
   {HRSRC r=FindResourceW(0,MAKEINTRESOURCEW(1),RT_RCDATA);DECOMPRESSOR_HANDLE d;SIZE_T n=ATLAS_W*ATLAS_H*4;ATL=(u32*)VirtualAlloc(0,n,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(!r||!CreateDecompressor(COMPRESS_ALGORITHM_LZMS,0,&d)||!Decompress(d,LockResource(LoadResource(0,r)),SizeofResource(0,r),ATL,n,&n))return 2;CloseDecompressor(d);}
   // test: DeskHamlet.exe --shot dosya.bmp asama saat saniye ay(0=bugun) kayitli-gorunum(0/1) calisiyor
-  if(wcsstr(cmd,L"--shot")){int c;LPWSTR*a=CommandLineToArgvW(GetCommandLineW(),&c);if(c<9)return 3;shotN=_wtoi(a[3]);if(_wtoi(a[7])){load();rankRepos();}G.built=shotN;G.pts=G.built<STAGE_N?stageCost(G.built)*55/100:0;hourForce=hourNow=(float)_wtof(a[4]);working=_wtoi(a[8])!=0;applySelf(_wtoi(a[6]));if(c>9)wxForce=_wtoi(a[9]);buildWorld();buildLight(hourNow);syncNpc();int N=(int)(_wtof(a[5])*20);for(int i=0;i<N;i++){sim(.05f);frame();}full=true;frame();bmp(a[2]);return 0;}
+  if(wcsstr(cmd,L"--shot")){int c;LPWSTR*a=CommandLineToArgvW(GetCommandLineW(),&c);if(c<9)return 3;shotN=_wtoi(a[3]);if(_wtoi(a[7])){load();rankRepos();}G.built=shotN;G.pts=G.built<STAGE_N?stageCost(G.built)*55/100:0;hourForce=hourNow=(float)_wtof(a[4]);working=_wtoi(a[8])!=0;applySelf(_wtoi(a[6]));if(c>9)wxForce=_wtoi(a[9]);buildWorld();buildLight(hourNow);syncNpc();int N=(int)(_wtof(a[5])*20);for(int i=0;i<N;i++){sim(.05f);frame();}
+#ifdef KOYTEST
+    {static const float D=1/60.f;int bad=0,worst=0;for(int k=0;k<1200;k++){sim(D);frame();if(k%100==99){std::vector<u32> o=fb;full=true;frame();int d=0;for(size_t i=0;i<o.size();i++){int m=0;for(int c=0;c<32;c+=8)m=(std::max)(m,abs((int)(o[i]>>c&255)-(int)(fb[i]>>c&255)));if(m>34)d++;}bad+=d>0;worst=(std::max)(worst,d);}}if(FILE*q=fopen("artik.txt","a")){fprintf(q,"artik kare %d/12, en cok %d piksel\n",bad,worst);fclose(q);}}
+#endif
+    full=true;frame();bmp(a[2]);return 0;}
   // teshis: DeskHamlet.exe --tools rapor.txt saniye  -> hangi arac goruluyor, kac yanit/hareket sayildi
   if(wcsstr(cmd,L"--tools")){int c;LPWSTR*a=CommandLineToArgvW(GetCommandLineW(),&c);if(c<4)return 3;openWatches();ULONGLONG t=GetTickCount64()+_wtoi(a[3])*1000ull;while(GetTickCount64()<t){pollWatches();pollApps(GetTickCount64());Sleep(66);}std::string o;for(auto*w:watches)if(w->h!=INVALID_HANDLE_VALUE)o+="watching "+u8s(w->dir)+"\n";for(auto&s:seen)o+=u8s(s.name)+" "+std::to_string(s.n)+"\n";HANDLE h=CreateFileW(a[2],GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,o.data(),(DWORD)o.size(),&n,0);CloseHandle(h);return 0;}
   bool bgRun=wcsstr(cmd,L"--bg")!=0;
@@ -147,10 +153,12 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
 #ifndef KOYTEST
   startScan();
 #endif
-  ULONGLONG last=GetTickCount64(),tS=last,tD=0,tR=last,tL=0,tT=last,tE=0;
-  for(;;){bool lv=hV&&!covered&&ui::live();DWORD wait=lv?66:(covered||paused||!hV)?1000:away?300:66;ULONGLONG now=GetTickCount64();DWORD el=(DWORD)(now-last);if(el<wait)MsgWaitForMultipleObjects(0,0,FALSE,wait-el,QS_ALLINPUT);
+  ULONGLONG tS=GetTickCount64(),tD=0,tR=tS,tL=0,tT=tS,tE=0;
+  // hassas zamanlayici: GetTickCount'un 15 ms'lik basamaklari kareleri duzensizlestiriyordu
+  HANDLE ht=CreateWaitableTimerExW(0,0,2/*HIGH_RESOLUTION*/,TIMER_ALL_ACCESS);if(!ht)ht=CreateWaitableTimerW(0,FALSE,0);double lastF=qms(),next=lastF;
+  for(;;){bool lv=hV&&!covered&&ui::live();double wait=!lv&&(covered||paused||!hV)?1000:!lv&&away?300:1000.0/FPS_[fpsOpt];if(next>lastF+wait)next=lastF+wait;double left=next-qms();if(left>.05){LARGE_INTEGER due;due.QuadPart=-(LONGLONG)(left*10000);SetWaitableTimer(ht,&due,0,0,0,FALSE);MsgWaitForMultipleObjects(1,&ht,FALSE,INFINITE,QS_ALLINPUT);}
     MSG m;while(PeekMessageW(&m,0,0,0,PM_REMOVE)){if(m.message==WM_QUIT)return 0;if(ui::key(m))continue;TranslateMessage(&m);DispatchMessageW(&m);}
-    now=GetTickCount64();if(now-last<wait)continue;float dt=(std::min)(.2f,(now-last)/1000.f);last=now;if(aiOn){pollWatches();pollApps(now);payAI();}
+    double nf=qms();if(nf<next-.3)continue;float dt=(float)(std::min)(.2,(nf-lastF)/1000);lastF=nf;next=(std::max)(next+wait,nf+wait*.5);ULONGLONG now=GetTickCount64();static ULONGLONG tA=0;if(aiOn&&now-tA>=60){tA=now;pollWatches();pollApps(now);payAI();}
     working=_time64(0)-lastAI<75;
     if(deskOnly&&!covered&&!paused&&hV&&now-tD>250){tD=now;tucked=windowOver();}
     if(away&&!tucked&&hV&&!paused&&!covered){away=false;fade=0;full=true;ShowWindow(hV,SW_SHOWNOACTIVATE);}
@@ -160,5 +168,9 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
     if(now-tL>60000){tL=now;openWatches();hourNow=clockHour();static float pa[3]={9};static bool pn=false;static int pl=-1;int os=season;bool ox=xmas;setSeason(curMonth(),seasonOpt);if(os!=season||ox!=xmas)rebuild();else buildLight(hourNow);if(memcmp(pa,amb,12)||pn!=night||pl!=litPct||G.built>=STAGE_N)full=true;memcpy(pa,amb,12);pn=night;pl=litPct;save();SetProcessWorkingSetSize(GetCurrentProcess(),(SIZE_T)-1,(SIZE_T)-1);}
     if(now-tT>3600000){tT=now;startScan();}
     ui::tick(now);if((covered||paused||!hV||away)&&!lv)continue;
-    sim(dt);hover(dt);frame();present();if(tucked&&fade<.02f){away=true;ShowWindow(hV,SW_HIDE);}}
+    sim(dt);hover(dt);frame();if(!away)present();
+#ifdef KOYTEST
+    {static int n=0,np=0;static double t0=qms(),mx=0,wk=0;n++;mx=(std::max)(mx,(double)dt);wk+=qms()-nf;if(qms()-t0>5000){if(FILE*f=fopen("fps.txt","a")){fprintf(f,"koy %.1f fps, en uzun ara %.0f ms, kare isi %.2f ms | pencere %.1f fps, cizim %.2f ms\n",n*1000/(qms()-t0),mx*1000,wk/n,(ui::nP-np)*1000/(qms()-t0),ui::nP>np?ui::tP/(ui::nP-np):0);fclose(f);}np=ui::nP;ui::tP=0;n=0;mx=wk=0;t0=qms();}}
+#endif
+    if(tucked&&fade<.02f){away=true;ShowWindow(hV,SW_HIDE);}}
 }
