@@ -12,6 +12,7 @@ static const Tool TOOLS[]={
   {L"Claude Code",HOME,L".claude\\projects",L"",L".jsonl|",{"\"type\":\"assistant\""}},
   {L"Claude Cowork",ROAM,L"Claude\\local-agent-mode-sessions",L"\\projects\\",L".jsonl|",COWORK},
   {L"Claude Cowork",LOCAL,L"Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude\\local-agent-mode-sessions",L"\\projects\\",L".jsonl|",COWORK},
+  {L"Claude Cowork",LOCAL,L"Claude-Data\\claude_pzs8sxrjxfjjc\\local-agent-mode-sessions",L"\\projects\\",L".jsonl|",COWORK},
   {L"Codex",HOME,L".codex\\sessions",L"",L".jsonl|",{"\"role\":\"assistant\"","\"type\":\"function_call\"","\"type\":\"custom_tool_call\""}},
   {L"Antigravity",HOME,L".gemini\\antigravity\\brain",L"\\logs\\transcript.jsonl",L".jsonl|",{"\"source\":\"MODEL\""}},
   {L"Antigravity",HOME,L".gemini\\antigravity-ide\\brain",L"\\logs\\transcript.jsonl",L".jsonl|",{"\"source\":\"MODEL\""}},
@@ -52,7 +53,7 @@ static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,
 struct Seen{const wchar_t*name;int n;ULONGLONG last;}; static vector<Seen> seen; static int aiNew=0; static const wchar_t*aiName=L"";
 static ULONGLONG hs(const wstring&s){ULONGLONG h=1469598103934665603ull;for(wchar_t c:s)h=(h^towlower(c))*1099511628211ull;return h;}
 static Seen& seenOf(const wchar_t*n){for(auto&s:seen)if(!wcscmp(s.name,n))return s;seen.push_back({n,0,0});return seen.back();}
-static void aiTick(const wchar_t*name,int n){Seen&s=seenOf(name);s.n+=n;aiNew+=n;aiName=s.name;lastAI=_time64(0);}
+static void aiTick(const wchar_t*name,int n){Seen&s=seenOf(name);s.n+=n;s.last=GetTickCount64();aiNew+=n;aiName=s.name;lastAI=_time64(0);}
 static void aiPulse(const wchar_t*name){Seen&s=seenOf(name);ULONGLONG t=GetTickCount64();if(s.last&&t-s.last<5000)return;s.last=t;aiTick(name,1);}
 static int countLines(const std::string&s,size_t end,const Tool&t){int n=0;for(size_t i=0;i<end;){size_t e=s.find('\n',i);if(e==std::string::npos||e>end)e=end;for(auto*k:t.need)if(k){auto b=s.begin()+i,f=s.begin()+e;if(std::search(b,f,k,k+strlen(k))!=f){n++;break;}}i=e+1;}return n;}
 static bool arm(Watch&w){memset(&w.o,0,sizeof w.o);return ReadDirectoryChangesW(w.h,w.buf,sizeof w.buf,TRUE,FILE_NOTIFY_CHANGE_SIZE|FILE_NOTIFY_CHANGE_FILE_NAME|FILE_NOTIFY_CHANGE_LAST_WRITE,0,&w.o,0)!=0;}
@@ -74,3 +75,13 @@ static void pollWatches(){for(auto*w:watches){if(w->h==INVALID_HANDLE_VALUE||!Ha
 // oturumunu deponun icinde tutan araclar
 static void pollRepoAgents(){static vector<CF> sig;static const struct{const wchar_t*name,*f;} L[]={{L"Aider",L".aider.chat.history.md"},{L"Crush",L".crush\\crush.db"},{L"Crush",L".crush\\crush.db-wal"}};
   for(auto&r:repos)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name);}}}
+
+// sohbet uygulamalari: yerel kayit birakmazlar. Penceresi ondeyken ve klavye/fare kullanilirken 15 saniye = 1 yanit.
+// Yalnizca one gelen programin adina bakilir; pencerenin icerigi, basligi ve tuslar okunmaz.
+static const struct{const wchar_t*exe,*name,*skip;} APPS[]={{L"claude.exe",L"Claude Desktop",L"Claude"},{L"chatgpt.exe",L"ChatGPT",L"Codex"},{L"codex.exe",L"ChatGPT",L"Codex"},{L"perplexity.exe",L"Perplexity",0},{L"lm studio.exe",L"LM Studio",0},{L"ollama app.exe",L"Ollama",0},{L"jan.exe",L"Jan",0},{L"cherry studio.exe",L"Cherry Studio",0},{L"anythingllm.exe",L"AnythingLLM",0},{L"msty.exe",L"Msty",0}};
+static int appOf(const wchar_t*path){const wchar_t*b=wcsrchr(path,L'\\');b=b?b+1:path;for(int i=0;i<(int)(sizeof APPS/sizeof*APPS);i++)if(!_wcsicmp(b,APPS[i].exe))return i;return -1;}
+static void pollApps(ULONGLONG now){static ULONGLONG next=0;static int acc=0;if(now<next)return;next=now+3000;LASTINPUTINFO li={sizeof li};GetLastInputInfo(&li);if(GetTickCount()-li.dwTime>20000)return;
+  HWND f=GetForegroundWindow();DWORD pid=0;if(!f||!GetWindowThreadProcessId(f,&pid))return;HANDLE p=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,pid);if(!p)return;wchar_t b[MAX_PATH*2];DWORD n=MAX_PATH*2;bool ok=QueryFullProcessImageNameW(p,0,b,&n)!=0;CloseHandle(p);if(!ok)return;int i=appOf(b);if(i<0)return;
+  // ayni uygulamanin oturum kaydi zaten sayiliyorsa (or. Claude Desktop icinde Claude Code) ikinci kez sayma
+  if(APPS[i].skip)for(auto&s:seen)if(wcscmp(s.name,APPS[i].name)&&!wcsncmp(s.name,APPS[i].skip,wcslen(APPS[i].skip))&&s.last&&now-s.last<120000)return;
+  if(++acc>=5){acc=0;aiTick(APPS[i].name,1);}}

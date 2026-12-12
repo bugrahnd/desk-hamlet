@@ -6,6 +6,7 @@ G='11111111-2222'
 T=[ # ad, dosya, ek satirlar, beklenen
 ('Claude Code',H,'.claude/projects/p/s.jsonl',['{"type":"assistant","x":1}','{"type":"user"}','{"type":"assistant"}'],2),
 ('Claude Cowork',L,'Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude/local-agent-mode-sessions/a/b/.claude/projects/p/s.jsonl',['{"type":"assistant"}'],1),
+('Claude Cowork',L,'Claude-Data/claude_pzs8sxrjxfjjc/local-agent-mode-sessions/a/b/.claude/projects/q/s.jsonl',['{"type":"assistant"}'],1),
 ('Codex',H,'.codex/sessions/2026/12/12/rollout-x.jsonl',['{"type":"response_item","payload":{"type":"message","role":"assistant"}}','{"type":"response_item","payload":{"type":"function_call","name":"sh"}}','{"type":"response_item","payload":{"type":"function_call_output"}}','{"type":"compacted","h":[{"role":"assistant"},{"role":"assistant"}]}'],3),
 ('Antigravity',H,f'.gemini/antigravity/brain/{G}/.system_generated/logs/transcript.jsonl',['{"source":"MODEL"}','{"source":"SYSTEM"}'],1),
 ('Antigravity CLI',H,'.gemini/antigravity-cli/conversations/a.db-wal',0,1),
@@ -32,8 +33,10 @@ p=subprocess.Popen([exe,'--tools',out,'9'],env=env); time.sleep(2)
 for n,r,f,l,e in T: open(os.path.join(r,f),'a',newline='\n').write('\n'.join(l)+'\n' if l else 'x'*50)
 for r,f in NOISE:
     q=os.path.join(r,f);os.makedirs(os.path.dirname(q),exist_ok=True);open(q,'a').write('{"type":"assistant","role":"assistant","source":"MODEL"}\n'*(9000 if 'old' in f else 1))
-p.wait(); got={}
+p.wait(); got={}; want={}
+for n,_,_,_,e in T: want[n]=want.get(n,0)+e
+
 for l in open(out,encoding='utf8'):
     if not l.startswith('watching'): n,c=l.rstrip().rsplit(' ',1);got[n]=int(c)
-bad=[(n,e,got.get(n)) for n,_,_,_,e in T if got.get(n)!=e]
-print('arac',len(T),'sorun',bad,'fazla',set(got)-{t[0] for t in T})
+bad=[(n,e,got.get(n)) for n,e in want.items() if got.get(n)!=e]
+print('arac',len(T),'sorun',bad,'fazla',set(got)-set(want)-{'Claude Desktop','ChatGPT'})

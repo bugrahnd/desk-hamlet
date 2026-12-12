@@ -38,6 +38,25 @@ def person(anim,sex,skin,head,hair,hc,parts,beard=None):
     add(f'head/heads/human/{head}','body',skin); add('eyes/human/adult/default')
     if beard: add(f'beards/{beard}','hair',hc)
     if hair: add(f'hair/{hair}/adult','hair',hc)
+    return tag(o,layer(f'head/heads/human/{head}',anim,s),'hb')
+def tag(o,head,what):
+    """kislik bolgeleri alfa ile isaretle: 253 bere, 251 bere kenari, 252 atki (yalnizca kisin boyanir)"""
+    o=o.copy(); p=o.load()
+    for fy in range(0,o.height,64):
+        for fx in range(0,o.width,64):
+            bb=head.crop((fx,fy,fx+64,fy+64)).getbbox()
+            if not bb: continue
+            x0,y0,x1,y1=bb; cx=(x0+x1)/2
+            for y in range(64):
+                for x in range(64):
+                    if p[fx+x,fy+y][3]<250: continue
+                    t=0
+                    if 'h' in what and x0-3<=x<=x1+2:
+                        if y<y0+7: t=253
+                        elif y<y0+10: t=251
+                    if 'b' in what and y1-1<=y<=y1+3 and abs(x+.5-cx)<=8: t=252
+                    if 'b' in what and fy!=0 and y1+3<y<=y1+9 and 2<=x-cx<=5: t=252
+                    if t: p[fx+x,fy+y]=p[fx+x,fy+y][:3]+(t,)
     return o
 LS='torso/clothes/longsleeve/longsleeve/{sex}'; CA='torso/clothes/longsleeve/longsleeve2_cardigan/{sex}'; OV='torso/aprons/overalls/{sex}'; SU='torso/aprons/suspenders/{sex}'
 PA='legs/pants/{leg}'; SK='legs/skirts/plain/{leg}'; SH='feet/shoes/basic/{leg}'; BO='feet/boots/basic/{leg}'
@@ -109,7 +128,8 @@ def scale(i,k,ax,ay,sharp=.5):
         v=a[:,:,c]; A=res(v*(op-pn)); B=res(v*pn); n=np.where(usep,P,O-P); avg=np.where(usep,B,A)/np.maximum(n,1e-6)
         ok=(cen[:,:,3]>=250)&((cen[:,:,3]==254)==usep); avg=np.where(ok,avg*(1-sharp)+cen[:,:,c]*sharp,avg)
         out[:,:,c]=np.where(O>=.5,avg,res(v*se)/np.maximum(SE,1e-6))
-    out[:,:,3]=np.where(O>=.5,np.where(usep,254,255),np.where(res(al*se)>8,res(al*se),0)); out[out[:,:,3]==0]=0
+    tg=np.where((cen[:,:,3]>=250)&(cen[:,:,3]<254),cen[:,:,3],255)
+    out[:,:,3]=np.where(O>=.5,np.where(usep,254,tg),np.where(res(al*se)>8,res(al*se),0)); out[out[:,:,3]==0]=0
     return Image.fromarray(out.round().astype('uint8'),'RGBA'),-X0,-Y0
 def rim(i,ax,ay,c=(26,16,20,170)):
     """canlilarin cevresine ince koyu cizgi: kalabalikta secilsinler"""
@@ -198,12 +218,12 @@ def main():
     def lay(path,mat): return lambda a:gray(layer(path,a,SZ[a]).crop((0,0)+SZ[a]),mat)
     for b,(sx,leg) in enumerate((('male','male'),('female','thin'))):
         def skin(a,sx=sx):
-            o=layer(f'body/bodies/{sx}',a,SZ[a]).crop((0,0)+SZ[a]); o.alpha_composite(layer(f'head/heads/human/{sx}',a,SZ[a]).crop((0,0)+SZ[a])); o=gray(o,'body'); z=Image.new('RGBA',SZ[a]); sh=layer('shadow/adult',a,SZ[a])
+            o=layer(f'body/bodies/{sx}',a,SZ[a]).crop((0,0)+SZ[a]); o.alpha_composite(layer(f'head/heads/human/{sx}',a,SZ[a]).crop((0,0)+SZ[a])); o=tag(gray(o,'body'),layer(f'head/heads/human/{sx}',a,SZ[a]),'b'); z=Image.new('RGBA',SZ[a]); sh=layer('shadow/adult',a,SZ[a])
             if sh.size==SZ[a]: z.alpha_composite(sh)
             z.alpha_composite(o); return z
         def fixed(a,leg=leg):
             o=recolor(layer(BO.format(leg=leg),a,SZ[a]).crop((0,0)+SZ[a]),'cloth','brown'); o.alpha_composite(layer('eyes/human/adult/default',a,SZ[a]).crop((0,0)+SZ[a])); return o
-        frames(f'hsk{b}',skin); frames(f'hfx{b}',fixed); frames(f'hpa{b}',lay(PA.format(leg=leg),'cloth')); frames(f'hsh{b}',lay(LS.format(sex=sx),'cloth'))
+        frames(f'hsk{b}',skin); frames(f'hfx{b}',fixed); frames(f'hpa{b}',lay(PA.format(leg=leg),'cloth')); frames(f'hsh{b}',lambda a,sx=sx:tag(lay(LS.format(sex=sx),'cloth')(a),layer(f'head/heads/human/{sx}',a,SZ[a]),'b'))
     for n,hr in enumerate(HEROHAIR): frames(f'hr{n}',lay(f'hair/{hr}/adult','hair'))
     for z in('bg','fg'):
         im=Image.open(G+f'tools/hammer/{z}.png').convert('RGBA')
@@ -234,7 +254,7 @@ def main():
     for q in range(0,len(raw),4):
         r,g_,b,a=raw[q:q+4]
         if a==0: raw[q:q+4]=b'\0\0\0\0'
-        elif a>=254: raw[q],raw[q+2]=b,r
+        elif a>=250: raw[q],raw[q+2]=b,r
         else: raw[q:q+4]=bytes((b*a//255,g_*a//255,r*a//255,a))
     c=ctypes.WinDLL('cabinet'); h=ctypes.c_void_p(); assert c.CreateCompressor(5,None,ctypes.byref(h))
     buf=ctypes.create_string_buffer(len(raw)+4096); n=ctypes.c_size_t(); assert c.Compress(h,bytes(raw),ctypes.c_size_t(len(raw)),buf,ctypes.c_size_t(len(buf)),ctypes.byref(n))
@@ -247,5 +267,10 @@ def main():
         f.write('\n};\n')
         for nm,m,cs in(('HAIRC','hair',HAIRC),('CLOTHC','cloth',CLOTHC),('SKINC','body',SKINC)): f.write('static const unsigned char %s[%d][6][3]={%s};\n'%(nm,len(cs),','.join('{'+','.join('{%d,%d,%d}'%rgb(c) for c in PAL[m][k])+'}' for k in cs)))
         f.write('#define HAIR_N %d\n'%len(HEROHAIR))
-    ic=next(s[1] for s in SPR if s[0]=='c_small'); q=Image.new('RGBA',(200,200)); q.alpha_composite(ic,((200-ic.width)//2,2)); q.save(OUT+'/koy.ico',sizes=[(16,16),(32,32),(48,48)])
+    ic=next(s[1] for s in SPR if s[0]=='c_small'); ic=ic.crop(ic.getbbox()); z=max(ic.size)
+    q=Image.new('RGBA',(z,z)); q.alpha_composite(ic,((z-ic.width)//2,z-ic.height))
+    def fit(n):
+        k=max(1,n//z); r=q.resize((z*k,z*k),0) if k>1 else q
+        return r.resize((n,n),Image.LANCZOS)
+    fit(256).save(OUT+'/koy.ico',sizes=[(n,n) for n in (16,20,24,32,48,64,256)],append_images=[fit(n) for n in (16,20,24,32,48,64)])
 main()

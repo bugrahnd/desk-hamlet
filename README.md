@@ -6,15 +6,22 @@
 
 It starts as a tent in the forest. Every commit and every session with Claude Code, Codex, Cursor, Antigravity or [another supported tool](#supported-ai-tools) earns effort, and the villagers turn that effort into houses, streets, a fountain, a market and finally a clock tower that tells the real time.
 
-**Spring**
-![The village on a spring day](docs/day.png)
+**Spring**, with blossoms and tulips
+![The village on a spring day, with pink trees and tulips](docs/spring.png)
 
-**Summer night**
-![The village on a summer night](docs/night.png)
+**Summer night**, with fireflies and sunflowers
+![The village on a summer night, with pennants and lit windows](docs/summer-night.png)
 
-**Winter**
+**Autumn**, with pumpkins, leaf piles and migrating birds
+![The village in autumn, with red and orange trees](docs/autumn.png)
+
+**Winter**, with snow and a decorated tree
 ![The village under snow](docs/winter.png)
-![A winter night with colored lights](docs/winter-night.png)
+
+**And some weather:** rain with umbrellas, the odd rainbow, northern lights on winter nights
+![Villagers with umbrellas in the rain](docs/rain.png)
+![A rainbow over the village](docs/rainbow.png)
+![Northern lights over the snowy village](docs/aurora.png)
 
 ## Download
 
@@ -24,14 +31,25 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 
 - **Grows with your work.** 30 building stages. On first run, your existing local commits give the village a head start.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
-- **Follows the seasons.** Snow, colored lights and a decorated tree in winter, pink blossoms in spring, fireflies in summer and falling leaves in autumn. Windows light up in the evening and go dark as the night goes on.
+- **Follows the seasons.** Trees, grass, flowers, string lights and clothes change with the calendar, or you can pick a season yourself. Spring brings blossoms and butterflies, summer fireflies and apples, autumn falling leaves and pumpkins that glow at night, winter snow, colored lights and a snowman.
+- **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
+- **Keeps the time.** Windows light up in the evening and go dark as the night goes on.
 - **Is yours.** Name your village, design your own villager (body, skin, hair, clothes) and pick a cat or dog that follows them around. Your villager helps with the building while you work with an AI tool.
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
-- **Tiny.** Plain C++ and Win32, one exe under 1 MB, roughly 10-20 MB of RAM.
+- **Tiny.** Plain C++ and Win32, one exe of about 1.3 MB, roughly 10-20 MB of RAM.
 
-Rest the mouse on a house to see which of your repositories it stands for. The tray icon has the menu: personalize, position, pause, start with Windows, rescan, exit. The interface is in English, or Turkish on a Turkish Windows.
+Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
+
+![The app window, showing the village, progress to the next building and totals](docs/app.png)
+
+- **My hamlet:** live view, progress to the next building, totals
+- **Personalize:** names, your villager, your pet
+- **Display:** season, position, project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
+- **Projects:** every repository found, with commit counts
+- **AI tools:** what is tracked today, and a switch to turn tracking off
+- **Settings:** hide the hamlet, start with Windows, language (English or Turkish)
 
 ## How effort is earned
 
@@ -57,7 +75,9 @@ There is nothing to set up. Desk Hamlet looks for the folders where these tools 
 
 The extensions are also found in VS Code Insiders, VSCodium, Cursor, Windsurf and Antigravity.
 
-Not supported: chats that are stored only online, such as regular Claude Desktop, ChatGPT and other web chats. Tools running inside WSL or on a remote machine are not seen either.
+**Chat apps are counted by time:** Claude Desktop, ChatGPT, Perplexity, LM Studio, Ollama, Jan, Cherry Studio, AnythingLLM, Msty. They keep no readable local log, so about 15 seconds of active use in the foreground counts as one response. Only the program's file name is checked, never its window title, contents or your keystrokes.
+
+Not supported: web chats in a browser, and tools running inside WSL or on a remote machine.
 
 Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
 
