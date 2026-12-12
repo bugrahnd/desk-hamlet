@@ -6,9 +6,15 @@
 
 It starts as a tent in the forest. Every commit and every session with Claude Code, Codex, Cursor, Antigravity or [another supported tool](#supported-ai-tools) earns effort, and the villagers turn that effort into houses, streets, a fountain, a market and finally a clock tower that tells the real time.
 
-| Day | Night |
-|---|---|
-| ![Day](docs/day.png) | ![Night](docs/night.png) |
+**Spring**
+![The village on a spring day](docs/day.png)
+
+**Summer night**
+![The village on a summer night](docs/night.png)
+
+**Winter**
+![The village under snow](docs/winter.png)
+![A winter night with colored lights](docs/winter-night.png)
 
 ## Download
 
@@ -18,11 +24,14 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 
 - **Grows with your work.** 30 building stages. On first run, your existing local commits give the village a head start.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
+- **Follows the seasons.** Snow, colored lights and a decorated tree in winter, pink blossoms in spring, fireflies in summer and falling leaves in autumn. Windows light up in the evening and go dark as the night goes on.
+- **Is yours.** Name your village, design your own villager (body, skin, hair, clothes) and pick a cat or dog that follows them around. Your villager helps with the building while you work with an AI tool.
+- **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe under 1 MB, roughly 10-20 MB of RAM.
 
-Rest the mouse on a house to see which of your repositories it stands for. The tray icon has the menu: position, pause, start with Windows, rescan, exit. The interface is in English, or Turkish on a Turkish Windows.
+Rest the mouse on a house to see which of your repositories it stands for. The tray icon has the menu: personalize, position, pause, start with Windows, rescan, exit. The interface is in English, or Turkish on a Turkish Windows.
 
 ## How effort is earned
 
@@ -61,7 +70,7 @@ Everything stays on your computer. The app makes no network connections.
 - Commits are read from local git reflogs (`.git/logs`).
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
-- Progress and repository paths are saved in `koy.sav`, next to the exe. Delete it to start over.
+- Progress, the names you choose and repository paths are saved in `koy.sav`, next to the exe. Delete it to start over.
 
 ## Build
 
@@ -76,7 +85,7 @@ Then run `DeskHamlet.exe`. After changing the art, run `python assets\build.py` 
 
 To test tool detection against a simulated user profile: `python tests\agents_test.py <temp folder> DeskHamlet.exe`
 
-To render any stage to an image without opening the village: `DeskHamlet.exe --shot out.bmp <stage 1-30> <hour> <seconds> 0 0 1`
+To render any stage to an image without opening the village: `DeskHamlet.exe --shot out.bmp <stage 1-30> <hour> <seconds> <month 1-12> 0 1`
 
 ## License and credits
 
