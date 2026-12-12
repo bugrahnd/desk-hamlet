@@ -1,10 +1,10 @@
 # Desk Hamlet
 
-**A tiny pixel village that lives on top of your Windows taskbar and grows as you commit and work with Claude Code.**
+**A tiny pixel village that lives on top of your Windows taskbar and grows as you commit and work with your AI coding tools.**
 
 ![The village growing from a tent to a town](docs/growth.gif)
 
-It starts as a tent in the forest. Every commit and every Claude Code session earns effort, and the villagers turn that effort into houses, streets, a fountain, a market and finally a clock tower that tells the real time.
+It starts as a tent in the forest. Every commit and every session with Claude Code, Codex, Cursor, Antigravity or [another supported tool](#supported-ai-tools) earns effort, and the villagers turn that effort into houses, streets, a fountain, a market and finally a clock tower that tells the real time.
 
 | Day | Night |
 |---|---|
@@ -17,7 +17,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 ## What it does
 
 - **Grows with your work.** 30 building stages. On first run, your existing local commits give the village a head start.
-- **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While Claude Code is working, more builders show up and work faster.
+- **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe under 1 MB, roughly 10-20 MB of RAM.
@@ -30,14 +30,36 @@ Rest the mouse on a house to see which of your repositories it stands for. The t
 |---|---|
 | Commit | 25 (5 each after the first 12 picked up at once) |
 | Merge | 15 |
-| Claude Code | 1 per 4 responses, up to 200 a day |
+| AI tools | 1 per 4 responses, up to 200 a day for all tools together |
+
+## Supported AI tools
+
+There is nothing to set up. Desk Hamlet looks for the folders where these tools keep their sessions, and picks up tools you install later.
+
+**Responses are counted:** Claude Code (terminal, IDE and the Code tab of Claude Desktop), Claude Cowork, Codex, Antigravity.
+
+**Activity is counted.** While one of these is writing to its session files, every 5 seconds of activity counts as one response:
+
+| | |
+|---|---|
+| Editors | Cursor, Windsurf, Kiro, Zed, Qoder, CodeBuddy |
+| VS Code extensions | GitHub Copilot Chat, Cline, Roo Code, Kilo Code |
+| Terminal | Antigravity CLI, Gemini CLI, Copilot CLI, OpenCode, Qwen Code, Kimi, Factory Droid, Amp, Goose, Grok, Aider, Crush, Augment, Junie, OpenHands, Mistral Vibe, TRAE CLI, iFlow, Pi, OpenClaw |
+
+The extensions are also found in VS Code Insiders, VSCodium, Cursor, Windsurf and Antigravity.
+
+Not supported: chats that are stored only online, such as regular Claude Desktop, ChatGPT and other web chats. Tools running inside WSL or on a remote machine are not seen either.
+
+Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
+
+To add a tool, add a line to the table in [src/agents.h](src/agents.h).
 
 ## Privacy
 
 Everything stays on your computer. The app makes no network connections.
 
 - Commits are read from local git reflogs (`.git/logs`).
-- Claude Code activity is read from the session files in `~/.claude/projects`. Responses are only counted; their text is never stored.
+- AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
 - Progress and repository paths are saved in `koy.sav`, next to the exe. Delete it to start over.
 
@@ -52,6 +74,8 @@ build.cmd
 
 Then run `DeskHamlet.exe`. After changing the art, run `python assets\build.py` before building.
 
+To test tool detection against a simulated user profile: `python tests\agents_test.py <temp folder> DeskHamlet.exe`
+
 To render any stage to an image without opening the village: `DeskHamlet.exe --shot out.bmp <stage 1-30> <hour> <seconds> 0 0 1`
 
 ## License and credits
@@ -60,4 +84,4 @@ The code is under the [MIT License](LICENSE).
 
 The art is **not** covered by MIT. It comes from the [Liberated Pixel Cup](https://lpc.opengameart.org/) community on OpenGameArt, resized, recoloured and combined for this project, and stays under its own licences, mostly CC-BY-SA. This also applies to the images in `docs/` and to the art inside the exe. Authors and licences are listed in [assets/credits](assets/credits).
 
-Desk Hamlet is an unofficial fan project and is not affiliated with Anthropic or GitHub.
+Desk Hamlet is an unofficial fan project and is not affiliated with Anthropic, OpenAI, Google, GitHub or the makers of the other tools named here. Product names belong to their owners.

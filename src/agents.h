@@ -1,0 +1,76 @@
+// Yapay zeka kodlama araclari: oturum kayitlarinin tutuldugu klasorler izlenir.
+// - need doluysa: eklenen satirlardan model yanitlari sayilir (satir basina en cok 1)
+// - need bossa: dosya hareketi sayilir (arac basina 5 saniyede en cok 1), bicim bilmek gerekmez
+// Icerik saklanmaz, yalnizca sayilir.
+#pragma once
+enum Root{HOME,ROAM,LOCAL};
+struct Tool{const wchar_t*name;Root root;const wchar_t*dir;const wchar_t*has;const wchar_t*ext;const char*need[3];};
+#define VSC(D) {L"GitHub Copilot",ROAM,L"" D L"\\User",L"chatsessions\\",L".json|.jsonl|"},{L"Cline",ROAM,L"" D L"\\User",L"saoudrizwan.claude-dev\\tasks\\",L".json|"},{L"Roo Code",ROAM,L"" D L"\\User",L"rooveterinaryinc.roo-cline\\tasks\\",L".json|"},{L"Kilo Code",ROAM,L"" D L"\\User",L"kilocode.kilo-code\\tasks\\",L".json|"}
+#define COWORK {"\"type\":\"assistant\""}
+static const Tool TOOLS[]={
+  // yanit sayilanlar
+  {L"Claude Code",HOME,L".claude\\projects",L"",L".jsonl|",{"\"type\":\"assistant\""}},
+  {L"Claude Cowork",ROAM,L"Claude\\local-agent-mode-sessions",L"\\projects\\",L".jsonl|",COWORK},
+  {L"Claude Cowork",LOCAL,L"Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude\\local-agent-mode-sessions",L"\\projects\\",L".jsonl|",COWORK},
+  {L"Codex",HOME,L".codex\\sessions",L"",L".jsonl|",{"\"role\":\"assistant\"","\"type\":\"function_call\"","\"type\":\"custom_tool_call\""}},
+  {L"Antigravity",HOME,L".gemini\\antigravity\\brain",L"\\logs\\transcript.jsonl",L".jsonl|",{"\"source\":\"MODEL\""}},
+  {L"Antigravity",HOME,L".gemini\\antigravity-ide\\brain",L"\\logs\\transcript.jsonl",L".jsonl|",{"\"source\":\"MODEL\""}},
+  // hareketi izlenenler
+  {L"Antigravity CLI",HOME,L".gemini\\antigravity-cli\\conversations",L"",L".db|.pb|"},
+  {L"Gemini CLI",HOME,L".gemini\\tmp",L"\\chats\\",L".json|.jsonl|"},
+  {L"Cursor",HOME,L".cursor\\projects",L"agent-transcripts\\",L".jsonl|.json|.txt|"},
+  {L"Copilot CLI",HOME,L".copilot\\session-state",L"",L".jsonl|"},
+  {L"Windsurf",HOME,L".codeium\\windsurf\\cascade",L"",L".pb|"},
+  {L"OpenCode",HOME,L".local\\share\\opencode",L"",L".db|.json|"},
+  {L"Qwen Code",HOME,L".qwen\\projects",L"",L".jsonl|.json|"},
+  {L"Kimi",HOME,L".kimi\\sessions",L"",L".jsonl|"},
+  {L"Factory Droid",HOME,L".factory\\sessions",L"",L".jsonl|"},
+  {L"Amp",HOME,L".local\\share\\amp\\threads",L"",L".json|"},
+  {L"Goose",ROAM,L"Block\\goose\\data\\sessions",L"",L".db|.jsonl|"},
+  {L"Grok",HOME,L".grok\\sessions",L"",L".jsonl|"},
+  {L"Kiro",HOME,L".kiro\\sessions",L"",L".json|.jsonl|"},
+  {L"Kiro",ROAM,L"Kiro\\User\\globalStorage\\kiro.kiroagent",L"",L".json|.jsonl|.chat|"},
+  {L"Cline",HOME,L".cline\\data\\sessions",L"",L".json|.jsonl|"},
+  {L"Kilo Code",HOME,L".local\\share\\kilo",L"",L".db|.json|"},
+  {L"Augment",HOME,L".augment\\sessions",L"",L".json|"},
+  {L"Junie",HOME,L".junie\\sessions",L"",L".jsonl|"},
+  {L"Zed",LOCAL,L"Zed\\threads",L"",L".db|"},
+  {L"OpenHands",HOME,L".openhands\\conversations",L"",L".json|"},
+  {L"Mistral Vibe",HOME,L".vibe\\logs\\session",L"",L".json|.jsonl|"},
+  {L"Qoder",HOME,L".qoder\\projects",L"",L".jsonl|"},
+  {L"CodeBuddy",HOME,L".codebuddy\\projects",L"",L".jsonl|"},
+  {L"TRAE CLI",HOME,L".trae\\cli\\sessions",L"",L".json|.jsonl|"},
+  {L"iFlow",HOME,L".iflow\\projects",L"",L".jsonl|"},
+  {L"Pi",HOME,L".pi\\agent\\sessions",L"",L".jsonl|"},
+  {L"OpenClaw",HOME,L".openclaw\\agents",L"",L".jsonl|"},
+  VSC(L"Code"),VSC(L"Code - Insiders"),VSC(L"VSCodium"),VSC(L"Cursor"),VSC(L"Windsurf"),VSC(L"Antigravity"),
+};
+static const int TOOL_N=sizeof TOOLS/sizeof*TOOLS;
+// klasor basina tek izleyici; ayni klasoru paylasan araclar ayni izleyiciyi kullanir
+struct Watch{wstring dir;vector<int> tools;HANDLE h=INVALID_HANDLE_VALUE;OVERLAPPED o={};alignas(8) BYTE buf[8192];};
+static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,off;}; static vector<CF> cfs;
+struct Seen{const wchar_t*name;int n;ULONGLONG last;}; static vector<Seen> seen; static int aiNew=0; static const wchar_t*aiName=L"";
+static ULONGLONG hs(const wstring&s){ULONGLONG h=1469598103934665603ull;for(wchar_t c:s)h=(h^towlower(c))*1099511628211ull;return h;}
+static Seen& seenOf(const wchar_t*n){for(auto&s:seen)if(!wcscmp(s.name,n))return s;seen.push_back({n,0,0});return seen.back();}
+static void aiTick(const wchar_t*name,int n){Seen&s=seenOf(name);s.n+=n;aiNew+=n;aiName=s.name;lastAI=_time64(0);}
+static void aiPulse(const wchar_t*name){Seen&s=seenOf(name);ULONGLONG t=GetTickCount64();if(s.last&&t-s.last<5000)return;s.last=t;aiTick(name,1);}
+static int countLines(const std::string&s,size_t end,const Tool&t){int n=0;for(size_t i=0;i<end;){size_t e=s.find('\n',i);if(e==std::string::npos||e>end)e=end;for(auto*k:t.need)if(k){auto b=s.begin()+i,f=s.begin()+e;if(std::search(b,f,k,k+strlen(k))!=f){n++;break;}}i=e+1;}return n;}
+static bool arm(Watch&w){memset(&w.o,0,sizeof w.o);return ReadDirectoryChangesW(w.h,w.buf,sizeof w.buf,TRUE,FILE_NOTIFY_CHANGE_SIZE|FILE_NOTIFY_CHANGE_FILE_NAME|FILE_NOTIFY_CHANGE_LAST_WRITE,0,&w.o,0)!=0;}
+// klasoru olan araclari izlemeye al; sonradan kurulanlar icin dakikada bir yeniden denenir
+static void openWatches(){if(watches.empty()){FILETIME f;GetSystemTimeAsFileTime(&f);bootFt=((ULONGLONG)f.dwHighDateTime<<32)|f.dwLowDateTime;const wchar_t*ev[]={L"USERPROFILE",L"APPDATA",L"LOCALAPPDATA"};wstring base[3];for(int i=0;i<3;i++){wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(ev[i],b,MAX_PATH);if(n&&n<MAX_PATH)base[i]=b;}
+    for(int i=0;i<TOOL_N;i++){if(base[TOOLS[i].root].empty())continue;wstring d=base[TOOLS[i].root]+L"\\"+TOOLS[i].dir;Watch*w=0;for(auto*q:watches)if(q->dir==d)w=q;if(!w){w=new Watch;w->dir=d;watches.push_back(w);}w->tools.push_back(i);}}
+  for(auto*w:watches)if(w->h==INVALID_HANDLE_VALUE){w->h=CreateFileW(w->dir.c_str(),FILE_LIST_DIRECTORY,7,0,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OVERLAPPED,0);if(w->h!=INVALID_HANDLE_VALUE&&!arm(*w)){CloseHandle(w->h);w->h=INVALID_HANDLE_VALUE;}}}
+static void onFile(const Watch&w,const wstring&rel){wstring l=L"\\"+rel;for(auto&c:l)c=towlower(c);if(l.size()>4&&!l.compare(l.size()-4,4,L"-wal"))l.resize(l.size()-4);size_t dot=l.rfind(L'.');if(dot==wstring::npos||l.find(L'\\',dot)!=wstring::npos)return;wstring ext=l.substr(dot)+L"|";
+  for(int i:w.tools){const Tool&t=TOOLS[i];if(*t.has&&l.find(t.has)==wstring::npos)continue;bool ok=false;for(const wchar_t*p=t.ext;(p=wcsstr(p,ext.c_str()))!=0;p++)ok=true;if(!ok)continue;
+    if(!t.need[0]){aiPulse(t.name);continue;}
+    wstring p=w.dir+L"\\"+rel;WIN32_FILE_ATTRIBUTE_DATA a;if(!GetFileAttributesExW(p.c_str(),GetFileExInfoStandard,&a)||a.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)continue;ULONGLONG h=hs(p),sz=((ULONGLONG)a.nFileSizeHigh<<32)|a.nFileSizeLow;CF*c=0;for(auto&q:cfs)if(q.h==h)c=&q;
+    // ilk kez gorulen dosya: yeni acilmis kucuk oturum bastan, eski ya da kopyalanmis buyuk gecmis sondan sayilir
+    if(!c){bool fresh=(((ULONGLONG)a.ftCreationTime.dwHighDateTime<<32)|a.ftCreationTime.dwLowDateTime)>bootFt&&sz<=256*1024;cfs.push_back({h,fresh?0:sz});c=&cfs.back();}
+    std::string s;if(!readFrom(p,c->off,s,&sz))continue;if(sz<c->off){c->off=sz;continue;}size_t e=s.rfind('\n');if(e==std::string::npos)continue;c->off+=e+1;int n=countLines(s,e,t);if(n)aiTick(t.name,n);}}
+static void pollWatches(){for(auto*w:watches){if(w->h==INVALID_HANDLE_VALUE||!HasOverlappedIoCompleted(&w->o))continue;DWORD n=0;vector<wstring> ch;bool ok=GetOverlappedResult(w->h,&w->o,&n,FALSE)!=0;
+    if(ok&&n)for(BYTE*p=w->buf;;){auto*f=(FILE_NOTIFY_INFORMATION*)p;wstring r(f->FileName,f->FileNameLength/2);if(f->Action!=FILE_ACTION_REMOVED&&f->Action!=FILE_ACTION_RENAMED_OLD_NAME&&std::find(ch.begin(),ch.end(),r)==ch.end())ch.push_back(r);if(!f->NextEntryOffset)break;p+=f->NextEntryOffset;}
+    if(!ok||!arm(*w)){CloseHandle(w->h);w->h=INVALID_HANDLE_VALUE;}
+    for(auto&r:ch)onFile(*w,r);}}
+// oturumunu deponun icinde tutan araclar
+static void pollRepoAgents(){static vector<CF> sig;static const struct{const wchar_t*name,*f;} L[]={{L"Aider",L".aider.chat.history.md"},{L"Crush",L".crush\\crush.db"},{L"Crush",L".crush\\crush.db-wal"}};
+  for(auto&r:repos)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name);}}}
