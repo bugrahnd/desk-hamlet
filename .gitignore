@@ -1,0 +1,5 @@
+build/
+*.exe
+koy.sav
+koy.sav.tmp
+__pycache__/

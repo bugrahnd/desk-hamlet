@@ -1,0 +1,169 @@
+# assets/src -> build/atlas.bin (LZMS) + src/atlas.h + build/koy.ico   (python build.py)
+import os,json,ctypes,struct
+from collections import deque
+from PIL import Image
+import extract
+H=extract.H; G=H+'/src/lpcgen/spritesheets/'; OUT=os.path.join(H,'..','build'); os.makedirs(OUT,exist_ok=True)
+PAL={m:json.load(open(H+f'/src/lpcgen/pal/{m}.json')) for m in('hair','cloth','body')}; BASE=dict(hair='orange',cloth='white',body='light')
+rgb=lambda h:tuple(int(h[i:i+2],16) for i in(1,3,5))
+def recolor(i,mat,col):
+    a=[rgb(c) for c in PAL[mat][BASE[mat]]]; b=[rgb(c) for c in PAL[mat][col]]; i=i.copy(); p=i.load(); cache={}
+    for y in range(i.height):
+        for x in range(i.width):
+            r,g,bb,al=p[x,y]
+            if not al: continue
+            c=(r,g,bb)
+            if c not in cache:
+                k=min(range(len(a)),key=lambda k:sum((u-v)**2 for u,v in zip(a[k],c))); cache[c]=b[k]
+            p[x,y]=cache[c]+(al,)
+    return i
+def layer(path,anim,size):
+    for q in(G+f'{path}/{anim}.png',):
+        if os.path.exists(q): return Image.open(q).convert('RGBA')
+    print('  eksik',path,anim); return Image.new('RGBA',size)
+SZ=dict(walk=(576,256),slash=(384,256),sit=(192,256))
+def person(anim,sex,skin,head,hair,hc,parts,beard=None):
+    s=SZ[anim]; o=Image.new('RGBA',s); leg='male' if sex=='male' else 'thin'
+    sh=layer('shadow/adult',anim,s)
+    for y in range(s[1]):
+        pass
+    o.alpha_composite(sh) if sh.size==s else None
+    def add(p,m=None,c=None):
+        i=layer(p,anim,s)
+        if c: i=recolor(i,m,c)
+        o.alpha_composite(i.crop((0,0)+s))
+    add(f'body/bodies/{sex}','body',skin)
+    for p,c in parts: add(p.format(sex=sex,leg=leg),'cloth',c)
+    add(f'head/heads/human/{head}','body',skin); add('eyes/human/adult/default')
+    if beard: add(f'beards/{beard}','hair',hc)
+    if hair: add(f'hair/{hair}/adult','hair',hc)
+    return o
+LS='torso/clothes/longsleeve/longsleeve/{sex}'; CA='torso/clothes/longsleeve/longsleeve2_cardigan/{sex}'; OV='torso/aprons/overalls/{sex}'; SU='torso/aprons/suspenders/{sex}'
+PA='legs/pants/{leg}'; SK='legs/skirts/plain/{leg}'; SH='feet/shoes/basic/{leg}'; BO='feet/boots/basic/{leg}'
+NPC=[ # ilk ucu isci
+ ('male','light','male','messy1','dark_brown',[(BO,'brown'),(PA,'navy'),(LS,'red'),(OV,'blue')],'beard/medium'),
+ ('male','bronze','male','curly_short','black',[(BO,'leather'),(PA,'brown'),(LS,'yellow'),(SU,'walnut')],None),
+ ('female','light','female','bangs_bun','ginger',[(BO,'brown'),(PA,'bluegray'),(LS,'teal'),(OV,'brown')],None),
+ ('female','olive','female','long','dark_brown',[(SH,'brown'),(SK,'purple'),(LS,'lavender')],None),
+ ('male','light','male_elderly','balding','white',[(SH,'black'),(PA,'gray'),(CA,'forest')],'beard/winter/male'),
+ ('female','light','female_elderly','bangs_bun','white',[(SH,'black'),(SK,'maroon'),(LS,'rose')],None),
+ ('male','brown','male','parted','black',[(SH,'walnut'),(PA,'tan'),(LS,'sky')],None),
+ ('female','brown','female','bob','black',[(SH,'red'),(SK,'yellow'),(LS,'orange')],None),
+ ('male','light','male_plump','plain','blonde',[(SH,'brown'),(PA,'charcoal'),(LS,'white'),(SU,'black')],'mustache/handlebar'),
+ ('female','light','female','pigtails','redhead',[(SH,'brown'),(SK,'green'),(LS,'white')],None),
+ ('male','olive','male','bedhead','chestnut',[(SH,'black'),(PA,'bluegray'),(LS,'green')],None),
+ ('female','light','female','page','blonde',[(SH,'maroon'),(PA,'navy'),(LS,'pink')],None),
+]
+SPR=[]; IDX={}
+def half(i):
+    """2x2 -> 1: siluet keskin kalir, renk ortalanir."""
+    w,h=i.width//2,i.height//2; o=Image.new('RGBA',(w,h)); p=i.load(); q=o.load()
+    for y in range(h):
+        for x in range(w):
+            c=[p[2*x+u,2*y+v] for v in(0,1) for u in(0,1)]; s=[k for k in c if k[3]>=250]
+            if len(s)>=2:
+                m=sum(k[3]==254 for k in s); s=[k for k in s if (k[3]==254)==(m*2>=len(s))]; n=len(s); q[x,y]=tuple(sum(k[t] for k in s)//n for t in range(3))+((254 if m*2>=n and m else 255),)
+            else:
+                al=sum(k[3] for k in c if k[3]<250)//4
+                if al>8: n=[k for k in c if 0<k[3]<250]; q[x,y]=tuple(sum(k[t] for k in n)//len(n) for t in range(3))+(al,)
+    return o
+def put(name,i,ax=None,ay=None,fixed=False):
+    bb=i.getbbox() or (0,0,2,2)
+    if not fixed: ax,ay=(bb[0]+bb[2])//2,bb[3]
+    x0=bb[0]-((bb[0]-ax)%2); y0=bb[1]-((bb[1]-ay)%2); w=bb[2]-x0; h=bb[3]-y0; w+=w%2; h+=h%2
+    c=half(i.crop((x0,y0,x0+w,y0+h))); IDX[name]=len(SPR); SPR.append((name,c,(ax-x0)//2,(ay-y0)//2))
+def panes(i):
+    p=i.load(); w,h=i.size; dark=lambda x,y:p[x,y][3]==255 and max(p[x,y][:3])<13; seen=set(); n=0
+    for sy in range(h):
+        for sx in range(w):
+            if (sx,sy) in seen or not dark(sx,sy): continue
+            q=deque([(sx,sy)]); seen.add((sx,sy)); c=[]
+            while q:
+                x,y=q.popleft(); c.append((x,y))
+                for u,v in((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                    if 0<=u<w and 0<=v<h and (u,v) not in seen and dark(u,v): seen.add((u,v)); q.append((u,v))
+            xs=[a for a,_ in c]; ys=[b for _,b in c]; bw,bh=max(xs)-min(xs)+1,max(ys)-min(ys)+1
+            if len(c)>=9 and bw>=3 and bh>=3 and len(c)/(bw*bh)>.5 and bw<40:
+                for a in c: p[a]=p[a][:3]+(254,); n+=1
+    return n
+def main():
+    S=extract.sheets()
+    for n in('b_shop','b_yellow','b_teal','b_mint','lamp2','cafe','plbox','t_ball','wagon','logs'): S.pop(n)
+    S['tower'].paste((0,0,0,0),(0,0,128,10)) if S['tower'].getpixel((5,12))[3]==0 else None
+    g=S['tower'].load(); 
+    W=S['tower']; bb=W.getbbox(); cx,cy=64,bb[3]-237
+    for y in range(cy-25,cy+26):
+        for x in range(cx-25,cx+26):
+            if (x-cx)**2+(y-cy)**2<=23**2 and 0<=x<W.width: g[x,y]=(255,255,255,255)
+    for n,i in S.items():
+        if n.startswith(('b_','c_')) and n!='cafe': print(n,panes(i))
+        if n.startswith(('b_','t_','p_','tower')): i.putalpha(i.getchannel('A').point(lambda v:0 if v<250 else v)) # hazir golgeler: oyun kendi golgesini duser
+        if n.startswith('lamp'):
+            p=i.load()
+            for y in range(i.height):
+                for x in range(i.width):
+                    c=p[x,y]
+                    if c[3]==255 and c[0]>190 and c[1]>150 and c[2]<120: p[x,y]=c[:3]+(254,)
+        if n.startswith('fire'): put(n,i,16,58,True)
+        else: put(n,i)
+    T=Image.open(H+'/src/terrain-v7.png').convert('RGBA'); B=Image.open(extract.T+'bricks.png').convert('RGBA')
+    t=lambda im,x,y:im.crop((x*32,y*32,x*32+32,y*32+32))
+    def tile(n,i):
+        i=half(i); IDX[n]=len(SPR); SPR.append((n,i,0,0))
+    for k in range(3): tile(f'g_grass{k}',t(T,k,12))
+    for k in range(3): tile(f'g_dirt{k}',t(T,k,5))
+    for k in range(3): tile(f'g_pave{k}',t(B,21+k,58))
+    for k in range(3): tile(f'g_plaza{k}',t(B,1,57))
+    tile('g_red',t(B,8,57))
+    for m,(x,y) in {0b0001:(0,9),0b0011:(1,9),0b0010:(2,9),0b0101:(0,10),0b1010:(2,10),0b0100:(0,11),0b1100:(1,11),0b1000:(2,11),0b1110:(1,7),0b1101:(2,7),0b1011:(1,8),0b0111:(2,8)}.items(): IDX[f'e{m}']=len(SPR); SPR.append((f'e{m}',half(t(T,x,y)),0,0))
+    for k,(sx,sk,hd,hr,hc,pt,bd) in enumerate(NPC):
+        w=person('walk',sx,sk,hd,hr,hc,pt,bd)
+        for d in range(4):
+            for f in range(9): put(f'w{k}_{d}_{f}',w.crop((f*64,d*64,f*64+64,d*64+64)),32,61,True)
+        s=person('sit',sx,sk,hd,hr,hc,pt,bd); put(f's{k}',s.crop((128,128,192,192)),32,61,True)
+        if k<3:
+            a=person('slash',sx,sk,hd,hr,hc,pt,bd)
+            for tool in('axe','hammer'):
+                bg,fg=(Image.open(G+f'tools/{tool}/{z}.png').convert('RGBA') for z in('bg','fg'))
+                for d in range(4):
+                    for f in range(6):
+                        o=bg.crop((f*128,d*128,f*128+128,d*128+128)); o.alpha_composite(a.crop((f*64,d*64,f*64+64,d*64+64)),(32,32)); o.alpha_composite(fg.crop((f*128,d*128,f*128+128,d*128+128)))
+                        put(f'{tool}{k}_{d}_{f}',o,64,93,True)
+    # hayvanlar: satir sirasi kuzey,bati,guney,dogu
+    for nm,fn,cols in(('cat','cat_0',(4,12)),('dog','dog_2',(0,8))):
+        a=extract.img(fn+'.png')
+        for v,c0 in enumerate(cols):
+            for d,row in enumerate((1,3,2,0)):
+                for f in range(3): put(f'{nm}{v}_{d}_{f}',t(a,c0+f,row),16,28,True)
+            put(f'{nm}{v}_sleep',t(a,c0+3,0),16,28,True)
+    for v,fn in enumerate(('bird_1_bluejay','bird_2_brown_1')):
+        a=extract.img(fn+'.png')
+        for f in range(3): put(f'bird{v}_{f}',t(a,f,0),16,16,True)
+        for f in range(3): put(f'peck{v}_{f}',t(a,f,7),16,28,True)
+    order=sorted(range(len(SPR)),key=lambda k:(-SPR[k][1].height,-SPR[k][1].width)); W=1024; x=y=rh=0; pos={}
+    seen={}
+    for k in order:
+        i=SPR[k][1]; key=(i.size,i.tobytes())
+        if key in seen: pos[k]=pos[seen[key]]; continue
+        seen[key]=k
+        if x+i.width>W: x=0; y+=rh; rh=0
+        pos[k]=(x,y); x+=i.width; rh=max(rh,i.height)
+    HH=y+rh; A=Image.new('RGBA',(W,HH))
+    for k in seen.values(): A.paste(SPR[k][1],pos[k])
+    A.save(OUT+'/atlas_preview.png'); raw=bytearray(A.tobytes())
+    for q in range(0,len(raw),4):
+        r,g_,b,a=raw[q:q+4]
+        if a==0: raw[q:q+4]=b'\0\0\0\0'
+        elif a>=254: raw[q],raw[q+2]=b,r
+        else: raw[q:q+4]=bytes((b*a//255,g_*a//255,r*a//255,a))
+    c=ctypes.WinDLL('cabinet'); h=ctypes.c_void_p(); assert c.CreateCompressor(5,None,ctypes.byref(h))
+    buf=ctypes.create_string_buffer(len(raw)+4096); n=ctypes.c_size_t(); assert c.Compress(h,bytes(raw),ctypes.c_size_t(len(raw)),buf,ctypes.c_size_t(len(buf)),ctypes.byref(n))
+    open(OUT+'/atlas.bin','wb').write(buf.raw[:n.value]); print('atlas',W,HH,'sprite',len(SPR),'sikisik',n.value//1024,'KB')
+    with open(H+'/../src/atlas.h','w') as f:
+        f.write('// build.py uretir, elle degistirme\n#pragma once\n#define ATLAS_W %d\n#define ATLAS_H %d\n#define NPC_N %d\nstruct Spr{short x,y,w,h,ax,ay;};\nenum SprId{\n'%(W,HH,len(NPC)))
+        for k,s in enumerate(SPR): f.write(f'S_{s[0]},')
+        f.write('\nSPR_N};\nstatic const Spr SPR[SPR_N]={\n')
+        for k,s in enumerate(SPR): f.write('{%d,%d,%d,%d,%d,%d},'%(*pos[k],*s[1].size,s[2],s[3]))
+        f.write('\n};\n')
+    ic=next(s[1] for s in SPR if s[0]=='c_small'); q=Image.new('RGBA',(200,200)); q.alpha_composite(ic,((200-ic.width)//2,2)); q.save(OUT+'/koy.ico',sizes=[(16,16),(32,32),(48,48)])
+main()
