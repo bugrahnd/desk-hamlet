@@ -7,7 +7,7 @@
 #include <dwmapi.h>
 #include <time.h>
 #include <stdio.h>
-#define VER L"1.3.1"
+#define VER L"1.3.2"
 using std::wstring; using std::vector;
 u32* ATL;
 static HWND hMain,hV; static HINSTANCE hI; static bool paused=false,covered=false; static int pos=0; /* 0 sol 1 orta 2 sag */ static wstring DIR; static UINT WM_TBC;
@@ -121,6 +121,12 @@ static float clockHour(){if(hourForce>=0)return hourForce;SYSTEMTIME s;GetLocalT
 static LRESULT CALLBACK mProc(HWND h,UINT m,WPARAM w,LPARAM l){if(WM_TBC&&m==WM_TBC){tray(NIM_ADD);place();return 0;}switch(m){case WM_APP+1:if(LOWORD(l)==WM_RBUTTONUP||LOWORD(l)==WM_LBUTTONUP)ui::popup();return 0;case WM_APP+3:ui::show();return 0;case WM_APP+2:onScan();return 0;case WM_DISPLAYCHANGE:case WM_SETTINGCHANGE:place();return 0;case WM_ENDSESSION:save();return 0;case WM_DESTROY:save();tray(NIM_DELETE);PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
 static void bmp(const wstring&p){BITMAPFILEHEADER f={0x4d42,(DWORD)(54+W*HH*4),0,0,54};BITMAPINFOHEADER b={40,W,-HH,1,32};HANDLE h=CreateFileW(p.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,&f,14,&n,0);WriteFile(h,&b,40,&n,0);WriteFile(h,fb.data(),W*HH*4,&n,0);CloseHandle(h);}
 
+// kayit %LOCALAPPDATA%\\DeskHamlet icinde durur: exe nereye konursa konsun (zip ici, Program Files, yeni surum klasoru) koy kaybolmaz.
+// eski surumlerin exe yanindaki kaydi ilk aciliste kopyalanir, aslina dokunulmaz
+static wstring dataDir(const wstring&exe){wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",b,MAX_PATH);if(!n||n>=MAX_PATH)return exe;wstring d=wstring(b)+L"\\DeskHamlet",f=d+L"\\koy.sav",o=exe+L"\\koy.sav";
+  if(!CreateDirectoryW(d.c_str(),0)&&GetLastError()!=ERROR_ALREADY_EXISTS)return exe;
+  if(GetFileAttributesW(f.c_str())==INVALID_FILE_ATTRIBUTES&&GetFileAttributesW(o.c_str())!=INVALID_FILE_ATTRIBUTES&&!CopyFileW(o.c_str(),f.c_str(),TRUE))return exe;
+  return d;}
 int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_PATH];GetModuleFileNameW(0,b,MAX_PATH);DIR=b;DIR.resize(DIR.rfind(L'\\'));rs^=GetTickCount()|1;InitializeCriticalSection(&cs);setLang();
   {HRSRC r=FindResourceW(0,MAKEINTRESOURCEW(1),RT_RCDATA);DECOMPRESSOR_HANDLE d;SIZE_T n=ATLAS_W*ATLAS_H*4;ATL=(u32*)VirtualAlloc(0,n,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);if(!r||!CreateDecompressor(COMPRESS_ALGORITHM_LZMS,0,&d)||!Decompress(d,LockResource(LoadResource(0,r)),SizeofResource(0,r),ATL,n,&n))return 2;CloseDecompressor(d);}
   // test: DeskHamlet.exe --shot dosya.bmp asama saat saniye ay(0=bugun) kayitli-gorunum(0/1) calisiyor
@@ -130,7 +136,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
 #endif
     full=true;frame();bmp(a[2]);return 0;}
   // teshis: DeskHamlet.exe --tools rapor.txt saniye  -> hangi arac goruluyor, kac yanit/hareket sayildi
-  if(wcsstr(cmd,L"--tools")){int c;LPWSTR*a=CommandLineToArgvW(GetCommandLineW(),&c);if(c<4)return 3;openWatches();ULONGLONG t=GetTickCount64()+_wtoi(a[3])*1000ull;while(GetTickCount64()<t){pollWatches();pollApps(GetTickCount64());Sleep(66);}std::string o;for(auto*w:watches)if(w->h!=INVALID_HANDLE_VALUE)o+="watching "+u8s(w->dir)+"\n";for(auto&s:seen)o+=u8s(s.name)+" "+std::to_string(s.n)+"\n";HANDLE h=CreateFileW(a[2],GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,o.data(),(DWORD)o.size(),&n,0);CloseHandle(h);return 0;}
+  if(wcsstr(cmd,L"--tools")){int c;LPWSTR*a=CommandLineToArgvW(GetCommandLineW(),&c);if(c<4)return 3;openWatches();ULONGLONG t=GetTickCount64()+_wtoi(a[3])*1000ull;while(GetTickCount64()<t){static int k=0;if(++k%15==0)openWatches();pollWatches();pollApps(GetTickCount64());Sleep(66);}std::string o;for(auto*w:watches)if(w->h!=INVALID_HANDLE_VALUE)o+="watching "+u8s(w->dir)+"\n";for(auto&s:seen)o+=u8s(s.name)+" "+std::to_string(s.n)+"\n";HANDLE h=CreateFileW(a[2],GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,o.data(),(DWORD)o.size(),&n,0);CloseHandle(h);return 0;}
   bool bgRun=wcsstr(cmd,L"--bg")!=0;
 #ifdef KOYTEST
   // --ui dosya.bmp sayfa(9=menu) gen yuk dpi dil saat
@@ -138,6 +144,11 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
   const wchar_t*MX=L"KoyTest";
 #else
   const wchar_t*MX=L"KoyTekOrnek";
+#endif
+#ifdef KOYTEST
+  if(getenv("KOYDATA"))DIR=dataDir(DIR);
+#else
+  DIR=dataDir(DIR);
 #endif
   // ikinci kez acilirsa calisan koyun penceresi one gelir
   HANDLE mx=CreateMutexW(0,FALSE,MX);if(GetLastError()==ERROR_ALREADY_EXISTS){HWND o=FindWindowW(L"KoyMain",0);if(o&&!bgRun){DWORD p=0;GetWindowThreadProcessId(o,&p);AllowSetForegroundWindow(p);PostMessageW(o,WM_APP+3,0,0);}return 0;}

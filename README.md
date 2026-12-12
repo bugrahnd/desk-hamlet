@@ -25,7 +25,7 @@ It starts as a tent in the forest. Every commit and every session with Claude Co
 
 ## Download
 
-Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest), extract it to any folder you can write to, and run `DeskHamlet.exe`. There is nothing to install. The exe is not code-signed, so Windows may show a SmartScreen warning the first time.
+Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest), extract it to any folder, and run `DeskHamlet.exe`. There is nothing to install. The exe is not code-signed, so Windows may show a SmartScreen warning the first time.
 
 ## What it does
 
@@ -79,7 +79,7 @@ The extensions are also found in VS Code Insiders, VSCodium, Cursor, Windsurf an
 
 Not supported: web chats in a browser, and tools running inside WSL or on a remote machine.
 
-Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
+Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. If you moved a tool's folder with `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_DATA_HOME`, that folder is watched too, as long as the variable is set for your Windows account and not only inside one terminal. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
 
 To add a tool, add a line to the table in [src/agents.h](src/agents.h).
 
@@ -90,7 +90,7 @@ Everything stays on your computer. The app makes no network connections.
 - Commits are read from local git reflogs (`.git/logs`).
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
-- Progress, the names you choose and repository paths are saved in `koy.sav`, next to the exe. Delete it to start over.
+- Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav`, so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
 
 ## Build
 

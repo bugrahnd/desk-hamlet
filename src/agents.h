@@ -47,6 +47,8 @@ static const Tool TOOLS[]={
   VSC(L"Code"),VSC(L"Code - Insiders"),VSC(L"VSCodium"),VSC(L"Cursor"),VSC(L"Windsurf"),VSC(L"Antigravity"),
 };
 static const int TOOL_N=sizeof TOOLS/sizeof*TOOLS;
+// kayit klasoru ortam degiskeniyle tasinmis olabilir: degisken, tablodaki on ek, arac
+static const struct{const wchar_t*env,*pre,*name;} MOVED[]={{L"CLAUDE_CONFIG_DIR",L".claude\\",L"Claude Code"},{L"CODEX_HOME",L".codex\\",L"Codex"},{L"XDG_DATA_HOME",L".local\\share\\",0}};
 // klasor basina tek izleyici; ayni klasoru paylasan araclar ayni izleyiciyi kullanir
 struct Watch{wstring dir;vector<int> tools;HANDLE h=INVALID_HANDLE_VALUE;OVERLAPPED o={};alignas(8) BYTE buf[8192];};
 static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,off;}; static vector<CF> cfs;
@@ -59,7 +61,9 @@ static int countLines(const std::string&s,size_t end,const Tool&t){int n=0;for(s
 static bool arm(Watch&w){memset(&w.o,0,sizeof w.o);return ReadDirectoryChangesW(w.h,w.buf,sizeof w.buf,TRUE,FILE_NOTIFY_CHANGE_SIZE|FILE_NOTIFY_CHANGE_FILE_NAME|FILE_NOTIFY_CHANGE_LAST_WRITE,0,&w.o,0)!=0;}
 // klasoru olan araclari izlemeye al; sonradan kurulanlar icin dakikada bir yeniden denenir
 static void openWatches(){if(watches.empty()){FILETIME f;GetSystemTimeAsFileTime(&f);bootFt=((ULONGLONG)f.dwHighDateTime<<32)|f.dwLowDateTime;const wchar_t*ev[]={L"USERPROFILE",L"APPDATA",L"LOCALAPPDATA"};wstring base[3];for(int i=0;i<3;i++){wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(ev[i],b,MAX_PATH);if(n&&n<MAX_PATH)base[i]=b;}
-    for(int i=0;i<TOOL_N;i++){if(base[TOOLS[i].root].empty())continue;wstring d=base[TOOLS[i].root]+L"\\"+TOOLS[i].dir;Watch*w=0;for(auto*q:watches)if(q->dir==d)w=q;if(!w){w=new Watch;w->dir=d;watches.push_back(w);}w->tools.push_back(i);}}
+    auto add=[](wstring d,int i){wchar_t fp[MAX_PATH*2];DWORD z=GetFullPathNameW(d.c_str(),MAX_PATH*2,fp,0);if(z&&z<MAX_PATH*2)d=fp;Watch*w=0;for(auto*q:watches)if(!_wcsicmp(q->dir.c_str(),d.c_str()))w=q;if(!w){w=new Watch;w->dir=d;watches.push_back(w);}if(std::find(w->tools.begin(),w->tools.end(),i)==w->tools.end())w->tools.push_back(i);};
+    for(int i=0;i<TOOL_N;i++){const Tool&t=TOOLS[i];if(!base[t.root].empty())add(base[t.root]+L"\\"+t.dir,i);
+      if(t.root==HOME)for(auto&m:MOVED){size_t k=wcslen(m.pre);if(wcsncmp(t.dir,m.pre,k)||(m.name&&wcscmp(m.name,t.name)))continue;wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(m.env,b,MAX_PATH);if(!n||n>=MAX_PATH)continue;wstring d=b;for(auto&c:d)if(c=='/')c='\\';while(d.size()>3&&d.back()=='\\')d.pop_back();if(d.size()>2&&(d[1]==':'||d[0]=='\\'))add(d+L"\\"+(t.dir+k),i);}}}
   for(auto*w:watches)if(w->h==INVALID_HANDLE_VALUE){w->h=CreateFileW(w->dir.c_str(),FILE_LIST_DIRECTORY,7,0,OPEN_EXISTING,FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OVERLAPPED,0);if(w->h!=INVALID_HANDLE_VALUE&&!arm(*w)){CloseHandle(w->h);w->h=INVALID_HANDLE_VALUE;}}}
 static void onFile(const Watch&w,const wstring&rel){wstring l=L"\\"+rel;for(auto&c:l)c=towlower(c);if(l.size()>4&&!l.compare(l.size()-4,4,L"-wal"))l.resize(l.size()-4);size_t dot=l.rfind(L'.');if(dot==wstring::npos||l.find(L'\\',dot)!=wstring::npos)return;wstring ext=l.substr(dot)+L"|";
   for(int i:w.tools){const Tool&t=TOOLS[i];if(*t.has&&l.find(t.has)==wstring::npos)continue;bool ok=false;for(const wchar_t*p=t.ext;(p=wcsstr(p,ext.c_str()))!=0;p++)ok=true;if(!ok)continue;
