@@ -35,17 +35,29 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 - **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
 - **Keeps the time.** Windows light up in the evening and go dark as the night goes on.
 - **Is yours.** Name your village, design your own villager (body, skin, hair, clothes) and pick a cat or dog that follows them around. Your villager helps with the building while you work with an AI tool.
+- **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. When the bell rings you earn effort and the break starts. Giving up costs nothing.
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
-- **Tiny.** Plain C++ and Win32, one exe of about 1.3 MB, roughly 10-20 MB of RAM.
+- **Tiny.** Plain C++ and Win32, one exe of about 1.4 MB, roughly 10-20 MB of RAM.
 
 Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
+
+### Focus by the fire
+
+![Villagers sitting around a big campfire at night, with a sign showing the minutes left](docs/focus.png)
+
+Click the tray icon and choose **Focus**, or open the Focus page to set your own times and see today's rounds.
+
+![The Focus page, with the timer, focus and break times and today's rounds](docs/focus-page.png)
+
+### The app
 
 ![The app window, showing the village, progress to the next building and totals](docs/app.png)
 
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
+- **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak
 - **Display:** season, position, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
 - **Projects:** every repository found, with commit counts
 - **AI tools:** what is tracked today, and a switch to turn tracking off
@@ -57,6 +69,7 @@ Each house has a small sign with the repository it stands for; rest the mouse on
 |---|---|
 | Commit | 25 (5 each after the first 12 picked up at once) |
 | Merge | 15 |
+| Focus round | 1 per minute when you finish it, up to 200 a day |
 | AI tools | 1 per 4 responses, up to 200 a day for all tools together |
 
 ## Supported AI tools
