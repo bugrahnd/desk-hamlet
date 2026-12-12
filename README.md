@@ -1,4 +1,4 @@
-# Commitville
+# Desk Hamlet
 
 **A tiny pixel village that lives on top of your Windows taskbar and grows as you commit and work with Claude Code.**
 
@@ -9,6 +9,10 @@ It starts as a tent in the forest. Every commit and every Claude Code session ea
 | Day | Night |
 |---|---|
 | ![Day](docs/day.png) | ![Night](docs/night.png) |
+
+## Download
+
+Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest), extract it to any folder you can write to, and run `DeskHamlet.exe`. There is nothing to install. The exe is not code-signed, so Windows may show a SmartScreen warning the first time.
 
 ## What it does
 
@@ -46,12 +50,14 @@ pip install pillow
 build.cmd
 ```
 
-Then run `Commitville.exe`. After changing the art, run `python assets\build.py` before building.
+Then run `DeskHamlet.exe`. After changing the art, run `python assets\build.py` before building.
 
-To render any stage to an image without opening the village: `Commitville.exe --shot out.bmp <stage 1-30> <hour> <seconds> 0 0 1`
+To render any stage to an image without opening the village: `DeskHamlet.exe --shot out.bmp <stage 1-30> <hour> <seconds> 0 0 1`
 
-## Credits
+## License and credits
 
-The art comes from the [Liberated Pixel Cup](https://lpc.opengameart.org/) community on OpenGameArt, resized, recoloured and combined for this project. It is licensed separately, mostly under CC-BY-SA. Authors and licences are listed in [assets/credits](assets/credits).
+The code is under the [MIT License](LICENSE).
 
-Commitville is an unofficial fan project and is not affiliated with Anthropic or GitHub.
+The art is **not** covered by MIT. It comes from the [Liberated Pixel Cup](https://lpc.opengameart.org/) community on OpenGameArt, resized, recoloured and combined for this project, and stays under its own licences, mostly CC-BY-SA. This also applies to the images in `docs/` and to the art inside the exe. Authors and licences are listed in [assets/credits](assets/credits).
+
+Desk Hamlet is an unofficial fan project and is not affiliated with Anthropic or GitHub.

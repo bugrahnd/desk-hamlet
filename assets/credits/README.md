@@ -2,7 +2,7 @@
 
 All art comes from the Liberated Pixel Cup (LPC) family on OpenGameArt.org. It was resized, and parts were recoloured,
 cropped and combined. The shared licence is **CC-BY-SA**; each set's own file has the details. If you redistribute
-Commitville, include this folder, and keep modified art under the same licence.
+Desk Hamlet, include this folder, and keep modified art under the same licence.
 
 - Buildings, square, trees, plants, terrain: `CREDITS-*.txt`
 - Villagers (Universal LPC Spritesheet Character Generator): `CREDITS-characters.csv`
