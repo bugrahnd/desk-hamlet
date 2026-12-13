@@ -2,9 +2,9 @@
 #pragma once
 namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
-enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON};
-enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL};
-enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD};
+enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,SIZE_,OPEN_,HOW,PROJ,WAIT_};
+enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD};
+enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD};
 static HWND hA=0,hP=0,hE[3]={0};
 static int page=0,sy=0,maxY=0,dpi=96,cw=960,ch=744;
 static ULONGLONG popT=0;
@@ -295,22 +295,25 @@ static void draw(){
     const wchar_t*M[]={T_(L"Otomatik",L"Automatic"),T_(L"Kış",L"Winter"),T_(L"İlkbahar",L"Spring"),T_(L"Yaz",L"Summer"),T_(L"Sonbahar",L"Autumn")},*K[]={T_(L"Solda",L"Left"),T_(L"Ortada",L"Center"),T_(L"Sağda",L"Right")},*Z[]={T_(L"Her zaman",L"Always"),T_(L"Yalnızca masaüstünde",L"Only on the desktop")};
     title(NT[2],T_(L"Köyün nerede, ne zaman ve nasıl görüneceğini seç.",L"Choose where, when and how your hamlet appears."));
     struct{int ic;const wchar_t*t,*s,**l;int n,c,id;}Q[]={{I_EYE,T_(L"Ne zaman görünsün?",L"When to show"),T_(L"Masaüstü seçiliyse, önüne pencere gelince gizlenir",L"On the desktop, it hides behind windows"),Z,2,deskOnly,VIS},{I_PIN,T_(L"Konum",L"Position"),T_(L"Görev çubuğunun hangi tarafında dursun",L"Which side of the taskbar it sits on"),K,3,pos,POS},{season?I_SCAN+season:I_SNOW,T_(L"Mevsim",L"Season"),T_(L"Otomatik, takvime uyar",L"Automatic follows the calendar"),M,5,seasonOpt,SEASON}};
-    if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,(nm>1?6:5)*H);
+    if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,(nm>1?7:6)*H);
     for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
       if(q.id==POS&&nm>1){wstring N_[6];const wchar_t*L[6];for(int i=0;i<nm;i++){N_[i]=(nm<4?wstring(T_(L"Ekran ",L"Screen ")):wstring())+std::to_wstring(i+1)+(mons[i].prim?T_(L" (ana)",L" (main)"):L"");L[i]=N_[i].c_str();}
         int mw=segW(L,nm);rowT(I_SCREEN,T_(L"Monitör",L"Monitor"),monLost?T_(L"Seçtiğin ekran takılı değil, köy ana ekranda bekliyor",L"Your chosen screen is unplugged, so it waits on the main one"):T_(L"Köyün duracağı ekran, soldan sağa",L"The screen it lives on, from left to right"),H,mw);seg(L,nm,monNow,MON,R-pad-mw,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}}
+    {const wchar_t*F[]={T_(L"Küçük",L"Small"),T_(L"Orta",L"Medium"),T_(L"Büyük",L"Large")};int sw_=segW(F,3);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Büyük ekranlarda evler daha rahat seçilir",L"Makes houses easier to see on big screens"),H,sw_);seg(F,3,sizeOf(mons[monNow])-2,SIZE_,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;}
   else if(page==3){
     button(T_(L"Yeniden tara",L"Rescan"),R,y-P(1),B_SCAN,true,false,I_SCAN);
     title(NT[3],scanning?T_(L"Projeler taranıyor…",L"Scanning for projects…"):rank_.empty()?T_(L"Henüz commit'i olan bir proje bulunamadı.",L"No projects with commits yet."):T_(L"En çok commit alan projeler evlere yerleşir.",L"Projects with the most commits move into the houses."));
     static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220};
+    {if(ops.empty())findOps();const wchar_t*F[8];int n=0;for(auto&o:ops)if(n<8)F[n++]=o.name.c_str();int H=P(74),sw_=segW(F,n);panel(x,y,w,2*H);rowT(I_DOOR,T_(L"Ctrl + tık ile aç",L"Open with Ctrl + click"),T_(L"Ctrl basılıyken eve tıkla",L"Hold Ctrl and click a house"),H,sw_);seg(F,n,opNow(),OPEN_,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
+      rowT(I_COMMIT,T_(L"Unutulan işleri göster",L"Show forgotten work"),T_(L"Gönderilmemiş iş tabelada ünlem olur, 30 gün uğranmayan evi sarmaşık sarar",L"Unsent work puts a mark on the sign, 30 quiet days grow ivy on the house"),H,P(52));toggle(R-pad,y+(H-P(28))/2,markOn,W_MARK);y+=H+P(16);}
     int mx=rank_.empty()?1:(std::max)(1,repos[rank_[0]].commits);
     if(!rank_.empty())panel(x,y,w,(int)rank_.size()*P(58)+P(8));int H=P(58);y+=P(4);
-    for(size_t i=0;i<rank_.size();i++){if(y<ch&&y+H>0){auto&r=repos[rank_[i]];bool hs_=i<houses.size();int X=x+pad,E=R-pad;
-        if(hs_){fr(X+P(20),y+P(3),U(),P(11),0x8f7553);fr(X+P(130),y+P(3),U(),P(11),0x8f7553);pbox(X,y+P(13),P(154),P(32),0xeed9ac,F[houses[i].plot]);text(r.name,X+P(8),y+P(14),P(138),P(30),13,0x3a2414,3,DT_CENTER);thumb(ST[houses[i].stage].spr,X+P(168),y+P(8),P(44),P(42),false);}
-        else{pbox(X,y+P(13),P(154),P(32),0x2c1d15,EDGE,false);text(r.name,X+P(8),y+P(14),P(138),P(30),13,SUB,3,DT_CENTER);}
-        text(hs_?wstring(stName(houses[i].stage)):wstring(T_(L"Ev bekliyor",L"Waiting for a house")),X+P(hs_?224:170),y,w-P(hs_?224:170)-P(248)-pad,H,14,hs_?(u32)TEXT:0x9c8168);
+    for(size_t i=0;i<rank_.size();i++){if(y<ch&&y+H>0){auto&r=repos[rank_[i]];bool hs_=i<houses.size();int X=x+pad,E=R-pad;wstring gt=markOn?gitText(r):L"";bool hv=hit(X,y+P(8),P(154),P(40),PROJ,(int)i);
+        if(hs_){fr(X+P(20),y+P(3),U(),P(11),0x8f7553);fr(X+P(130),y+P(3),U(),P(11),0x8f7553);pbox(X,y+P(13),P(154),P(32),0xeed9ac,F[houses[i].plot]);text(r.name,X+P(8),y+P(14),P(138),P(30),13,hv?0xa8431f:0x3a2414,3,DT_CENTER);thumb(ST[houses[i].stage].spr,X+P(168),y+P(8),P(44),P(42),false);}
+        else{pbox(X,y+P(13),P(154),P(32),0x2c1d15,EDGE,false);text(r.name,X+P(8),y+P(14),P(138),P(30),13,hv?(u32)ACC:(u32)SUB,3,DT_CENTER);}
+        text(!gt.empty()?gt:hs_&&markOn&&vined(r)?wstring(T_(L"Uzun süredir sessiz",L"Quiet for a while")):hs_?wstring(stName(houses[i].stage)):wstring(T_(L"Ev bekliyor",L"Waiting for a house")),X+P(hs_?224:170),y,w-P(hs_?224:170)-P(248)-pad,H,!gt.empty()?13:14,!gt.empty()?(u32)ACC:hs_?(u32)TEXT:0x9c8168);
         bar(E-P(214),y+P(26),P(104),P(6),r.commits/(float)mx);text(num(r.commits)+(TR?L" commit":r.commits==1?L" commit":L" commits"),E-P(106),y,P(106),H,13,TEXT,1,DT_RIGHT);}
       y+=H;if(i+1<rank_.size())stitch(x+pad,y,w-2*pad);}y+=P(4);}
   else if(page==4){
@@ -319,6 +322,10 @@ static void draw(){
       if(d&&aiOn){fl();float F_=(std::min)(1.f,.35f+d/200.f);for(int j=U();j<P(84)-U();j++)for(int i=U();i<P(78)-U();i++){int X=fx_+i,Y=fy+j;if(X<cl.left||X>=cl.right||Y<cl.top||Y>=cl.bottom)continue;float a=(i-P(39))/(float)P(44),b=(j-P(66))/(float)P(62),q=a*a+b*b;if(q<1){u32&p=cv->px[Y*cv->w+X];p=mix(p,0xff8a2c,(int)(110*F_*(1-q)));}}}
       setClip((std::max)(sw,fx_+U()),(std::max)(0,fy+U()),fx_+P(78)-U(),fy+P(84)-U());if(d&&aiOn){int f=flame();const Spr&q=SPR[f];sprite(f,fx_+P(39)-q.w*z/2,fy+P(78)-q.h*z,z);}else fr(fx_+P(22),fy+P(70),P(34),P(7),0x4a3325);setClip(sw,0,cw,ch);
       text(T_(L"Bugünün ateşi",L"Today's fire"),bx,y+P(21),ww,P(22),15,TEXT,1);text(std::to_wstring(d)+L" / 200"+T_(L" emek",L" effort"),bx,y+P(21),ww,P(22),15,ACC,1,DT_RIGHT);bar(bx,y+P(50),ww,P(20),anim(0x80001u,d/200.f));text(T_(L"Her 4 yanıt ateşe bir odun atar, yani 1 emek",L"Every 4 responses add a log, worth 1 effort"),bx,y+P(78),ww,P(20),13,SUB);y+=H+P(22);}
+    {const wchar_t*F[]={T_(L"Yalnızca bayrak",L"Flag only"),T_(L"Bildirim",L"Notify"),T_(L"Bildirim ve çan",L"Notify and ring")};int H=P(74),sw_=segW(F,3);size_t nw=ntOn?(std::min)((size_t)4,waits.size()):0;panel(x,y,w,(ntOn?2:1)*H+(int)nw*P(48));
+      rowT(I_PIN,T_(L"Seni bekleyen işler",L"Work waiting for you"),T_(L"İş bitince projenin evinde bayrak dalgalanır (Claude Code ve Codex)",L"A flag flies on the project's house when a task ends (Claude Code and Codex)"),H,P(52));toggle(R-pad,y+(H-P(28))/2,ntOn,W_NT);y+=H;
+      if(ntOn){stitch(x+pad,y,w-2*pad);rowT(I_BELL,T_(L"Nasıl haber versin?",L"How to tell you"),T_(L"Odak turunda her zaman sessiz kalır",L"Always quiet during a focus round"),H,sw_);seg(F,3,ntHow,HOW,R-pad-sw_,y+(H-P(34))/2);y+=H;}
+      for(size_t i=0;i<nw;i++){auto&q=waits[waits.size()-1-i];stitch(x+pad,y,w-2*pad);fr(x+pad+P(4),y+P(17),P(13),P(13),q.kind==2?0xf08a2c:0x4faa4a);int bw=button(T_(L"Git",L"Go"),R-pad,y+P(6),1000+(int)(waits.size()-1-i),true);int nx=x+pad+IW()+P(16),nl=(std::min)(P(200),measure(q.name,14,1)+P(12));text(q.name,nx,y,nl,P(48),14,TEXT,1);text(waitText(q),nx+nl,y,R-pad-bw-P(12)-nx-nl,P(48),13,SUB);y+=P(48);}y+=P(20);}
     vector<std::pair<const wchar_t*,int>> v;for(auto&s:seen)if(s.n)v.push_back({s.name,s.n});std::sort(v.begin(),v.end(),[](auto&a,auto&b){return a.second>b.second;});
     text(T_(L"Köy açıldığından beri",L"Since the hamlet opened"),x,y,w,P(22),15,TEXT,1);y+=P(30);
     int H=P(44);panel(x,y,w,(std::max)(1,(int)v.size())*H);
@@ -348,14 +355,15 @@ static void draw(){
     int X3=x+pad+P(345),cw3=(R-pad-X3)/3;for(int i=0;i<3;i++){text(VL[i],X3+i*cw3,y+P(8),cw3,P(20),13,SUB);text(V[i],X3+i*cw3,y+P(31),cw3,P(26),17,0xffdc94,1);}y+=hh;}
   else{
     const wchar_t*L[]={T_(L"Otomatik",L"Automatic"),L"Türkçe",L"English"};title(NT[5],T_(L"Köyün çalışma düzeni ve dili.",L"How the hamlet runs, and its language."));
-    int H=P(78);panel(x,y,w,3*H);
+    int H=P(78);panel(x,y,w,4*H);
     rowT(I_EYE,T_(L"Köyü göster",L"Show the hamlet"),T_(L"Kapatınca köy gizlenir, emek birikmeye devam eder",L"When off the hamlet hides but keeps collecting effort"),H,P(52));toggle(R-pad,y+(H-P(28))/2,!paused,W_SHOW);y+=H;stitch(x+pad,y,w-2*pad);
     rowT(I_POWER,T_(L"Windows açılınca başlat",L"Start with Windows"),T_(L"Köy sessizce açılır, bu pencere açılmaz",L"The hamlet starts quietly, without this window"),H,P(52));toggle(R-pad,y+(H-P(28))/2,autoOn(),W_AUTO);y+=H;stitch(x+pad,y,w-2*pad);
+    rowT(I_SPARK,T_(L"Yeni sürümü haber ver",L"Tell me about new versions"),T_(L"Günde bir kez GitHub'a sorar, senden hiçbir bilgi göndermez",L"Asks GitHub once a day and sends nothing about you"),H,P(52));toggle(R-pad,y+(H-P(28))/2,updOn,W_UPD);y+=H;stitch(x+pad,y,w-2*pad);
     int lw=segW(L,3);rowT(I_GLOBE,T_(L"Dil",L"Language"),T_(L"Otomatik, Windows diline uyar",L"Automatic follows Windows"),H,lw);seg(L,3,langOpt,LANG_,R-pad-lw,y+(H-P(34))/2);y+=H+P(18);
     static int ab=0;int y0=y,aH=ab?ab:P(122);panel(x,y0,w,aH);y+=P(18);
-    ptext(L"Desk Hamlet",x+pad,y-P(2),0xffdc94,0x1a100b);text(VER,x+pad+ptw(L"Desk Hamlet")+P(10),y,P(80),P(22),13,0xa98a6e);y+=P(32);
-    y+=para(T_(L"Commit'lerinle büyüyen küçük bir köy. İnternete bağlanmaz. Kod MIT lisanslı, çizimler LPC sanatçılarına ait.",L"A tiny village that grows with your commits. It never connects to the internet. MIT licensed code, art by LPC artists."),x+pad,y,w-2*pad,13,SUB)+P(14);
-    int X=x+pad;X+=button(L"GitHub",X,y,B_GIT)+P(8);X+=button(T_(L"Hata bildir",L"Report a bug"),X,y,B_BUG,false,false,I_BUG)+P(8);button(T_(L"Kayıt klasörü",L"Data folder"),X,y,B_FOLDER);y+=P(36)+P(18);if(ab!=y-y0){ab=y-y0;moving=true;}
+    ptext(L"Desk Hamlet",x+pad,y-P(2),0xffdc94,0x1a100b);{int vx=x+pad+ptw(L"Desk Hamlet")+P(10);text(VER,vx,y,P(50),P(22),13,0xa98a6e);const wstring us=updSt==1?T_(L"Bakılıyor…",L"Checking…"):updSt==3||updSt==5?T_(L"İndiriliyor, köy birazdan yeniden açılacak",L"Downloading, the hamlet will reopen in a moment"):updSt==4?T_(L"Ulaşılamadı, biraz sonra yeniden dene",L"Could not reach it, try again later"):updSt==0&&updMan?T_(L"En yeni sürümü kullanıyorsun",L"You have the latest version"):L"";text(us,vx+P(54),y,w-(vx-x)-P(54)-pad,P(22),13,updSt==4?(u32)RED:(u32)GREEN);}y+=P(32);
+    y+=para(T_(L"Commit'lerinle büyüyen küçük bir köy. İnternete yalnızca yeni sürüm sormak için bağlanır. Kod MIT lisanslı, çizimler LPC sanatçılarına ait.",L"A tiny village that grows with your commits. It only goes online to check for new versions. MIT licensed code, art by LPC artists."),x+pad,y,w-2*pad,13,SUB)+P(14);
+    int X=x+pad;X+=button(L"GitHub",X,y,B_GIT)+P(8);X+=button(T_(L"Hata bildir",L"Report a bug"),X,y,B_BUG,false,false,I_BUG)+P(8);button(T_(L"Kayıt klasörü",L"Data folder"),X,y,B_FOLDER);if(updSt!=1&&updSt!=3&&updSt!=5)button((updSt==2||(updSt==4&&!updVer.empty()))?updVer+T_(L" sürümüne güncelle",L": update now"):wstring(T_(L"Güncellemeye bak",L"Check for updates")),R-pad,y,B_UPD,true,false,I_SCAN,(updSt==2||(updSt==4&&!updVer.empty())));y+=P(36)+P(18);if(ab!=y-y0){ab=y-y0;moving=true;}
     y+=P(18);button(T_(L"Köyden çık",L"Quit Desk Hamlet"),x,y,B_EXIT,false,true,I_DOOR);y+=P(36);}
   maxY=(std::max)(0,y+sy+P(24)-ch);if(sy>maxY){sy=maxY;dirty_();}
   if(maxY>0){int bh=(std::max)(P(30),ch*ch/(ch+maxY));fr(cw-P(9),(ch-bh)*sy/maxY,P(5),bh,WOOD);}
@@ -377,12 +385,14 @@ static void act(int id,int a){
     case SHIRT:look.shirt=a;redo=true;break;case PANTS:look.pants=a;redo=true;break;case PET:look.pet=a;redo=true;break;case SEASON:seasonOpt=a;redo=true;break;
     case POS:pos=a;place();break;
     case MON:moveMon(a);break;
+    case SIZE_:setSize(a+2);break;case OPEN_:openBy=ops[a].id;break;case HOW:ntHow=a;if(a==2)chime(true,true);break;case PROJ:if(a<(int)rank_.size())openDir(rdir(repos[rank_[a]]));break;
     case VIS:deskOnly=a!=0;if(!deskOnly)tucked=false;break;
     case FPS:fpsOpt=a;break;
     case FSTEP:{int i=a/2,d=a&1?1:-1;if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
     case LANG_:langOpt=a;setLang();tray(NIM_MODIFY);break;
-    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else aiOn=!aiOn;break;
+    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else aiOn=!aiOn;break;
     case BTN:if(a==B_RANDOM){look={ri(0,1),ri(0,HAIR_N-1),ri(0,11),ri(0,11),ri(0,11),ri(0,5),look.pet};redo=true;}
+      else if(a>=1000){if(a-1000<(int)waits.size())waitGo(waits[a-1000].id);}else if(a==B_UPD){if(updSt==2||(updSt==4&&!updVer.empty()))updGet();else updCheck(true);}
       else if(a==B_FSTART)focusStart();else if(a==B_FSTOP)focusStop();else if(a==B_FHOLD)focusHold();
       else if(a==B_SCAN)startScan();else if(a==B_FOLDER)open(DIR.c_str());
       else if(a==B_BUG)open(L"https://github.com/bugrahnd/desk-hamlet/issues/new");else if(a==B_GIT)open(L"https://github.com/bugrahnd/desk-hamlet");
@@ -433,7 +443,7 @@ static bool key(const MSG&m){
   return false;}
 
 // --- simge menusu: koyu, ikonlu ---
-enum{M_OPEN=1,M_FOCUS,M_MON,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
+enum{M_WAIT=20,M_UPD,M_OPEN=1,M_FOCUS,M_MON,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
 struct Item{int ic;u32 col;wstring t;int id;bool on;};
 static vector<Item> items; static int sel=-1;
 static int itemY(int k){int y=P(6);for(int i=0;i<k;i++)y+=!items[i].id?P(11):items[i].id==M_OPEN?P(64):P(36);return y;}
@@ -446,7 +456,9 @@ static void fill(){
     {I_SCREEN,SUB,T_(L"Yalnızca masaüstünde göster",L"Only show on the desktop"),M_DESK,deskOnly},
     {I_SELF,SUB,T_(L"Köyü kişiselleştir",L"Personalize"),M_SELF,false},{I_BOOK,SUB,T_(L"Projeler",L"Projects"),M_PROJ,false},{I_GEAR,SUB,T_(L"Ayarlar",L"Settings"),M_SET,false},sep,
     {I_BUG,SUB,T_(L"Hata bildir",L"Report a bug"),M_BUG,false},{I_DOOR,RED,T_(L"Çıkış",L"Exit"),M_EXIT,false}};
-  findMon();if(mons.size()>1)items.insert(items.begin()+4,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});}
+  findMon();if(mons.size()>1)items.insert(items.begin()+4,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});
+  if(updSt==2)items.insert(items.begin()+2,{I_SCAN,GREEN,updVer+T_(L" sürümüne güncelle",L": update now"),M_UPD,false});
+  if(!waits.empty()){auto&q=waits.back();wstring n=q.name.size()>12?q.name.substr(0,11)+L"\u2026":q.name;items.insert(items.begin()+2,{I_BELL,q.kind==2?0xf08a2cu:(u32)GREEN,n+(q.kind==2?T_(L" onay bekliyor",L" needs approval"):T_(L" seni bekliyor",L" is ready")),M_WAIT,false});}}
 static void drawPop(int w,int h){
   cv=&pop;size(pop,w,h);setClip(0,0,w,h);fr(0,0,w,h,0x2e1f18);fr(0,0,P(42),h,0x3a271d);{int u=U();fr(0,0,w,u,WOOD);fr(0,h-u,w,u,WOODE);fr(0,0,u,h,WOOD);fr(w-u,0,u,h,WOODE);}
   for(size_t i=0;i<items.size();i++){auto&t=items[i];int y=itemY((int)i),u=U();bool on=(int)i==sel;
@@ -459,7 +471,7 @@ static void drawPop(int w,int h){
     text(t.t,P(54),y,w-P(92),P(36),14,TEXT);if(t.on){int X=w-P(30),Y=y+P(17);for(int k=0;k<3;k++)fr(X+k*u,Y+k*u,u,2*u,ACC);for(int k=0;k<4;k++)fr(X+(3+k)*u,Y+(1-k)*u,u,2*u,ACC);}}}
 static void choose(int id){
   if(hP)DestroyWindow(hP);
-  switch(id){case M_OPEN:show();break;case M_MON:moveMon((monNow+1)%(int)mons.size());dirty_();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
+  switch(id){case M_WAIT:if(!waits.empty())waitGo(waits.back().id);break;case M_UPD:updGet();show(5);break;case M_OPEN:show();break;case M_MON:moveMon((monNow+1)%(int)mons.size());dirty_();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
 static LRESULT CALLBACK pProc(HWND h,UINT m,WPARAM w,LPARAM l){
   switch(m){
   case WM_PAINT:{PAINTSTRUCT p;HDC d=BeginPaint(h,&p);RECT r;GetClientRect(h,&r);UINT o=dpi,q=GetDpiForWindow(h);if(q)dpi=q;drawPop(r.right,r.bottom);dpi=o;BitBlt(d,0,0,r.right,r.bottom,pop.dc,0,0,SRCCOPY);EndPaint(h,&p);return 0;}

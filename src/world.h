@@ -107,12 +107,13 @@ static inline u32 over(u32 s,u32 d){u32 ia=256-(s>>24);u32 rb=((d&0xff00ff)*ia>>
 // kislik: 253 bere, 251 bere kenari, 252 atki (baska mevsimde altindaki renk gorunur)
 static inline u32 wear(u32 c,u32 a,u32 v){static const u32 H[6]={0xb8383c,0x3f6fb0,0x4c8a4a,0xd8a03a,0x8a5aa6,0x3d8f94},K[6]={0xe8dcc0,0xd04a4a,0xf0c860,0x3f6fb0,0xe8dcc0,0xc8485a};
   int L=(((c>>16)&255)+((c>>8)&255)*2+(c&255))/4; if(a!=252&&v%3==2&&v!=99)return c|0xff000000; u32 k=a==252?K[v%6]:H[v%6]; int m=a==251?300:190+L/3; return mul(0xff000000|k,m);}
+static bool noLit=false; // uzun suredir ugranmayan ev karanliktir
 static void blit(std::vector<u32>&dst,int id,int x,int y,float reveal=1,bool emis=false,u32 seed=0){
   const Spr&s=SPR[id]; x-=s.ax;y-=s.ay; int y0=(int)(s.h*(1-reveal));
   int l=(std::max)(x,clip.l),r=(std::min)(x+s.w,clip.r),t=(std::max)(y+y0,clip.t),b=(std::min)(y+(int)s.h,clip.b); if(l>=r||t>=b)return;
   for(int j=t;j<b;j++){int so=!fx.on?0:(j-y)*10<s.h*3?fx.s1:(j-y)*10<s.h*6?fx.s2:0;const u32*p=ATL+(s.y+j-y)*ATLAS_W+s.x-x-so;u32*d=&dst[j*W];u8*e=&em[j*W];
     for(int i=l+so;i<r;i++){u32 c=p[i];u32 a=c>>24; if(!a)continue;
-      if(a==254){ u32 h=(seed*31+(i-x)/10*7+(j-y)/18*13)*2654435761u; bool lamp=(c&0xff0000)>0x900000; if(night&&(lamp||(int)((h>>16)%100)<litPct)){static const u32 WT[4]={0xffffcf6b,0xffffc258,0xffffdb8c,0xfff9b552};d[i]=WT[lamp?0:(h>>9)&3];e[i]=1;}else{d[i]=fx.on?shade(c|0xff000000,s,p+i,i-x-so,j-y):c|0xff000000;e[i]=0;} }
+      if(a==254){ u32 h=(seed*31+(i-x)/10*7+(j-y)/18*13)*2654435761u; bool lamp=(c&0xff0000)>0x900000; if(night&&!noLit&&(lamp||(int)((h>>16)%100)<litPct)){static const u32 WT[4]={0xffffcf6b,0xffffc258,0xffffdb8c,0xfff9b552};d[i]=WT[lamp?0:(h>>9)&3];e[i]=1;}else{d[i]=fx.on?shade(c|0xff000000,s,p+i,i-x-so,j-y):c|0xff000000;e[i]=0;} }
       else if(a==255){d[i]=fx.on?shade(c,s,p+i,i-x-so,j-y):c;e[i]=emis;} else if(a>=250){d[i]=season&&!(season==3&&a==252)?c|0xff000000:wear(c,a,seed);e[i]=emis;} else {d[i]=over(c,d[i]);if(emis)e[i]=1;}}}}
 // gri rampali katman -> secilen renk
 static void blitTint(int id,int x,int y,const unsigned char(*rp)[3]){const Spr&s=SPR[id];x-=s.ax;y-=s.ay;int l=(std::max)(x,clip.l),r=(std::min)(x+s.w,clip.r),t=(std::max)(y,clip.t),b=(std::min)(y+(int)s.h,clip.b);
@@ -129,11 +130,12 @@ static u32 decoC(char c){switch(c){case 'g':return 0x3f7a34;case 'G':return 0x67
 static void drawDeco(int id,int x,int y){const Deco&q=DECO[id];int l=x-q.w/2,t=y-q.h;rect(l,y-1,q.w-1,2,0x1a1410,70);const char*c=q.p;for(int j=0;j<q.h;j++)for(int i=0;i<q.w;i++,c++)if(*c!='.'){bool f=id==D_JACK&&*c=='y';rect(l+i,t+j,1,1,f&&!night?0x4a2410:decoC(*c),255,f&&night);}}
 // --- sabit nesneler -------------------------------------------------------
 // ocak basi (odak): 0 yok, 1 odak, 2 mola; hearthX atesin yeri
+static std::vector<u8> vineH,markH; // ev sirasiyla: sarmasik, unutulan is isareti
 static int fState=0; static bool fHold=false,focMark=false; static float fProg=0; static int hearthX=232; static Txt focT; static bool coding=false;
 // atesin cevresindeki kutukler: 0 senin yerin; on sira ve arka sira
 static const int FS_N=14,FSX[FS_N]={-42,42,-27,27,68,-68,54,-54,81,-81,94,-94,108,-108}; static bool fsBack(int k){return k==2||k==3||(k>5&&k<10)||k>11;}
 static int seatPos(int k){return hearthX+FSX[k];}
-struct Obj{int y,spr,x;u8 kind;float rev;u32 seed;bool back=false;}; // kind 1 alev 2 fiskiye 3 kule
+struct Obj{int y,spr,x;u8 kind;float rev;u32 seed;bool back=false;bool dark=false;}; // kind 1 alev 2 fiskiye 3 kule
 static std::vector<Obj> objs; struct Light{int x,y,r;float p;}; static std::vector<Light> lights;
 struct House{int plot,spr,stage;}; static std::vector<House> houses;
 static std::vector<int> chop,poi; static std::vector<int> seatX; static std::vector<u8> seats; static std::vector<std::pair<int,int>> chim; static std::vector<int> lampX; static std::vector<std::pair<int,int>> signX; struct Win{Rc r;u8 dim;}; static std::vector<Win> wins;
@@ -156,8 +158,8 @@ static void buildWorld(){
   int cur[PLOT_N]; for(int&c:cur)c=-1; for(int s=0;s<G.built&&s<STAGE_N;s++)if(ST[s].plot>=0)cur[ST[s].plot]=s;
   siteOn=G.built<STAGE_N; int target=siteOn?ST[G.built].plot:-1;
   for(int p=0;p<PLOT_N;p++)if(cur[p]>=0){int sp=ST[cur[p]].spr;const Spr&s=SPR[sp];add(sp,PX[p],13,p==P_TOWER?3:0,1,p*7+3);poi.push_back(PX[p]);
-    if(p==P_TOWER){lights.push_back({PX[p],HH-13-CLK,36,.8f});continue;} houses.push_back({p,sp,cur[p]});
-    if(sp!=S_tentbig){for(int k=-1;k<2;k++)lights.push_back({PX[p]+k*s.w/3,HH-38,40,.55f});chim.push_back({PX[p]-s.w/5,HH-13-s.h+14});}}
+    if(p==P_TOWER){lights.push_back({PX[p],HH-13-CLK,36,.8f});continue;} bool dk=houses.size()<vineH.size()&&vineH[houses.size()];objs.back().dark=dk;houses.push_back({p,sp,cur[p]});
+    if(sp!=S_tentbig&&!dk){for(int k=-1;k<2;k++)lights.push_back({PX[p]+k*s.w/3,HH-38,40,.55f});chim.push_back({PX[p]-s.w/5,HH-13-s.h+14});}}
   if(doneS(S_pool)){add(S_pool,232,11);objs.back().y-=3;for(auto q:{std::pair<int,int>{232,32},{206,22},{258,22},{232,12}}){add(S_fount0,q.first,13,2);objs.back().seed=q.second;}}
   else if(doneS(S_mfount))add(S_mfount,232,11); else {add(S_fire0,232,9,1);lights.push_back({232,HH-16,75,1.1f});}
   poi.push_back(200);poi.push_back(265);
@@ -371,8 +373,9 @@ static void drawSign(int x,int y){int w=nameT.w+12,h=nameT.h+5,l=x-w/2,t=y-h-11;
   rect(l,t,w,h,0x3a2414);rect(l+1,t+1,w-2,h-2,0xa9713c);rect(l+1,t+1,w-2,1,0xd09a5c);rect(l+1,t+h/2,w-2,1,0x94602f);rect(l+1,t+h-2,w-2,1,0x7c4d26);
   for(int j=0;j<nameT.h;j++)for(int i=0;i<nameT.w;i++)if(nameT.m[j*nameT.w+i]){rect(l+7+i,t+3+j,1,1,0x4a2c14);}for(int j=0;j<nameT.h;j++)for(int i=0;i<nameT.w;i++)if(nameT.m[j*nameT.w+i])rect(l+6+i,t+2+j,1,1,0xfff0cc);
   if(season==0)for(int i=-1;i<=w;i++){int d=2+(int)(hsh(i/3,9)%3);rect(l+i,t-2,1,d,0xeef4fc);}}
-static void drawRepo(const Txt&n,int x,int y,int plot){static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220};u32 fr=F[plot%PLOT_N];int w=n.w+6,h=n.h+2,l=x-w/2,t=y-h-7;rect(x-1,t+h,3,7,0x3a2414);rect(x,t+h,1,7,0x8a5a30);rect(l-1,t-1,w+2,h+2,0x24170f);rect(l,t,w,h,fr);rect(l+1,t+1,w-2,h-2,0xeed9ac);rect(l+1,t+1,w-2,1,0xfbeecb);rect(l+1,t+h-2,w-2,1,0xc9a970);
-  for(int j=0;j<n.h;j++)for(int i=0;i<n.w;i++)if(n.m[j*n.w+i])rect(l+3+i,t+1+j,1,1,0x3a2010); if(season==0)for(int i=0;i<w;i++)rect(l+i,t-1,1,1+(int)(hsh(i/3,x)%2),0xeef4fc);}
+static void drawRepo(const Txt&n,int x,int y,int plot,bool mk=false){static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220};u32 fr=F[plot%PLOT_N];int w=n.w+6,h=n.h+2,l=x-w/2,t=y-h-7;rect(x-1,t+h,3,7,0x3a2414);rect(x,t+h,1,7,0x8a5a30);rect(l-1,t-1,w+2,h+2,0x24170f);rect(l,t,w,h,fr);rect(l+1,t+1,w-2,h-2,0xeed9ac);rect(l+1,t+1,w-2,1,0xfbeecb);rect(l+1,t+h-2,w-2,1,0xc9a970);
+  for(int j=0;j<n.h;j++)for(int i=0;i<n.w;i++)if(n.m[j*n.w+i])rect(l+3+i,t+1+j,1,1,0x3a2010); if(season==0)for(int i=0;i<w;i++)rect(l+i,t-1,1,1+(int)(hsh(i/3,x)%2),0xeef4fc);
+  if(mk){int X=l+w-4,Y=t-6;rect(X-1,Y,9,9,0x2a1408);rect(X,Y-1,7,11,0x2a1408);rect(X,Y,7,9,0xf2a03a);rect(X,Y,7,2,0xffc868);rect(X+3,Y+2,1,3,0x3a1c08);rect(X+3,Y+6,1,1,0x3a1c08);}}
 static void flameAt(int id,int x,int y,float z){const Spr&q=SPR[id];int w=(int)(q.w*z),h=(int)(q.h*z),l=x-(int)(q.ax*z),t=y-(int)(q.ay*z);
   int a=(std::max)(0,clip.l-l),b=(std::min)(w,clip.r-l),iz=(int)(65536/z);
   for(int j=(std::max)(0,clip.t-t);j<h&&t+j<clip.b;j++){const u32*r=&ATL[(q.y+(std::min)((int)q.h-1,j*iz>>16))*ATLAS_W+q.x];u32*o=&fb[(t+j)*W+l];u8*e=&em[(t+j)*W+l];for(int i=a;i<b;i++){u32 c=r[(std::min)((int)q.w-1,i*iz>>16)];if((c>>24)>127){o[i]=c|0xff000000;e[i]=1;}}}}
@@ -388,7 +391,12 @@ static void stool(int x,int y){rect(x-11,y-9,22,9,0x2b1a10);rect(x-10,y-8,20,7,0
 // atese en yakin oturanlar cubukta marsmelov kizartir
 static void stick(int x,int y){int d=x<hearthX?1:-1;for(int k=0;k<15;k++)rect(x+d*(7+k),y-13-k/4,1,1,0x5c3a20);rect(x+d*22-2,y-19,5,5,0x3a2a20);rect(x+d*22-1,y-18,3,3,0xfff1dc);}
 static void book(int x,int y){int k=(int)(simT/7)&1;rect(x-7,y-17,14,8,0x2b1a10);rect(x-6,y-16,12,6,0xb5483a);rect(x-5,y-16,5,5,0xf6ead0);rect(x+1,y-16,4,5,0xfdf5e0);rect(x-4,y-14+k,3,1,0xb8a58a);rect(x+1,y-15+k,3,1,0xb8a58a);}
-static void drawObj(const Obj&o){fx={o.kind!=1,o.back,o.y,o.kind==2?-1:o.spr};fx.v=hsh(o.x,91)>>4;if(o.kind>8){fx.on=false;if(o.kind==9)stool(o.x,o.y+1);else{pit(o.x,o.y);if(!fState)pitFront(o.x,o.y);}return;}if(o.kind==8){drawDeco((int)o.seed,o.x,o.y);fx.on=false;return;}if(o.kind==0&&isSway(o.spr)){int q=(swD+(int)(hsh(o.x,3)%4))&3;fx.s1=q==1||q==2;fx.s2=q==2||q==3;}switch(o.kind){case 7:if(o.seed<signT.size())drawRepo(signT[o.seed],o.x,o.y,houses[o.seed].plot);break;case 5:drawSign(o.x,o.y);break;case 6:blit(fb,o.spr,o.x,o.y);drawXmas(o.x,o.y);break;case 1:if(fState&&o.x==hearthX)bigFire(o.x,o.y),pitFront(o.x,o.y);else blit(fb,S_fire0+(int)(simT*8)%5,o.x,o.y,1,true);break;case 2:blit(fb,S_fount0+(int)(simT*5+o.x)%3,o.x,o.y-(int)o.seed);break;case 3:blit(fb,o.spr,o.x,o.y,o.rev);clockHands(o.x,o.y-CLK);break;default:blit(fb,o.spr,o.x,o.y,o.rev,false,o.seed);}fx.on=false;}
+// sarmasik: yalnizca evin dolu pikselleri ustunde tirmanir
+static void vines(const Obj&o){const Spr&q=SPR[o.spr];int l=o.x-q.ax,t=o.y-q.ay;static const u32 C[4][4]={{0x5a4634,0x6b5540,0x4a3a2c,0xe6eef4},{0x3f7a34,0x5a9a42,0x2f5f2c,0x8cc05a},{0x35702f,0x4f8f3a,0x285428,0x76ab48},{0xa8432a,0xc9632c,0x7d3022,0xdd8f3a}};const u32*c=C[season&3];
+  auto leaf=[&](int x,int y,int w,int h,u32 k){for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)if(i>=0&&j>=0&&i<q.w&&j<q.h&&(ATL[(q.y+j)*ATLAS_W+q.x+i]>>24)>=250)rect(l+i,t+j,1,1,k);};
+  for(int k=0;k*7<q.w-4;k++){u32 h=hsh(k+o.x,o.spr*7+5);float e=fabsf(k*7-q.w*.5f)/(q.w*.5f);int x=3+k*7+(int)(h%4),top=(int)(q.h*(.32f+.42f*e+((h>>8)%22)/100.f));
+    for(int s=0;s<top;s++){int y=q.h-2-s;u32 r=hsh(s+k*97,o.x+3);if(s%5==0)x+=(int)(r%3)-1;leaf(x,y,1,1,c[2]);if(r%3==0&&(season||r%9==0)){int d=(r>>5)&1?1:-3;leaf(x+d,y-1,3,3,c[2]);leaf(x+d,y-1,3,2,c[(r>>7)&1]);leaf(x+d+(int)((r>>9)%2),y-1,1,1,c[3]);}}}}
+static void drawObj(const Obj&o){fx={o.kind!=1,o.back,o.y,o.kind==2?-1:o.spr};fx.v=hsh(o.x,91)>>4;if(o.kind>8){fx.on=false;if(o.kind==9)stool(o.x,o.y+1);else{pit(o.x,o.y);if(!fState)pitFront(o.x,o.y);}return;}if(o.kind==8){drawDeco((int)o.seed,o.x,o.y);fx.on=false;return;}if(o.kind==0&&isSway(o.spr)){int q=(swD+(int)(hsh(o.x,3)%4))&3;fx.s1=q==1||q==2;fx.s2=q==2||q==3;}switch(o.kind){case 7:if(o.seed<signT.size())drawRepo(signT[o.seed],o.x,o.y,houses[o.seed].plot,o.seed<markH.size()&&markH[o.seed]);break;case 5:drawSign(o.x,o.y);break;case 6:blit(fb,o.spr,o.x,o.y);drawXmas(o.x,o.y);break;case 1:if(fState&&o.x==hearthX)bigFire(o.x,o.y),pitFront(o.x,o.y);else blit(fb,S_fire0+(int)(simT*8)%5,o.x,o.y,1,true);break;case 2:blit(fb,S_fount0+(int)(simT*5+o.x)%3,o.x,o.y-(int)o.seed);break;case 3:blit(fb,o.spr,o.x,o.y,o.rev);clockHands(o.x,o.y-CLK);break;default:noLit=o.dark;blit(fb,o.spr,o.x,o.y,o.rev,false,o.seed);noLit=false;if(o.dark){fx.on=false;vines(o);}}fx.on=false;}
 // duran nesneler arka plana bir kez cizilir; her karede yalnizca canlilar, ates, su ve isiklar cizilir
 static const int SK=4,SH=120; static std::vector<u32> sw[SK]; static std::vector<u8> swE[SK],swB;
 static bool isSway(int id){return isTree(id)||id==S_bedred||id==S_bedblue||id==S_bedwhite||id==S_bedpurple||id==S_bedorange||id==S_potsun;}
@@ -402,6 +410,12 @@ static void bakeObjs(){if(bg.size()!=fb.size())return;std::vector<u32> b0=bg;std
 static void drawText(const Txt&t,int x,int y,u32 c,bool box){if(box){rect(x-7,y-5,t.w+14,t.h+10,0x2b1a10,255,true);rect(x-6,y-4,t.w+12,t.h+8,0xb98a52,255,true);rect(x-5,y-3,t.w+10,t.h+6,0xf1dfb4,255,true);}
   auto px=[&](int dx,int dy,u32 k){for(int j=0;j<t.h;j++){int Y=y+j+dy;if(Y<clip.t||Y>=clip.b)continue;for(int i=0;i<t.w;i++)if(t.m[j*t.w+i]){int X=x+i+dx;if(X>=clip.l&&X<clip.r){fb[Y*W+X]=k|0xff000000;em[Y*W+X]=1;}}}};
   if(!box)for(int k=0;k<9;k++)if(k!=4)px(k%3-1,k/3-1,0x24160e);px(0,0,c);}
+// "seni bekliyor" bayragi: k 1 is bitti, 2 onay bekliyor
+struct Flag{int x,y,k;}; static std::vector<Flag> flagV;
+static void drawFlag(const Flag&f){rect(f.x-1,f.y-25,3,26,0x2a1a12,255,true);rect(f.x,f.y-24,1,24,0xc79a62,255,true);rect(f.x-1,f.y-27,3,3,0xffd98a,255,true);u32 c=f.k==2?0xf08a2c:0x4faa4a,d=f.k==2?0xb8581a:0x2f7a38,w=0xfff8e6;
+  auto wv=[&](int i){return (int)(sinf((int)(simT*12)*.5f-i*.45f)*1.6f*(i/17.f)+.5f);};for(int i=0;i<19;i++){int y=f.y-25+wv(i);rect(f.x+2+i,y-1,1,15,0x2a1a12,255,true);if(i<18){rect(f.x+2+i,y,1,13,c,255,true);rect(f.x+2+i,y+11,1,2,d,255,true);}}
+  auto p=[&](int i,int j,int h){rect(f.x+2+i,f.y-25+wv(i)+j,1,h,w,255,true);};if(f.k==2){for(int i=8;i<10;i++){p(i,2,5);p(i,8,2);}}else{static const int Y[9]={5,6,7,8,7,6,5,4,3};for(int i=0;i<9;i++)p(i+5,Y[i]-1,2);}}
+static void roofFlag(int spr,int x,int by,int k){const Spr&q=SPR[spr];int y=0;while(y<q.h-1&&(ATL[(q.y+y)*ATLAS_W+q.x+q.ax]>>24)<250)y++;flagV.push_back({x,by-q.ay+y+3,k});}
 static Txt tip; static int tipX=0,tipY=0; static bool tipOn=false;
 // --- kare: yalnizca degisen 32px bloklar yeniden cizilir ------------------
 static std::vector<u8> dNow,dPrev; static int BW,BH; static bool full=true; static std::vector<Rc> dirty;
@@ -423,6 +437,7 @@ static void frame(){
   for(int k:winMark)if(k<(int)wins.size()){auto&z=wins[k].r;mark(z.l,z.t,z.r-z.l,z.b-z.t);}winMark.clear();for(auto&q:printMark)mark(q.first-4,q.second-3,8,5);printMark.clear();
   static int bk=-1;if(bk!=blink()){bk=blink();if(season==0){if(lampX.size()>1)mark(lampX[0],HH-55,lampX.back()-lampX[0],18);for(auto&o:objs)if(o.kind==6)markSpr(o.spr,o.x,o.y);}}
   static int fk=-1,wk=-1; int f=(int)(simT*8),w=(int)(simT*5); for(auto&o:objs)if((o.kind==1&&f!=fk)||(o.kind==2&&w!=wk)){if(o.kind==1){if(fState&&o.x==hearthX)mark(o.x-58,o.y-104,116,112);else mark(o.x-10,o.y-34,20,36);}else markSpr(S_fount0,o.x,o.y-(int)o.seed);}; fk=f;wk=w;
+  {static int fw=-1;int k=(int)(simT*12);if(k!=fw){fw=k;for(auto&g:flagV)mark(g.x-2,g.y-30,26,33);}}
   if(focMark){focMark=false;mark(hearthX-60,HH-126,120,34);}{static int kb=0;int k=(int)(simT/7)&1;if(fState==1&&k!=kb){kb=k;mark(hearthX-54,HH-30,24,26);}}
   bool um=rain>.25f;static bool umb=false;if(skyMark){skyMark=false;mark(0,HH-256,W,226);}
   {if(pud.empty()||pud.back().first>W){pud.clear();for(int k=0;k*97+50<W-30;k++)pud.push_back({50+k*97+(int)(hsh(k,71)%50),HH-3-(int)(hsh(k,72)%5)});}int q=(int)(wet*8+.99f);if(q!=wetS||wet>.9f&&0){wetS=q;for(auto&p:pud)mark(p.first-14,p.second-3,28,7);}}
@@ -451,6 +466,6 @@ static void frame(){
       case 10:{u32 c=night?0x8fb4e0:0xe4f2ff;rect(x+1,y-9,1,4,c,(int)(120*rain+30),true);rect(x,y-5,1,6,c,(int)(170*rain+50),true);}break;case 11:{int w=1+(int)(q*3);rect(x-w,y,1,1,litC(0xd8ecff,x,y),(int)(200*(1-q)));rect(x+w,y,1,1,litC(0xd8ecff,x,y),(int)(200*(1-q)));if(q<.5f)rect(x,y-2,1,1,litC(0xd8ecff,x,y),180);break;}
       case 12:{u32 c=litC(p.c,x,y);int A=(int)(255*(std::min)(1.f,(std::min)(p.t,p.life-p.t)*2));if((int)(p.t*9)&1){rect(x-2,y-1,2,2,c,A);rect(x+1,y-1,2,2,c,A);rect(x-1,y+1,1,1,c,A);rect(x+1,y+1,1,1,c,A);}else{rect(x-1,y-2,1,3,c,A);rect(x+1,y-2,1,3,c,A);}rect(x,y-1,1,3,0x33221a,A);break;}
       case 13:{float a=1-fabsf(q*2-1);for(int k=0;k<20;k++)rect(x-k,y-(int)(k*.316f),k<2?2:1,1,p.c,(int)(255*a*(1-k/20.f)),true);break;}case 2:rect(x,y,1,1,p.c,255,true);break;case 3:{float a=(std::min)(1.f,(std::min)(p.t,p.life-p.t)*2)*(.6f+.4f*sinf(p.t*3.4f));if(a>.1f){rect(x-1,y,3,1,p.c,(int)(90*a),true);rect(x,y-1,1,3,p.c,(int)(90*a),true);rect(x-2,y-2,5,5,p.c,(int)(60*a),true);rect(x-1,y-3,3,7,p.c,(int)(38*a),true);rect(x,y,1,1,0xfdffd0,(int)(255*a),true);if(a>.5f){rect(x+1,y,1,1,0xf0ff90,(int)(255*a),true);}}break;}case 4:blit(fb,S_bird1_0+(int)(p.t*9+p.y)%3,x,y);break;case 5:rect(x,y,1,1,p.c);break;case 6:{int A=235*p.lk/8;if(p.c==2){u32 c=litC(0xffffff,x,y);rect(x-1,y,3,1,c,A);rect(x,y-1,1,3,c,A);rect(x,y,2,2,c,A*3/4);}else if(p.c){rect(x,y,2,2,litC(0xffffff,x,y),A);}else rect(x,y,1,1,litC(0xf2f7ff,x,y),A);break;}case 8:{int z=q<.3f||q>.7f?0:1;rect(x,y,1,1,p.c,255,true);if(z){rect(x-1,y,3,1,p.c,150,true);rect(x,y-1,1,3,p.c,150,true);}break;}case 9:{int s=1+(int)(q*3);rect(x-s/2,y-s/2,s+1,s,litC(p.c,x,y),(int)(125*(1-q)));break;}case 7:{int A=(int)(255*(std::min)(1.f,(1-q)*2));static const u8 HT[5]={0x0a,0x1f,0x1f,0x0e,0x04};for(int j=0;j<5;j++)for(int i=0;i<5;i++)if(HT[j]>>(4-i)&1)rect(x-2+i,y-2+j,1,1,p.c,A,true);}}}
-    lightRect(r); if(fState&&focT.w)drawText(focT,hearthX-focT.w/2,HH-114,0x3a2414,true); for(auto&q:floats)drawText(q.t,(int)q.x,(int)q.y,q.c,false); if(tipOn)drawText(tip,tipX,tipY,0x3a2414,true);}
+    lightRect(r); for(auto&g:flagV)if(g.x+24>r.l&&g.x-2<r.r&&g.y+2>r.t&&g.y-30<r.b)drawFlag(g); if(fState&&focT.w)drawText(focT,hearthX-focT.w/2,HH-114,0x3a2414,true); for(auto&q:floats)drawText(q.t,(int)q.x,(int)q.y,q.c,false); if(tipOn)drawText(tip,tipX,tipY,0x3a2414,true);}
   dPrev.swap(dNow); full=false;
 }

@@ -38,11 +38,17 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 - **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. When the bell rings you earn effort and the break starts. Giving up costs nothing.
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
-- **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns.
-- **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
+- **Tells you who is waiting.** When Claude Code or Codex finishes a task, a green flag goes up on that project's house. When Claude Code needs your approval, the flag is orange. Notifications and a bell are optional.
+- **Opens your projects.** Hold Ctrl and click a house to open the project in VS Code (or Cursor, Windsurf, Antigravity), a terminal or its folder. If a flag is up, it takes you to the window that is waiting.
+- **Reminds you of forgotten work.** A small mark on the sign means commits you have not pushed, or changes left uncommitted for a couple of hours. After 30 quiet days ivy grows on the house and its lights go out. Commit again and the villagers clean it up.
+- **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Pick a small, medium or large village; each screen remembers its own size.
+- **Updates in one click.** It tells you when a new version is out and installs it when you say so.
+- **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe of about 1.4 MB, roughly 10-20 MB of RAM.
 
 Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
+
+![A green flag for finished work, an orange one for an approval, marks on signs and ivy on a quiet house](docs/flags.png)
 
 ### Focus by the fire
 
@@ -59,10 +65,10 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
 - **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak
-- **Display:** season, position, monitor, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
-- **Projects:** every repository found, with commit counts
-- **AI tools:** what is tracked today, and a switch to turn tracking off
-- **Settings:** hide the hamlet, start with Windows, language (English or Turkish)
+- **Display:** season, position, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
+- **Projects:** every repository found, with commit counts and unsent work; choose what Ctrl + click opens
+- **AI tools:** what is waiting for you, how to be told, what is tracked today, and a switch to turn tracking off
+- **Settings:** hide the hamlet, start with Windows, update checks, language (English or Turkish)
 
 ## How effort is earned
 
@@ -99,10 +105,11 @@ To add a tool, add a line to the table in [src/agents.h](src/agents.h).
 
 ## Privacy
 
-Everything stays on your computer. The app makes no network connections.
+Everything stays on your computer. The only network connection is to GitHub: once a day the app asks for the latest version number, and it downloads an update only when you click. Nothing about you or your projects is sent, and you can turn the check off in Settings.
 
 - Commits are read from local git reflogs (`.git/logs`).
-- AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored.
+- AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored. For the flags it also reads each session's status and project folder.
+- For unsent work it runs `git status` and `git rev-list` on the projects that have a house, at low priority and without changing anything. This needs Git to be installed.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
 - Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav`, so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
 

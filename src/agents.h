@@ -55,7 +55,8 @@ static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,
 struct Seen{const wchar_t*name;int n;ULONGLONG last;}; static vector<Seen> seen; static int aiNew=0; static const wchar_t*aiName=L"";
 static ULONGLONG hs(const wstring&s){ULONGLONG h=1469598103934665603ull;for(wchar_t c:s)h=(h^towlower(c))*1099511628211ull;return h;}
 static Seen& seenOf(const wchar_t*n){for(auto&s:seen)if(!wcscmp(s.name,n))return s;seen.push_back({n,0,0});return seen.back();}
-static void aiTick(const wchar_t*name,int n){Seen&s=seenOf(name);s.n+=n;s.last=GetTickCount64();aiNew+=n;aiName=s.name;lastAI=_time64(0);}
+static void onTurn(const wchar_t*,const wstring&,const std::string&);
+static void aiTick(const wchar_t*name,int n){if(!aiOn)return;Seen&s=seenOf(name);s.n+=n;s.last=GetTickCount64();aiNew+=n;aiName=s.name;lastAI=_time64(0);}
 static void aiPulse(const wchar_t*name){Seen&s=seenOf(name);ULONGLONG t=GetTickCount64();if(s.last&&t-s.last<5000)return;s.last=t;aiTick(name,1);}
 static int countLines(const std::string&s,size_t end,const Tool&t){int n=0;for(size_t i=0;i<end;){size_t e=s.find('\n',i);if(e==std::string::npos||e>end)e=end;for(auto*k:t.need)if(k){auto b=s.begin()+i,f=s.begin()+e;if(std::search(b,f,k,k+strlen(k))!=f){n++;break;}}i=e+1;}return n;}
 static bool arm(Watch&w){memset(&w.o,0,sizeof w.o);return ReadDirectoryChangesW(w.h,w.buf,sizeof w.buf,TRUE,FILE_NOTIFY_CHANGE_SIZE|FILE_NOTIFY_CHANGE_FILE_NAME|FILE_NOTIFY_CHANGE_LAST_WRITE,0,&w.o,0)!=0;}
@@ -71,7 +72,7 @@ static void onFile(const Watch&w,const wstring&rel){wstring l=L"\\"+rel;for(auto
     wstring p=w.dir+L"\\"+rel;WIN32_FILE_ATTRIBUTE_DATA a;if(!GetFileAttributesExW(p.c_str(),GetFileExInfoStandard,&a)||a.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)continue;ULONGLONG h=hs(p),sz=((ULONGLONG)a.nFileSizeHigh<<32)|a.nFileSizeLow;CF*c=0;for(auto&q:cfs)if(q.h==h)c=&q;
     // ilk kez gorulen dosya: yeni acilmis kucuk oturum bastan, eski ya da kopyalanmis buyuk gecmis sondan sayilir
     if(!c){bool fresh=(((ULONGLONG)a.ftCreationTime.dwHighDateTime<<32)|a.ftCreationTime.dwLowDateTime)>bootFt&&sz<=256*1024;cfs.push_back({h,fresh?0:sz});c=&cfs.back();}
-    std::string s;if(!readFrom(p,c->off,s,&sz))continue;if(sz<c->off){c->off=sz;continue;}size_t e=s.rfind('\n');if(e==std::string::npos)continue;c->off+=e+1;int n=countLines(s,e,t);if(n)aiTick(t.name,n);}}
+    std::string s;if(!readFrom(p,c->off,s,&sz))continue;if(sz<c->off){c->off=sz;continue;}size_t e=s.rfind('\n');if(e==std::string::npos)continue;c->off+=e+1;int n=countLines(s,e,t);if(n)aiTick(t.name,n);if(ntOn)onTurn(t.name,p,s.substr(0,e));}}
 static void pollWatches(){for(auto*w:watches){if(w->h==INVALID_HANDLE_VALUE||!HasOverlappedIoCompleted(&w->o))continue;DWORD n=0;vector<wstring> ch;bool ok=GetOverlappedResult(w->h,&w->o,&n,FALSE)!=0;
     if(ok&&n)for(BYTE*p=w->buf;;){auto*f=(FILE_NOTIFY_INFORMATION*)p;wstring r(f->FileName,f->FileNameLength/2);if(f->Action!=FILE_ACTION_REMOVED&&f->Action!=FILE_ACTION_RENAMED_OLD_NAME&&std::find(ch.begin(),ch.end(),r)==ch.end())ch.push_back(r);if(!f->NextEntryOffset)break;p+=f->NextEntryOffset;}
     if(!ok||!arm(*w)){CloseHandle(w->h);w->h=INVALID_HANDLE_VALUE;}
