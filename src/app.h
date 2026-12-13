@@ -263,7 +263,7 @@ static void draw(){
     sill(x,y+h-U(),w);y+=h+P(26);
     if(opened(1)){const wchar_t*L[5];int n=0;while(n<5&&opened(n)){L[n]=rgName(n);n++;}seg(L,n,RG,REG_,x,y-P(8));y+=P(40);}
     bool end=G.built>=STAGE_N;wstring pc=T_(L"%",L"")+std::to_wstring((int)(progress()*100))+T_(L"",L"%");
-    text(end?wstring(T_(L"Her yer tamam, sırada bir süsleme",L"All built, next: a decoration")):T_(L"Sırada: ",L"Next up: ")+wstring(stName(G.built)),x,y,w-P(80),P(30),20,TEXT,1);text(pc,x,y,w,P(30),20,ACC,1,DT_RIGHT);y+=P(38);
+    text(end?wstring(T_(L"Her yer tamam, sırada bir süsleme",L"All built, next: a decoration")):T_(L"Köyde sırada: ",L"Next in the village: ")+wstring(stName(G.built)),x,y,w-P(80),P(30),20,TEXT,1);text(pc,x,y,w,P(30),20,ACC,1,DT_RIGHT);y+=P(38);
     bar(x,y,w,P(20),anim(0x80000u,progress()));y+=P(26);
     text(stageLine(),x,y,w,P(20),13,SUB);text(num(G.pts)+L" / "+num(nextCost())+T_(L" emek",L" effort"),x,y,w,P(20),13,SUB,0,DT_RIGHT);
     y+=P(34);
@@ -272,10 +272,10 @@ static void draw(){
     static const int SI[4]={I_HAMMER,I_COMMIT,I_BOOK,I_SPARK};
     int g=P(10),tw=(w-3*g)/4;for(int i=0;i<4;i++){int X=x+i*(tw+g),X2=x+(i+1)*(tw+g)-g;if(i==3)X2=R;panel(X,y,X2-X,P(62));ptext(V[i],X+P(14),y+P(8),0xffdc94,0x1a100b);text(L[i],X+P(14),y+P(36),tw-P(18),P(20),13,SUB);icon(SI[i],X2-P(12)-IW(),y+P(11),0xa9774a,0x75502f);}y+=P(74);
     // koyun yolculugu: bitenler, suradaki ve bekleyenler
-    {const int N=7;int first=(std::max)(0,(std::min)(STAGE_N-N,G.built-3)),ph=P(108),q=(w-2*P(8))/N;panel(x,y,w,ph);
-      for(int i=0;i<N;i++){int k=first+i,X=x+P(8)+i*q;bool now=k==G.built,lock=k>G.built;
+    {const int N=7;std::vector<int> K;for(int k=0;k<STAGE_N;k++)if(!skipS(k))K.push_back(k);int gi=(int)(std::lower_bound(K.begin(),K.end(),G.built)-K.begin()),first=(std::max)(0,(std::min)((int)K.size()-N,gi-3)),ph=P(108),q=(w-2*P(8))/N;panel(x,y,w,ph);
+      for(int i=0;i<N;i++){int k=K[first+i],X=x+P(8)+i*q;bool now=k==G.built,lock=k>G.built;
         if(now){pbox(X+P(2),y+P(7),q-P(4),ph-P(14),0x54371f,0xb77d35,false);}
-        else if(i<N-1&&k+1!=G.built)fr(X+q-U()/2,y+P(20),U(),ph-P(40),0x4a3326);
+        else if(i<N-1&&K[first+i+1]!=G.built)fr(X+q-U()/2,y+P(20),U(),ph-P(40),0x4a3326);
         if(ST[k].spr>=0)thumb(ST[k].spr,X+P(12),y+P(13),q-P(24),P(56),lock);
         else{u32 c1=lock?0x53382a:k==5||k>=VN?0x9c7a52:0x9a9188,c2=lock?0x45301f:k==5||k>=VN?0x7d5f3e:0x787069;int u=U(),m=P(8);for(int a=0;a<3;a++)for(int b=0;b<4;b++)fr(X+q/2-2*m+b*m+(a&1?m/2:0)-m/4,y+P(13)+P(56)-(3-a)*m,m-u,m-u,(a+b)&1?c1:c2);}
         text(stName(k),X+P(5),y+P(74),q-P(10),P(22),12,now?(u32)ACC:lock?0x9c8168:(u32)SUB,now?1:0,DT_CENTER);}
@@ -310,18 +310,18 @@ static void draw(){
   else if(page==3){
     {int bw=button(T_(L"Repo ekle",L"Add repo"),R,y-P(1),B_ADD,true,false,I_COMMIT,true);button(T_(L"Yeniden tara",L"Rescan"),R-bw-P(10),y-P(1),B_SCAN,true,false,I_SCAN);}
     bool am=!addMsg.empty()&&GetTickCount64()-addT<9000;
-    if(am)text(addMsg,x,y+P(25),w,P(20),13,addBad?(u32)RED:(u32)GREEN);title(NT[3],am?L"":scanning?T_(L"Projeler taranıyor…",L"Scanning for projects…"):rank_.empty()?T_(L"Henüz proje bulunamadı. Kendin ekleyebilirsin.",L"No projects found yet. You can add your own."):oldCount?T_(L"En çok commit alan projeler evlere yerleşir.",L"Projects with the most commits move into the houses."):T_(L"Commit'ler Desk Hamlet kurulduğundan beri sayılır.",L"Commits are counted since Desk Hamlet was installed."));
-    static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220};
+    if(am)text(addMsg,x,y+P(25),w,P(20),13,addBad?(u32)RED:(u32)GREEN);title(NT[3],am?L"":scanning?T_(L"Projeler taranıyor…",L"Scanning for projects…"):rank_.empty()?T_(L"Henüz proje bulunamadı. Kendin ekleyebilirsin.",L"No projects found yet. You can add your own."):T_(L"Her proje kendi evini yapar: commit, kod ve yapay zekâ ile.",L"Each project builds its own house with commits, code and AI."));
+    static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220,0x596b2a,0x8e3f33,0x2f5c98,0x6b4524,0x2c6a4b};
     {if(ops.empty())findOps();vector<const wchar_t*> F;for(auto&o:ops)F.push_back(o.name.c_str());static int oh=0;int H=P(74),T0=P(64),hh=oh?oh:P(34),y0=y;panel(x,y,w,T0+hh+P(16)+H);{int H0=H;H=T0;rowT(I_DOOR,T_(OS_(L"Ctrl + tık ile ne açılsın?",L"⌘ + tık ile ne açılsın?"),OS_(L"What should Ctrl + click open?",L"What should ⌘ + click open?")),T_(OS_(L"Ctrl basılıyken eve tıklayınca proje burada açılır",L"⌘ basılıyken eve tıklayınca proje burada açılır"),OS_(L"Hold Ctrl and click a house to open its project here",L"Hold ⌘ and click a house to open its project here")),H,0);H=H0;}
       int e=chips(F.data(),(int)F.size(),opNow(),OPEN_,x+pad+IW()+P(16),y0+T0,w-2*pad-IW()-P(16))-y0-T0;if(e!=oh){oh=e;moving=true;}y=y0+T0+e+P(16);stitch(x+pad,y,w-2*pad);
       rowT(I_COMMIT,T_(L"Unutulan işleri göster",L"Show forgotten work"),T_(L"Gönderilmemiş iş tabelada ünlem olur, 30 gün uğranmayan evi sarmaşık sarar",L"Unsent work puts a mark on the sign, 30 quiet days grow ivy on the house"),H,P(52));toggle(R-pad,y+(H-P(28))/2,markOn,W_MARK);y+=H+P(16);}
-    int mx=rank_.empty()?1:(std::max)(1,repos[rank_[0]].commits);
     if(!rank_.empty())panel(x,y,w,(int)rank_.size()*P(58)+P(8));int H=P(58);y+=P(4);
-    for(size_t i=0;i<rank_.size();i++){if(y<ch&&y+H>0){auto&r=repos[rank_[i]];bool hs_=i<villa.size();int X=x+pad,E=R-pad;wstring gt=markOn?gitText(r):L"";bool hv=hit(X,y+P(8),P(154),P(40),PROJ,(int)i);
-        if(hs_){fr(X+P(20),y+P(3),U(),P(11),0x8f7553);fr(X+P(130),y+P(3),U(),P(11),0x8f7553);pbox(X,y+P(13),P(154),P(32),0xeed9ac,F[villa[i].plot]);text(r.name,X+P(8),y+P(14),P(138),P(30),13,hv?0xa8431f:0x3a2414,3,DT_CENTER);thumb(ST[villa[i].stage].spr,X+P(168),y+P(8),P(44),P(42),false);}
+    for(size_t i=0;i<rank_.size();i++){if(y<ch&&y+H>0){auto&r=repos[rank_[i]];bool hs_=r.plot>=0;int lv=lvOf(r.emek);int X=x+pad,E=R-pad;wstring gt=markOn?gitText(r):L"";bool hv=hit(X,y+P(8),P(154),P(40),PROJ,(int)i);
+        if(hs_){fr(X+P(20),y+P(3),U(),P(11),0x8f7553);fr(X+P(130),y+P(3),U(),P(11),0x8f7553);pbox(X,y+P(13),P(154),P(32),0xeed9ac,F[r.plot]);text(r.name,X+P(8),y+P(14),P(138),P(30),13,hv?0xa8431f:0x3a2414,3,DT_CENTER);thumb(lv?HS[r.plot][(std::min)(lv,HL)-1]:(int)S_wood,X+P(168),y+P(8),P(44),P(42),false);}
         else{pbox(X,y+P(13),P(154),P(32),0x2c1d15,EDGE,false);text(r.name,X+P(8),y+P(14),P(138),P(30),13,hv?(u32)ACC:(u32)SUB,3,DT_CENTER);}
-        text(!gt.empty()?gt:hs_&&markOn&&vined(r)?wstring(T_(L"Uzun süredir sessiz",L"Quiet for a while")):hs_?wstring(stName(villa[i].stage)):wstring(T_(L"Ev bekliyor",L"Waiting for a house")),X+P(hs_?224:170),y,w-P(hs_?224:170)-P(266)-pad,H,!gt.empty()?13:14,!gt.empty()?(u32)ACC:hs_?(u32)TEXT:0x9c8168);
-        bar(E-P(236),y+P(26),P(98),P(6),r.commits/(float)mx);text(num(r.commits)+(TR?L" commit":r.commits==1?L" commit":L" commits"),E-P(134),y,P(106),H,13,TEXT,1,DT_RIGHT);{bool q=hit(E-P(22),y+P(17),P(24),P(24),HIDE_,rank_[i]);int X0=E-P(16),Y0=y+P(23),u=U();for(int k=0;k<5;k++){u32 c=q?(u32)RED:0x7d6350;fr(X0+k*u,Y0+k*u,u,u,c);fr(X0+(4-k)*u,Y0+k*u,u,u,c);}}}
+        {int X1=X+P(hs_?224:170),W1=w-P(hs_?224:170)-P(250)-pad;if(hs_){text(lotName(r)+(lv>HL?L" +"+std::to_wstring(lv-HL):wstring()),X1,y+P(9),W1,P(21),14,TEXT,1);bool vn=markOn&&vined(r);text(!gt.empty()?gt:vn?wstring(T_(L"Uzun süredir sessiz",L"Quiet for a while")):T_(L"Sıradaki: ",L"Next: ")+lotNext(r),X1,y+P(30),W1,P(19),13,!gt.empty()?(u32)ACC:(u32)SUB);}
+          else text(r.emek>0||r.man>0?T_(L"Boş arsa bekliyor",L"Waiting for a free plot"):T_(L"İlk commit'ini bekliyor",L"Waiting for its first commit"),X1,y,W1,H,14,0x9c8168);}
+        if(hs_)bar(E-P(250),y+P(26),P(112),P(6),lvP(r.emek));text(num(r.commits)+(TR?L" commit":r.commits==1?L" commit":L" commits"),E-P(134),y+P(9),P(106),P(21),13,TEXT,1,DT_RIGHT);text(num(r.emek)+T_(L" emek",L" effort"),E-P(134),y+P(30),P(106),P(19),12,SUB,0,DT_RIGHT);{bool q=hit(E-P(22),y+P(17),P(24),P(24),HIDE_,rank_[i]);int X0=E-P(16),Y0=y+P(23),u=U();for(int k=0;k<5;k++){u32 c=q?(u32)RED:0x7d6350;fr(X0+k*u,Y0+k*u,u,u,c);fr(X0+(4-k)*u,Y0+k*u,u,u,c);}}}
       y+=H;if(i+1<rank_.size())stitch(x+pad,y,w-2*pad);}y+=P(4);}
   else if(page==4){
     toggle(R,y+P(4),aiOn,W_AI);title(NT[4],T_(L"Yalnızca yanıt sayısı tutulur. Konuşmaların saklanmaz, hiçbir yere gönderilmez.",L"Only response counts are kept. Conversations are never stored or sent."));

@@ -4,7 +4,10 @@
 
 ![The village growing from a tent to a town](docs/growth.gif)
 
-It starts as a tent in the forest. Every commit and every session with Claude Code, Codex, Cursor, Antigravity or [another supported tool](#supported-ai-tools) earns effort, and the villagers turn that effort into houses, streets, a fountain, a market and finally a clock tower that tells the real time.
+It starts as a tent in the forest. Every commit and every session with Claude Code, Codex, Cursor, Antigravity or [another supported tool](#supported-ai-tools) earns effort. **Each of your projects builds its own house** with the work you put into it, and together they pay for the streets, a fountain, a market and finally a clock tower that tells the real time.
+
+**Every project is its own construction site**
+![Three villages: two tents going up, four projects at different stages, and a town where every house is a project](docs/projects-grow.png)
 
 **Spring**, with blossoms and tulips
 ![The village on a spring day, with pink trees and tulips](docs/spring.png)
@@ -44,7 +47,8 @@ The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd
 
 ## What it does
 
-- **Grows with your work.** The village has 30 building stages, and four more regions follow with 12 stages each: a farm with animals and seasonal crops, a harbour with ships and a lighthouse, a castle, and an old town. After that, every 1,000 effort adds a decoration. Everyone starts with a tent: effort and commit counts begin the day you install it.
+- **Builds a house for every project.** A project's first commit opens its plot. From there it grows from a tent to a cottage, a house and a mansion (at 40, 200, 600 and 1,500 effort), then gets a decoration for every further 1,000. Only that project's work counts: 25 effort per commit, up to 25 more for the lines it changes, and 1 for every 4 replies from an AI tool working in that folder. The builders gather where you worked last. There are 12 plots; further projects keep their effort and wait for a free one.
+- **Shares the rest.** All your effort together builds the well, roads, lamps, pool, market and clock tower, and four more regions follow with 12 stages each: a farm with animals and seasonal crops, a harbour with ships and a lighthouse, a castle, and an old town. After that, every 1,000 effort adds a decoration. Everyone starts with a tent: effort and commit counts begin the day you install it.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
 - **Follows the seasons.** Trees, grass, flowers, string lights and clothes change with the calendar, or you can pick a season yourself. Spring brings blossoms and butterflies, summer fireflies and apples, autumn falling leaves and pumpkins that glow at night, winter snow, colored lights and a snowman.
 - **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
@@ -81,7 +85,7 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 - **Personalize:** names, your villager, your pet
 - **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak, and silence other apps' notifications during a round (Windows)
 - **Display:** season, position, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
-- **Projects:** every repository found, with commits since you installed the app and unsent work; add a repository from anywhere, or take one off the list; choose what Ctrl + click opens
+- **Projects:** every repository found, with its house, what it builds next, its effort, commits since you installed the app and unsent work; add a repository from anywhere, or take one off the list; choose what Ctrl + click opens
 - **AI tools:** what is waiting for you, how to be told, what is tracked today, and a switch to turn tracking off
 - **Settings:** hide the hamlet, start with Windows, update checks, language (English or Turkish)
 
@@ -114,7 +118,7 @@ The extensions are also found in VS Code Insiders, VSCodium, Cursor, Windsurf an
 
 Not supported: web chats in a browser, and tools running inside WSL or on a remote machine.
 
-Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. If you moved a tool's folder with `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_DATA_HOME`, that folder is watched too, as long as the variable is set for your Windows account and not only inside one terminal. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
+Claude Code, Codex and Antigravity were checked against real session files. The other paths come from open-source trackers ([agentsview](https://github.com/kenn-io/agentsview), [tokscale](https://github.com/junhoyeo/tokscale), [splitrail](https://github.com/Piebald-AI/splitrail)) and were tested with simulated files, so if your tool is not picked up, please open an issue. If you moved a tool's folder with `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or `XDG_DATA_HOME`, that folder is watched too, as long as the variable is set for your Windows account and not only inside one terminal. Most tools record the folder they work in, so their replies go to that project's house. Those that do not (chat apps, and some extensions) still help the shared village. To see what is detected, run `DeskHamlet.exe --tools report.txt 60` and use your tool during those 60 seconds.
 
 To add a tool, add a line to the table in [src/agents.h](src/agents.h).
 
@@ -124,7 +128,7 @@ Everything stays on your computer. The only network connection is to GitHub: onc
 
 - Commits are read from local git reflogs (`.git/logs`).
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored. For the flags it also reads each session's status and project folder.
-- For unsent work it runs `git status` and `git rev-list` on the projects that have a house, at low priority and without changing anything. This needs Git to be installed.
+- For unsent work it runs `git status` and `git rev-list` on the projects that have a house, at low priority and without changing anything. To count changed lines, it runs `git show --numstat` once for each new commit you make. These need Git to be installed.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
 - Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav` (on a Mac, `~/Library/Application Support/DeskHamlet/koy.sav`), so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
 

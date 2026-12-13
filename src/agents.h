@@ -58,13 +58,20 @@ struct Watch{wstring dir;vector<int> tools;HANDLE h=INVALID_HANDLE_VALUE;
   OVERLAPPED o={};alignas(8) BYTE buf[8192];
 #endif
 };
-static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,off;}; static vector<CF> cfs;
+static vector<Watch*> watches; static ULONGLONG bootFt=0; struct CF{ULONGLONG h,off;int rp=-1;}; static vector<CF> cfs;
 struct Seen{const wchar_t*name;int n;ULONGLONG last;}; static vector<Seen> seen; static int aiNew=0; static const wchar_t*aiName=L"";
 static ULONGLONG hs(const wstring&s){ULONGLONG h=1469598103934665603ull;for(wchar_t c:s)h=(h^towlower(c))*1099511628211ull;return h;}
 static Seen& seenOf(const wchar_t*n){for(auto&s:seen)if(!wcscmp(s.name,n))return s;seen.push_back({n,0,0});return seen.back();}
 static void onTurn(const wchar_t*,const wstring&,const std::string&);
-static void aiTick(const wchar_t*name,int n){if(!aiOn)return;Seen&s=seenOf(name);s.n+=n;s.last=GetTickCount64();aiNew+=n;aiName=s.name;lastAI=_time64(0);}
-static void aiPulse(const wchar_t*name){Seen&s=seenOf(name);ULONGLONG t=GetTickCount64();if(s.last&&t-s.last<5000)return;s.last=t;aiTick(name,1);}
+static bool jstr(const std::string&,const char*,wstring&,size_t); static int repoOf(const wstring&);
+// oturumlarini proje klasorunun adiyla saklayan araclar: "d-githubgames" -> D:\\githubgames
+static wstring enc(const wstring&s){wstring o;for(wchar_t c:s)o+=iswalnum(c)&&c<128?(wchar_t)towlower(c):L'-';size_t i=o.find_first_not_of(L'-');return i==wstring::npos?L"":o.substr(i);}
+static int repoSeg(const wstring&rel){for(size_t i=0;i<rel.size();){size_t e=rel.find(L'\\',i);if(e==wstring::npos)break;wstring s=enc(rel.substr(i,e-i));i=e+1;if(s.size()>4)for(size_t k=0;k<repos.size();k++)if(enc(repos[k].path.substr(0,repos[k].path.size()-5))==s)return (int)k;}return -1;}
+// oturumun calistigi repo: yeni satirlardaki klasor, yoksa dosyanin basi, yoksa klasor adi
+static int repoFile(CF&c,const wstring&p,const wstring&rel,const std::string&s){wstring d;size_t i=s.rfind("\"cwd\":\"");if(i!=std::string::npos&&jstr(s,"cwd",d,i))return c.rp=repoOf(d);if(c.rp>=0)return c.rp;
+  HANDLE h=CreateFileW(p.c_str(),GENERIC_READ,7,0,OPEN_EXISTING,0,0);if(h!=INVALID_HANDLE_VALUE){std::string t(65536,0);DWORD g=0;ReadFile(h,&t[0],65536,&g,0);CloseHandle(h);t.resize(g);if(jstr(t,"cwd",d,0))return c.rp=repoOf(d);}return c.rp=repoSeg(rel);}
+static void aiTick(const wchar_t*name,int n,int rp=-1){if(!aiOn)return;if(rp>=0&&rp<(int)repos.size()&&repos[rp].man>=0)repos[rp].aiN+=n;Seen&s=seenOf(name);s.n+=n;s.last=GetTickCount64();aiNew+=n;aiName=s.name;lastAI=_time64(0);}
+static void aiPulse(const wchar_t*name,int rp=-1){Seen&s=seenOf(name);ULONGLONG t=GetTickCount64();if(s.last&&t-s.last<5000)return;s.last=t;aiTick(name,1,rp);}
 static int countLines(const std::string&s,size_t end,const Tool&t){int n=0;for(size_t i=0;i<end;){size_t e=s.find('\n',i);if(e==std::string::npos||e>end)e=end;for(auto*k:t.need)if(k){auto b=s.begin()+i,f=s.begin()+e;if(std::search(b,f,k,k+strlen(k))!=f){n++;break;}}i=e+1;}return n;}
 #ifdef __APPLE__
 
@@ -83,11 +90,11 @@ static void openWatches(){if(watches.empty()){FILETIME f;GetSystemTimeAsFileTime
 #endif
 static void onFile(const Watch&w,const wstring&rel){wstring l=L"\\"+rel;for(auto&c:l)c=towlower(c);if(l.size()>4&&!l.compare(l.size()-4,4,L"-wal"))l.resize(l.size()-4);size_t dot=l.rfind(L'.');if(dot==wstring::npos||l.find(L'\\',dot)!=wstring::npos)return;wstring ext=l.substr(dot)+L"|";
   for(int i:w.tools){const Tool&t=TOOLS[i];if(*t.has&&l.find(t.has)==wstring::npos)continue;bool ok=false;for(const wchar_t*p=t.ext;(p=wcsstr(p,ext.c_str()))!=0;p++)ok=true;if(!ok)continue;
-    if(!t.need[0]){aiPulse(t.name);continue;}
+    if(!t.need[0]){aiPulse(t.name,repoSeg(rel));continue;}
     wstring p=w.dir+L"\\"+rel;WIN32_FILE_ATTRIBUTE_DATA a;if(!GetFileAttributesExW(p.c_str(),GetFileExInfoStandard,&a)||a.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY)continue;ULONGLONG h=hs(p),sz=((ULONGLONG)a.nFileSizeHigh<<32)|a.nFileSizeLow;CF*c=0;for(auto&q:cfs)if(q.h==h)c=&q;
     // ilk kez gorulen dosya: yeni acilmis kucuk oturum bastan, eski ya da kopyalanmis buyuk gecmis sondan sayilir
     if(!c){bool fresh=(((ULONGLONG)a.ftCreationTime.dwHighDateTime<<32)|a.ftCreationTime.dwLowDateTime)>bootFt&&sz<=256*1024;cfs.push_back({h,fresh?0:sz});c=&cfs.back();}
-    std::string s;if(!readFrom(p,c->off,s,&sz))continue;if(sz<c->off){c->off=sz;continue;}size_t e=s.rfind('\n');if(e==std::string::npos)continue;c->off+=e+1;int n=countLines(s,e,t);if(n)aiTick(t.name,n);if(ntOn)onTurn(t.name,p,s.substr(0,e));}}
+    std::string s;if(!readFrom(p,c->off,s,&sz))continue;if(sz<c->off){c->off=sz;continue;}size_t e=s.rfind('\n');if(e==std::string::npos)continue;c->off+=e+1;int n=countLines(s,e,t);if(n)aiTick(t.name,n,repoFile(*c,p,rel,s));if(ntOn)onTurn(t.name,p,s.substr(0,e));}}
 #ifdef __APPLE__
 static void pollWatches(){for(auto*w:watches)if(w->h!=INVALID_HANDLE_VALUE){vector<std::string> ch;mac_changed(w->h,ch);for(auto&r:ch)onFile(*w,w_wpath(r));}}
 #else
@@ -98,7 +105,7 @@ static void pollWatches(){for(auto*w:watches){if(w->h==INVALID_HANDLE_VALUE||!Ha
 #endif
 // oturumunu deponun icinde tutan araclar
 static void pollRepoAgents(){static vector<CF> sig;static const struct{const wchar_t*name,*f;} L[]={{L"Aider",L".aider.chat.history.md"},{L"Crush",L".crush\\crush.db"},{L"Crush",L".crush\\crush.db-wal"}};
-  for(auto&r:repos)if(r.up&&r.man>=0)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name);}}}
+  for(auto&r:repos)if(r.up&&r.man>=0)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name,(int)(&r-&repos[0]));}}}
 
 // sohbet uygulamalari: yerel kayit birakmazlar. Penceresi ondeyken ve klavye/fare kullanilirken 15 saniye = 1 yanit.
 // Yalnizca one gelen programin adina bakilir; pencerenin icerigi, basligi ve tuslar okunmaz.

@@ -22,7 +22,7 @@ static long long jnum(const std::string&s,const char*k){std::string q=std::strin
 static wstring low(wstring s){for(auto&c:s)c=c=='/'?L'\\':towlower(c);while(s.size()>3&&s.back()=='\\')s.pop_back();return s;}
 static wstring rdir(const Repo&r){return r.path.substr(0,r.path.size()-5);}
 static int repoOf(const wstring&dir){wstring d=low(dir);int b=-1;size_t bl=0;for(size_t i=0;i<repos.size();i++){wstring q=low(rdir(repos[i]));if(d.size()>=q.size()&&!d.compare(0,q.size(),q)&&(d.size()==q.size()||d[q.size()]=='\\')&&q.size()>bl){bl=q.size();b=(int)i;}}return b;}
-static int houseOf(int repo){if(RG)return -1;for(size_t i=0;i<rank_.size()&&i<houses.size();i++)if(rank_[i]==repo)return (int)i;return -1;}
+static int houseOf(int repo){if(RG)return -1;if(repo>=0)for(size_t i=0;i<houses.size();i++)if(houses[i].repo==repo)return (int)i;return -1;}
 
 // --- seni bekleyenler ----------------------------------------------------------------------
 struct Wait{ULONGLONG id;wstring dir,name;const wchar_t*tool;vector<DWORD> host;int kind;ULONGLONG t;int seen;}; static vector<Wait> waits; static ULONGLONG ballId=0; static bool ballUpd=false;
@@ -108,13 +108,13 @@ static void waitGo(ULONGLONG id){for(auto&w:waits)if(w.id==id){Wait q=w;waitDrop
       if(openBy==L"off")ShellExecuteW(0,L"explore",q.dir.c_str(),0,0,SW_SHOWNORMAL);else openDir(q.dir);}return;}}
 static const Wait* waitAt(int house){const Wait*b=0;for(auto&w:waits)if(houseOf(repoOf(w.dir))==house&&(!b||w.kind>b->kind||(w.kind==b->kind&&w.t>b->t)))b=&w;return b;}
 // ev: once bekleyen is, yoksa proje. -2: pano (evi olmayan projelerin bekleyenleri)
-static void houseGo(int i){const Wait*w=waitAt(i==-2?-1:i);if(w){waitGo(w->id);return;}if(i>=0&&i<(int)rank_.size()&&openBy!=L"off")openDir(rdir(repos[rank_[i]]));}
+static void houseGo(int i){const Wait*w=waitAt(i==-2?-1:i);if(w){waitGo(w->id);return;}if(i>=0&&i<(int)houses.size()&&houses[i].repo>=0&&openBy!=L"off")openDir(rdir(repos[houses[i].repo]));}
 
 // --- unutulan isler: commit edilmemis dosya, gonderilmemis commit ----------------------------
 static const long long DAY=86400; static wstring gitExe; static volatile LONG gitBusy=0; struct GRes{wstring path;int ahead,dirty;long long dnew;}; static vector<GRes> gres;
 static bool forgot(const Repo&r){long long n=_time64(0);return (r.ahead>0&&n-r.act>1800)||(r.dirty>0&&r.dnew&&n-r.dnew>7200&&n-r.dnew<30*DAY);}
 static bool vined(const Repo&r){return (cleanT>0&&r.path==cleanP)||oldRepo(r);}
-static bool marksUp(){vector<u8> v,m;for(size_t i=0;i<rank_.size()&&i<PLOT_N;i++){auto&r=repos[rank_[i]];v.push_back(markOn&&vined(r));m.push_back(markOn&&forgot(r));}if(v==vineH&&m==markH)return false;vineH=v;markH=m;return true;}
+static bool marksUp(){vector<u8> v(PLOT_N),m(PLOT_N);for(auto&r:repos)if(r.plot>=0){v[r.plot]=markOn&&vined(r);m[r.plot]=markOn&&forgot(r);}if(v==vineH&&m==markH)return false;vineH=v;markH=m;return true;}
 static wstring gitText(const Repo&r){wstring s;if(r.ahead>0)s=std::to_wstring(r.ahead)+T_(L" commit gönderilmedi",r.ahead==1?L" commit not pushed":L" commits not pushed");if(r.dirty>0)s+=(s.empty()?L"":L" · ")+std::to_wstring(r.dirty)+T_(L" dosya commit bekliyor",r.dirty==1?L" file not committed":L" files not committed");return s;}
 #ifdef __APPLE__
 #include "mac/live_mac3.h"
@@ -134,9 +134,21 @@ static DWORD WINAPI gitT(void*q){auto*v=(vector<wstring>*)q;SetThreadPriority(Ge
     if(safe&&cfg.find("[remote")!=std::string::npos&&runGit(d,L"rev-list --count HEAD --not --remotes",s))g.ahead=atoi(s.c_str());o.push_back(g);}
   delete v;EnterCriticalSection(&cs);gres.swap(o);LeaveCriticalSection(&cs);PostMessageW(hMain,WM_APP+4,0,0);InterlockedExchange(&gitBusy,0);return 0;}
 // yalnizca evi olan projeler; bir sey degistiyse ya da 10 dakikada bir
-static void gitTick(){if(!markOn||gitBusy)return;ULONGLONG now=GetTickCount64();auto*v=new vector<wstring>;for(size_t i=0;i<rank_.size()&&i<houses.size();i++){auto&r=repos[rank_[i]];if(!r.up)continue;ULONGLONG s=sigOf(r.path+L"\\index")*3+sigOf(r.path+L"\\refs\\remotes\\origin")*5+r.sig;bool mk=r.ahead>0||r.dirty>0;if(!r.gt||now-r.gt>600000||(s!=r.gs&&now-r.gt>(mk?10000u:120000u))){r.gs=s;r.gt=now;v->push_back(r.path);}}
+static void gitTick(){if(!markOn||gitBusy)return;ULONGLONG now=GetTickCount64();auto*v=new vector<wstring>;for(auto&r:repos){if(!r.up||r.plot<0)continue;ULONGLONG s=sigOf(r.path+L"\\index")*3+sigOf(r.path+L"\\refs\\remotes\\origin")*5+r.sig;bool mk=r.ahead>0||r.dirty>0;if(!r.gt||now-r.gt>600000||(s!=r.gs&&now-r.gt>(mk?10000u:120000u))){r.gs=s;r.gt=now;v->push_back(r.path);}}
   if(v->empty()||InterlockedExchange(&gitBusy,1)){delete v;return;}HANDLE h=CreateThread(0,0,gitT,v,0,0);if(h)CloseHandle(h);else{delete v;gitBusy=0;}}
 static void onGit(){EnterCriticalSection(&cs);vector<GRes> v;v.swap(gres);LeaveCriticalSection(&cs);for(auto&g:v)for(auto&r:repos)if(r.path==g.path){r.ahead=g.ahead;r.dirty=g.dirty;r.dnew=g.dnew;}if(marksUp()&&hV)rebuild();ui_dirty();}
+// --- yazilan kod: yeni commit'lerde degisen satirlar. 20 satir 1 emek, commit basina en cok 25 ------------
+struct CJob{wstring path;std::string sha;int pts,lines;}; static vector<CJob> codeQ,codeR; static volatile LONG codeBusy=0;
+static void codeAdd(const Repo&r,long long since){CJob j={r.path,"",0,0};std::string s;int n=0;for(auto&f:logsOf(r.path)){if(!readFrom(f,0,s))continue;for(size_t i=0;i<s.size();){size_t e=s.find('\n',i);if(e==std::string::npos)e=s.size();size_t a=s.find(' ',i),b=a==std::string::npos?a:s.find(' ',a+1),t=s.find('\t',i);
+      if(b<e&&t<e&&b-a>39&&b-a<70&&n<20){std::string h=s.substr(a+1,b-a-1);size_t z=s.rfind(' ',t),q=z==std::string::npos?z:s.rfind(' ',z-1);const char*m=s.c_str()+t+1;if(h.find_first_not_of("0123456789abcdef")==std::string::npos&&q!=std::string::npos&&q>=i&&_atoi64(s.c_str()+q+1)>since&&!strncmp(m,"commit",6)&&strncmp(m,"commit (amend)",14)&&strncmp(m,"commit (merge)",14)){j.sha+=" "+h;n++;}}i=e+1;}}
+  if(n)codeQ.push_back(j);}
+static DWORD WINAPI codeT(void*q){auto*v=(vector<CJob>*)q;SetThreadPriority(GetCurrentThread(),THREAD_MODE_BACKGROUND_BEGIN);if(gitExe.empty())gitExe=findGit();for(auto&j:*v){std::string cfg,s;readFrom(j.path+L"\\config",0,cfg);for(auto&c:cfg)c=(char)tolower(c);
+    if(gitExe.empty()||cfg.find("[include")!=std::string::npos||cfg.find("promisor")!=std::string::npos||!runGit(j.path.substr(0,j.path.size()-5),(L"show --no-ext-diff --no-textconv --numstat --format=tformat:@ "+u16(j.sha)).c_str(),s))continue;
+    int c=0;auto end=[&]{j.pts+=(std::min)(25,c/20);j.lines+=c;c=0;};for(size_t i=0;i<s.size();){size_t e=s.find('\n',i);if(e==std::string::npos)e=s.size();std::string l=s.substr(i,e-i);i=e+1;if(l=="@"){end();continue;}int a,b;
+      if(sscanf(l.c_str(),"%d\t%d\t",&a,&b)==2&&l.find(".lock")==std::string::npos&&l.find("-lock.")==std::string::npos&&l.find("node_modules/")==std::string::npos)c=(std::min)(1000000,c+(std::min)(a+b,100000));}end();}
+  EnterCriticalSection(&cs);for(auto&j:*v)codeR.push_back(j);LeaveCriticalSection(&cs);delete v;InterlockedExchange(&codeBusy,0);PostMessageW(hMain,WM_APP+8,0,0);return 0;}
+static void codeTick(){if(codeQ.empty()||gitBusy||InterlockedExchange(&codeBusy,1))return;auto*v=new vector<CJob>;v->swap(codeQ);HANDLE h=CreateThread(0,0,codeT,v,0,0);if(h)CloseHandle(h);else{delete v;codeBusy=0;}}
+static void onCode(){EnterCriticalSection(&cs);vector<CJob> v;v.swap(codeR);LeaveCriticalSection(&cs);int sum=0;for(auto&j:v)for(auto&r:repos)if(r.path==j.path&&j.pts>0&&r.man>=0){give(r,j.pts);sum+=j.pts;floatMsg(r.name+L" · "+std::to_wstring(j.lines)+T_(L" satır  +",L" lines  +")+std::to_wstring(j.pts),0xbff08a);}if(sum){rankRepos();award(sum);}}
 // --- elle repo ekleme ----------------------------------------------------------------------
 static wstring addMsg; static bool addBad=false; static ULONGLONG addT=0; static volatile LONG picking=0;
 static bool isDir(const wstring&p){DWORD a=GetFileAttributesW(p.c_str());return a!=INVALID_FILE_ATTRIBUTES&&(a&FILE_ATTRIBUTE_DIRECTORY);}
@@ -164,8 +176,8 @@ static DWORD WINAPI netT(void*q){auto*v=(vector<std::pair<wstring,bool>>*)q;for(
 static void netTick(){static ULONGLONG t=0;ULONGLONG n=GetTickCount64();if((t&&n-t<30000)||netBusy)return;t=n;auto*v=new vector<std::pair<wstring,bool>>;for(auto&r:repos)if(r.net)v->push_back({r.path,false});if(v->empty()){delete v;return;}netBusy=1;HANDLE h=CreateThread(0,0,netT,v,0,0);if(h)CloseHandle(h);else{delete v;netBusy=0;}}
 static void onNet(){EnterCriticalSection(&cs);vector<std::pair<wstring,bool>> v;v.swap(netR);LeaveCriticalSection(&cs);for(auto&p:v)for(auto&r:repos)if(r.path==p.first)r.up=p.second;}
 // sarmasikli eve yeni commit gelince iki koylu gidip temizler
-static void cleanStart(const wstring&p){cleanP=p;cleanT=14;int h=-1;for(size_t i=0;!RG&&i<rank_.size()&&i<houses.size();i++)if(repos[rank_[i]].path==p)h=(int)i;if(h<0)return;int X=houses[h].x,k=0;while(k<2){Npc*b=0;for(auto&n:npc)if(!n.kind&&(n.own==1||(!n.own&&n.v<3))&&!n.busy&&n.act!=A_HOME&&(!b||fabsf(n.x-X)<fabsf(b->x-X)))b=&n;if(!b)break;b->busy=true;b->carry=false;if(b->seat>=0){seats[b->seat]=0;b->seat=-1;}b->fs=-1;go(*b,(float)(X+(k?22:-22)),HH-9.f,A_HAMMER,0);k++;}}
-static void cleanTick(float dt){if(cleanT<=0)return;cleanT-=dt;for(size_t i=0;!RG&&i<rank_.size()&&i<houses.size();i++)if(repos[rank_[i]].path==cleanP){static float a=0;a+=dt;const Spr&s=SPR[houses[i].spr];while(a>.12f){a-=.12f;part(1,(float)(houses[i].x+ri(-s.w/3,s.w/3)),(float)(HH-20-ri(0,s.h*2/3)),rf()*16-8,14+rf()*10,2.2f,rnd()%2?0x5a9a42:0x86b83a);}}
+static void cleanStart(const wstring&p){cleanP=p;cleanT=14;int h=-1;for(size_t i=0;i<houses.size();i++)if(houses[i].repo>=0&&repos[houses[i].repo].path==p)h=(int)i;if(h<0)return;int X=houses[h].x,k=0;while(k<2){Npc*b=0;for(auto&n:npc)if(!n.kind&&(n.own==1||(!n.own&&n.v<3))&&!n.busy&&n.act!=A_HOME&&(!b||fabsf(n.x-X)<fabsf(b->x-X)))b=&n;if(!b)break;b->busy=true;b->carry=false;if(b->seat>=0){seats[b->seat]=0;b->seat=-1;}b->fs=-1;go(*b,(float)(X+(k?22:-22)),HH-9.f,A_HAMMER,0);k++;}}
+static void cleanTick(float dt){if(cleanT<=0)return;cleanT-=dt;for(size_t i=0;i<houses.size();i++)if(houses[i].repo>=0&&repos[houses[i].repo].path==cleanP){static float a=0;a+=dt;const Spr&s=SPR[houses[i].spr];while(a>.12f){a-=.12f;part(1,(float)(houses[i].x+ri(-s.w/3,s.w/3)),(float)(HH-20-ri(0,s.h*2/3)),rf()*16-8,14+rf()*10,2.2f,rnd()%2?0x5a9a42:0x86b83a);}}
   if(cleanT<=0){cleanT=0;if(marksUp())rebuild();if(fState!=1)cheerT=2.6f;}}
 
 // --- guncelleme: gunde bir kez GitHub'daki son surume bakar; indirilen dosyanin ozeti dogrulanir --------

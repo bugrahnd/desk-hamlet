@@ -1,6 +1,6 @@
 name: Windows
 on:
-  push: {branches: [main, win]}
+  push: {branches: [main, win, insaat]}
   workflow_dispatch:
 permissions: {contents: read}
 jobs:
@@ -14,6 +14,7 @@ jobs:
       - run: pip install pillow numpy
       - run: .\build.cmd
       - run: .\build.cmd test
+      - run: python -u tests\lots_test.py
       - uses: actions/upload-artifact@v4
         with: {name: windows, path: build/t/T.exe}
   focus:

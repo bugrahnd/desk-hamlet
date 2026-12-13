@@ -1,6 +1,6 @@
 name: macOS
 on:
-  push: {branches: [main, mac, win]}
+  push: {branches: [main, mac, win, insaat]}
   workflow_dispatch:
 permissions: {contents: read}
 jobs:
@@ -21,6 +21,8 @@ jobs:
         run: zsh build.sh test
       - name: Tests
         run: python tests/mac_test.py
+      - name: Each project builds its house
+        run: python -u tests/lots_test.py
       - name: App
         if: always()
         run: |
