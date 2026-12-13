@@ -1,6 +1,6 @@
 # Desk Hamlet
 
-**A tiny pixel village that lives on top of your Windows taskbar and grows as you commit and work with your AI coding tools.**
+**A tiny pixel village that lives on top of your Windows taskbar, or your Mac's Dock, and grows as you commit and work with your AI coding tools.**
 
 ![The village growing from a tent to a town](docs/growth.gif)
 
@@ -29,6 +29,18 @@ It starts as a tent in the forest. Every commit and every session with Claude Co
 ## Download
 
 Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest), extract it to any folder, and run `DeskHamlet.exe`. There is nothing to install. The exe is not code-signed, so Windows may show a SmartScreen warning the first time.
+
+### macOS (beta)
+
+Get `DeskHamlet-mac.zip` from the [2.1.0 beta](https://github.com/bugrahnd/desk-hamlet/releases/tag/v2.1.0-beta.1). It runs on macOS 11 or later, on Apple silicon and Intel.
+
+1. Unzip it and move **Desk Hamlet** to your Applications folder.
+2. Open it. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+3. macOS may ask to let it see your Desktop, Documents and Downloads folders. It looks there for git projects. If you say no, add projects by hand with **Add repo**.
+
+![The village above the Dock, with its menu open in the menu bar](docs/mac.png)
+
+The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd> to open a project, the village is not tinted by the screen behind it (that would need the screen recording permission), and updates open the download page instead of installing themselves. It has only been tested on GitHub's Mac machines so far, so [bug reports](https://github.com/bugrahnd/desk-hamlet/issues/new) are very welcome.
 
 ## What it does
 
@@ -124,6 +136,8 @@ You need Windows 10 or 11, Visual Studio 2022 (or its Build Tools) with C++, and
 pip install pillow
 build.cmd
 ```
+
+On a Mac, with the Xcode command line tools, run `zsh build.sh`. The app lands in `build/`. The same sources build both versions: `src/mac/` holds the macOS side.
 
 Then run `DeskHamlet.exe`. After changing the art, run `python assets\build.py` before building.
 

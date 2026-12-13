@@ -23,6 +23,9 @@ G = H + '/kod/web-shop'; os.makedirs(G, exist_ok=True); sh(f'cd {G} && git init 
 os.makedirs(H + '/.local/bin', exist_ok=True); open(H + '/.local/bin/claude', 'w').write(f'#!/bin/sh\npwd > {H}/claude-ran.txt\n'); os.chmod(H + '/.local/bin/claude', 0o755)
 def base(o='claude-cli'):
     open(D + '/koy.sav', 'w').write(f'koy 1\nbuilt 30\npts 20\ntotal 9000\nseeded 1\nkur {int(time.time()) - 60} 0\nbolge 0 0 0 0 0 0\nlang 2\nvname Hamlet\npos 0\nac {o}\nrepo 5 {int(time.time())} \\Users\\{os.path.basename(H)}\\kod\\web-shop\\.git\nek 5 0 {int(time.time())}\n')
+X86 = f'arch -x86_64 "{A}/Contents/MacOS/DeskHamlet"'
+if sh('arch -x86_64 /usr/bin/true && echo yes'): sh(f'{X86} --shot {O}/intel.bmp 30 14 3 7 0 0 0'); ok('Intel build draws too', os.path.exists(O + '/intel.bmp') and os.path.getsize(O + '/intel.bmp') > 1e6); sh(f'rm -f {O}/intel.bmp')
+else: print('no Rosetta, Intel build not run')
 base(); sh(f'swiftc -O {R}/tests/mac_mouse.swift -o /tmp/mouse'); M = lambda *a: print(sh('/tmp/mouse ' + ' '.join(map(str, a))))
 open('/tmp/w.swift', 'w').write('''import Cocoa
 for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly],kCGNullWindowID) as! [[String:Any]] { let b = w[kCGWindowBounds as String] as! [String:Any]; print(w[kCGWindowOwnerName as String] ?? "", w[kCGWindowLayer as String] ?? "", b["X"]!, b["Y"]!, b["Width"]!, b["Height"]!, separator: "|") }
@@ -53,7 +56,7 @@ if w:
 # only on the desktop: a window in front hides the village, closing it brings the village back
 M('click', sx[0] + sx[2] / 2, 12, 'wait', 1); m = wins(101)
 if m: M('click', m[0][0] + 100, m[0][1] + 211, 'wait', 1)
-ok('desktop only: still there on an empty desktop', wins(3)); sh(f'open -a TextEdit {R}/README.md'); time.sleep(3); sh('osascript -e \'tell application "System Events" to tell process "TextEdit" to set {position, size} of window 1 to {{0, 100}, {1000, 600}}\''); ok('desktop only: hides behind a window', until(lambda: not wins(3)), sh('/tmp/wins')[:700]); shot('desktop-only')
+ok('desktop only: still there on an empty desktop', wins(3)); sh(f'open -a TextEdit {R}/README.md'); time.sleep(3); tw = [list(map(float, l.split('|')[2:])) for l in sh('/tmp/wins').split('\n') if l.startswith('TextEdit|0|')][0]; M('drag', tw[0] + tw[2] / 2 + 90, tw[1] + 14, tw[0] + tw[2] / 2 + 90, Y + 60, 'wait', 1); ok('desktop only: hides behind a window', until(lambda: not wins(3)), sh('/tmp/wins')[:700]); shot('desktop-only')
 sh('pkill -x TextEdit'); ok('desktop only: comes back', until(lambda: wins(3)))
 sh(f'cd {G} && git -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m b'); ok('commit counts in the app', until(lambda: 'repo 6' in save(), 25), save()[-200:])
 print('rss, cpu', sh(f'ps -o rss=,%cpu= -p {pid}')); print(sh(f'footprint {pid} | head -3'))

@@ -1,6 +1,6 @@
 name: macOS
 on:
-  push: {branches: [mac]}
+  push: {branches: [main, mac]}
   workflow_dispatch:
 permissions: {contents: read}
 jobs:

@@ -9,6 +9,7 @@ while !a.isEmpty {
   switch a.removeFirst() {
   case "move": mouse(.mouseMoved, pt())
   case "click": let p = pt(); mouse(.mouseMoved, p); mouse(.leftMouseDown, p); mouse(.leftMouseUp, p)
+  case "drag": let p = pt(), q = pt(); mouse(.mouseMoved, p); mouse(.leftMouseDown, p); for k in 1...10 { mouse(.leftMouseDragged, CGPoint(x: p.x + (q.x - p.x) * Double(k) / 10, y: p.y + (q.y - p.y) * Double(k) / 10)) }; mouse(.leftMouseUp, q)
   case "cmdhover": let p = pt(); key(55, true, .maskCommand); mouse(.mouseMoved, p, .maskCommand)
   case "cmdclick": let p = pt(); key(55, true, .maskCommand); mouse(.mouseMoved, p, .maskCommand); usleep(800000); mouse(.leftMouseDown, p, .maskCommand); mouse(.leftMouseUp, p, .maskCommand); key(55, false)
   case "cmdup": key(55, false)
