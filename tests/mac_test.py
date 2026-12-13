@@ -50,7 +50,7 @@ def w(*c, t=30):
         if all(q in st() for q in c): return True
         time.sleep(.2)
     return False
-def cmd(v): open(W + '/boy.txt', 'w').write(str(v)); time.sleep(1)
+def cmd(v): open(W + '/boy.tmp', 'w').write(str(v)); os.replace(W + '/boy.tmp', W + '/boy.txt'); time.sleep(1)
 
 p = subprocess.Popen([T, '--bg'], cwd=W, env=dict(E, KOYDURUM='1', KOYTARA=H))
 try:

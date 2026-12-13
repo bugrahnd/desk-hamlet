@@ -36,7 +36,7 @@ void mac_pump(){@autoreleasepool{while(NSEvent*e=[NSApp nextEventMatchingMask:NS
 // kisa beklemeler hassas uyur: olay dongusunun kendi zamanlayicisi arka planda 50 ms'ye kadar gecikebiliyor
 static bool peek(NSDate*d){return [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:d inMode:NSDefaultRunLoopMode dequeue:NO]!=nil;}
 bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->dead)s=std::min(s,std::max(0.001,h->tNext-n));bool ui=false;for(auto*h:macWins)ui|=h->vis&&!h->dead&&(h->kind==2||h->kind==3);@autoreleasepool{if(s>.08)return peek([NSDate dateWithTimeIntervalSinceNow:s]);
-  static double tb=0;if(!tb){mach_timebase_info_data_t t;mach_timebase_info(&t);tb=(double)t.denom/t.numer*1e9;}uint64_t end=mach_absolute_time()+(uint64_t)(s*tb);if(!ui){mach_wait_until(end);return false;} // yalnizca koy varken olaylara kare basinda bakmak yeter
+  static double tb=0;if(!tb){mach_timebase_info_data_t t;mach_timebase_info(&t);tb=(double)t.denom/t.numer*1e9;}uint64_t end=mach_absolute_time()+(uint64_t)(s*tb);if(!ui){for(uint64_t now;(now=mach_absolute_time())<end;)mach_wait_until(std::min(end,now+(uint64_t)(.012*tb)));return false;} // yalnizca koy varken olaylara kare basinda bakmak yeter; tek uzun uyku gecikiyor
   for(;;){if(peek(NSDate.distantPast))return true;uint64_t now=mach_absolute_time();if(now>=end)return false;mach_wait_until(std::min(end,now+(uint64_t)(.012*tb)));}}}
 
 // --- pencereler ---
