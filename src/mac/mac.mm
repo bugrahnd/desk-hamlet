@@ -7,6 +7,7 @@
 #import <IOSurface/IOSurfaceObjC.h>
 #include <compression.h>
 #include <sys/sysctl.h>
+#include <mach/mach_time.h>
 #include <mutex>
 #include <map>
 #include <algorithm>
@@ -32,7 +33,10 @@ void mac_wake(){if(NSApp)@autoreleasepool{[NSApp postEvent:[NSEvent otherEventWi
 void mac_post(HWND__*h,unsigned m,unsigned long w,long l){{std::lock_guard<std::mutex> g(mq);posted.push_back({h,m,w,l});}mac_wake();}
 static void drain(){std::vector<PM> v;{std::lock_guard<std::mutex> g(mq);v.swap(posted);}for(auto&p:v)mac_queue(p.h,p.m,p.w,p.l);}
 void mac_pump(){@autoreleasepool{while(NSEvent*e=[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast inMode:NSDefaultRunLoopMode dequeue:YES])[NSApp sendEvent:e];}drain();}
-bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->dead)s=std::min(s,std::max(0.001,h->tNext-n));@autoreleasepool{return [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:s] inMode:NSDefaultRunLoopMode dequeue:NO]!=nil;}}
+// kisa beklemeler hassas uyur: olay dongusunun kendi zamanlayicisi arka planda 50 ms'ye kadar gecikebiliyor
+static bool peek(NSDate*d){return [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:d inMode:NSDefaultRunLoopMode dequeue:NO]!=nil;}
+bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->dead)s=std::min(s,std::max(0.001,h->tNext-n));@autoreleasepool{if(s>.08)return peek([NSDate dateWithTimeIntervalSinceNow:s]);
+  static double tb=0;if(!tb){mach_timebase_info_data_t t;mach_timebase_info(&t);tb=(double)t.denom/t.numer*1e9;}uint64_t end=mach_absolute_time()+(uint64_t)(s*tb);for(;;){if(peek(NSDate.distantPast))return true;uint64_t now=mach_absolute_time();if(now>=end)return false;mach_wait_until(std::min(end,now+(uint64_t)(.012*tb)));}}}
 
 // --- pencereler ---
 @interface KoyWin:NSPanel
