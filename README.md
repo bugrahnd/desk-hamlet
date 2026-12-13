@@ -29,7 +29,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 
 ## What it does
 
-- **Grows with your work.** 30 building stages. On first run, your existing local commits give the village a head start.
+- **Grows with your work.** 30 building stages. Everyone starts with a tent: effort and commit counts begin the day you install it.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
 - **Follows the seasons.** Trees, grass, flowers, string lights and clothes change with the calendar, or you can pick a season yourself. Spring brings blossoms and butterflies, summer fireflies and apples, autumn falling leaves and pumpkins that glow at night, winter snow, colored lights and a snowman.
 - **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
@@ -39,7 +39,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Tells you who is waiting.** When Claude Code or Codex finishes a task, a green flag goes up on that project's house. When Claude Code needs your approval, the flag is orange. Notifications and a bell are optional.
-- **Opens your projects.** Hold Ctrl and click a house to open the project in VS Code (or Cursor, Windsurf, Antigravity), a terminal or its folder. If a flag is up, it takes you to the window that is waiting.
+- **Opens your projects.** Hold Ctrl and click a house to open the project in the Claude or Codex app, VS Code, Cursor, Windsurf, Antigravity, a terminal tool such as Claude Code, Codex CLI, Gemini CLI or OpenCode, a plain terminal or its folder. Only what you have installed is offered. If a flag is up, it takes you to the window that is waiting.
 - **Reminds you of forgotten work.** A small mark on the sign means commits you have not pushed, or changes left uncommitted for a couple of hours. After 30 quiet days ivy grows on the house and its lights go out. Commit again and the villagers clean it up.
 - **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Pick a small, medium or large village; each screen remembers its own size.
 - **Updates in one click.** It tells you when a new version is out and installs it when you say so.
@@ -66,7 +66,7 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 - **Personalize:** names, your villager, your pet
 - **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak
 - **Display:** season, position, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
-- **Projects:** every repository found, with commit counts and unsent work; choose what Ctrl + click opens
+- **Projects:** every repository found, with commits since you installed the app and unsent work; add a repository from anywhere, or take one off the list; choose what Ctrl + click opens
 - **AI tools:** what is waiting for you, how to be told, what is tracked today, and a switch to turn tracking off
 - **Settings:** hide the hamlet, start with Windows, update checks, language (English or Turkish)
 

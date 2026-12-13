@@ -79,7 +79,7 @@ static void pollWatches(){for(auto*w:watches){if(w->h==INVALID_HANDLE_VALUE||!Ha
     for(auto&r:ch)onFile(*w,r);}}
 // oturumunu deponun icinde tutan araclar
 static void pollRepoAgents(){static vector<CF> sig;static const struct{const wchar_t*name,*f;} L[]={{L"Aider",L".aider.chat.history.md"},{L"Crush",L".crush\\crush.db"},{L"Crush",L".crush\\crush.db-wal"}};
-  for(auto&r:repos)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name);}}}
+  for(auto&r:repos)if(r.up&&r.man>=0)for(auto&q:L){wstring p=r.path.substr(0,r.path.size()-4)+q.f;ULONGLONG s=sigOf(p);if(!s)continue;ULONGLONG h=hs(p);CF*c=0;for(auto&x:sig)if(x.h==h)c=&x;if(!c){sig.push_back({h,s});continue;}if(c->off!=s){c->off=s;aiPulse(q.name);}}}
 
 // sohbet uygulamalari: yerel kayit birakmazlar. Penceresi ondeyken ve klavye/fare kullanilirken 15 saniye = 1 yanit.
 // Yalnizca one gelen programin adina bakilir; pencerenin icerigi, basligi ve tuslar okunmaz.

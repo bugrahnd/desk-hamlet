@@ -7,4 +7,4 @@ for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\
 call "%VS%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 cd src
 rc /nologo /fo ..\build\koy.res koy.rc || exit /b 1
-cl /nologo /std:c++17 /utf-8 /O2 /GL /GS- /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /MT /W3 /DUNICODE /D_UNICODE koy.cpp ..\build\koy.res /Fo..\build\ /Fe..\DeskHamlet.exe /link /LTCG /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib gdi32.lib shell32.lib advapi32.lib cabinet.lib dwmapi.lib winmm.lib winhttp.lib bcrypt.lib || exit /b 1
+cl /nologo /std:c++17 /utf-8 /O2 /GL /GS- /GR- /EHs-c- /D_HAS_EXCEPTIONS=0 /MT /W3 /DUNICODE /D_UNICODE koy.cpp ..\build\koy.res /Fo..\build\ /Fe..\DeskHamlet.exe /link /LTCG /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib gdi32.lib shell32.lib advapi32.lib cabinet.lib dwmapi.lib winmm.lib winhttp.lib bcrypt.lib ole32.lib uuid.lib || exit /b 1

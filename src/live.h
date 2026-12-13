@@ -3,6 +3,7 @@
 #include <tlhelp32.h>
 #include <winhttp.h>
 #include <bcrypt.h>
+#include <shobjidl.h>
 static void ui_dirty();
 
 // --- kucuk json okuyucu: "anahtar":"deger" ------------------------------------------------
@@ -49,19 +50,34 @@ static void onTurn(const wchar_t*tool,const wstring&p,const std::string&s){stati
 static void waitTick(){for(size_t i=waits.size();i-->0;){auto&w=waits[i];ULONGLONG id=w.id;if(GetTickCount64()-w.t>3*3600000ull){waitDrop(id);continue;}if(w.kind!=1||w.host.empty()||!hostFront(w.host)){continue;}if(++w.seen>=(sess.size()<2?6:130))waitDrop(id);}}
 
 // --- projeyi acma --------------------------------------------------------------------------
-struct Op{const wchar_t*id;wstring name,exe;}; static vector<Op> ops;
-static void findOps(){ops.clear();static const struct{const wchar_t*id,*reg,*n;} E[]={{L"code",L"vscode",L"VS Code"},{L"cursor",L"cursor",L"Cursor"},{L"windsurf",L"windsurf",L"Windsurf"},{L"antigravity",L"antigravity",L"Antigravity"},{L"insiders",L"vscode-insiders",L"VS Code Insiders"}};
-  for(auto&e:E){wchar_t b[1024];DWORD n=sizeof b;if(RegGetValueW(HKEY_CLASSES_ROOT,(wstring(e.reg)+L"\\shell\\open\\command").c_str(),0,RRF_RT_REG_SZ,0,b,&n)||b[0]!='"')continue;wstring x=b+1;size_t k=x.find('"');if(k==wstring::npos)continue;x.resize(k);if(GetFileAttributesW(x.c_str())!=INVALID_FILE_ATTRIBUTES&&ops.size()<2)ops.push_back({e.id,e.n,x});}
-  ops.push_back({L"term",T_(L"Terminal",L"Terminal"),L""});ops.push_back({L"dir",T_(L"Klasör",L"Folder"),L""});ops.push_back({L"off",T_(L"Kapalı",L"Off"),L""});}
+// kurulu olanlar listelenir: editorler, klasorle acilabilen uygulamalar, terminal araclari
+struct Op{wstring id,name,exe;int kind;}; static vector<Op> ops; // 0 editor 1 uygulama baglantisi 2 terminal araci 3 ic secenek
+static bool onDisk(const wstring&p){WIN32_FIND_DATAW f;HANDLE h=FindFirstFileW(p.c_str(),&f);if(h==INVALID_HANDLE_VALUE)return false;FindClose(h);return !(f.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY);}
+static wstring envS(const wchar_t*n){vector<wchar_t> b(32767);DWORD k=GetEnvironmentVariableW(n,b.data(),32767);return k&&k<32767?wstring(b.data(),k):L"";}
+static wstring findCli(const wstring&n){vector<wstring> d;wstring p=envS(L"PATH"),h=envS(L"USERPROFILE"),r=envS(L"APPDATA"),l=envS(L"LOCALAPPDATA");for(size_t i=0;i<p.size();){size_t e=p.find(L';',i);if(e==wstring::npos)e=p.size();d.push_back(p.substr(i,e-i));i=e+1;}
+  if(!h.empty())for(auto*q:{L"\\.local\\bin",L"\\.bun\\bin",L"\\.opencode\\bin",L"\\scoop\\shims",L"\\.cargo\\bin"})d.push_back(h+q);if(!r.empty())d.push_back(r+L"\\npm");if(!l.empty()){d.push_back(l+L"\\Microsoft\\WinGet\\Links");d.push_back(l+L"\\cursor-agent");d.push_back(l+L"\\pnpm");}
+  for(auto&q:d){while(q.size()>3&&q.back()=='\\')q.pop_back();if(q.size()<4||q[1]!=':'||q[2]!='\\'||low(q).find(L"shim")!=wstring::npos&&low(q).find(L"scoop")==wstring::npos)continue;for(auto*e:{L".exe",L".cmd",L".bat"})if(onDisk(q+L"\\"+n+e))return q+L"\\"+n+e;}return L"";}
+static void findOps(){ops.clear();static const struct{const wchar_t*id,*reg,*n;} E[]={{L"code",L"vscode",L"VS Code"},{L"insiders",L"vscode-insiders",L"VS Code Insiders"},{L"cursor",L"cursor",L"Cursor"},{L"windsurf",L"windsurf",L"Windsurf"},{L"antigravity",L"antigravity",L"Antigravity"},{L"kiro",L"kiro",L"Kiro"},{L"vscodium",L"vscodium",L"VSCodium"}};
+  for(auto&e:E){wchar_t b[1024];DWORD n=sizeof b;if(RegGetValueW(HKEY_CLASSES_ROOT,(wstring(e.reg)+L"\\shell\\open\\command").c_str(),0,RRF_RT_REG_SZ,0,b,&n)||b[0]!='"')continue;wstring x=b+1;size_t k=x.find('"');if(k==wstring::npos)continue;x.resize(k);if(GetFileAttributesW(x.c_str())!=INVALID_FILE_ATTRIBUTES)ops.push_back({e.id,e.n,x,0});}
+  static const struct{const wchar_t*id,*reg,*n,*url;} U[]={{L"claude-app",L"claude",L"Claude",L"claude://code/new?folder="},{L"codex-app",L"codex",L"Codex",L"codex://new?path="}};
+  for(auto&e:U)if(!RegGetValueW(HKEY_CLASSES_ROOT,e.reg,L"URL Protocol",RRF_RT_REG_SZ,0,0,0))ops.push_back({e.id,e.n,e.url,1});
+  static const wchar_t*C[][2]={{L"claude",L"Claude (terminal)"},{L"codex",L"Codex (terminal)"},{L"gemini",L"Gemini CLI"},{L"opencode",L"OpenCode"},{L"copilot",L"Copilot CLI"},{L"cursor-agent",L"Cursor CLI"},{L"qwen",L"Qwen Code"},{L"aider",L"Aider"},{L"amp",L"Amp"},{L"crush",L"Crush"},{L"droid",L"Factory Droid"},{L"kimi",L"Kimi"}};
+  for(auto&e:C){wstring x=findCli(e[0]);if(!x.empty())ops.push_back({wstring(e[0])+L"-cli",e[1],x,2});}
+  ops.push_back({L"term",T_(L"Terminal",L"Terminal"),L"",3});ops.push_back({L"dir",T_(L"Klasör",L"Folder"),L"",3});ops.push_back({L"off",T_(L"Kapalı",L"Off"),L"",3});}
+static void openTerm(const wstring&d,const wstring&exe){wstring sys;{wchar_t b[MAX_PATH];GetSystemDirectoryW(b,MAX_PATH);sys=b;}wstring w=envS(L"LOCALAPPDATA"),c=sys+L"\\cmd.exe",k=L"/k \"\""+exe+L"\"\"";if(!w.empty())w+=L"\\Microsoft\\WindowsApps\\wt.exe";
+  if(!w.empty()&&onDisk(w)&&(INT_PTR)ShellExecuteW(0,L"open",w.c_str(),(L"-d ."+(exe.empty()?L"":L" \""+c+L"\" /k \""+exe+L"\"")).c_str(),d.c_str(),SW_SHOWNORMAL)>32)return;
+  if(exe.empty())ShellExecuteW(0,L"open",(sys+L"\\WindowsPowerShell\\v1.0\\powershell.exe").c_str(),0,d.c_str(),SW_SHOWNORMAL);else ShellExecuteW(0,L"open",c.c_str(),k.c_str(),d.c_str(),SW_SHOWNORMAL);}
+static wstring urlEnc(const wstring&s){wstring o;for(unsigned char c:u8s(s)){if(isalnum(c)||c=='-'||c=='_'||c=='.'||c=='~')o+=(wchar_t)c;else{wchar_t b[4];swprintf(b,4,L"%%%02X",c);o+=b;}}return o;}
 static int opNow(){if(ops.empty())findOps();for(size_t i=0;i<ops.size();i++)if(openBy==ops[i].id)return (int)i;return 0;}
 static void openDir(const wstring&d){
 #ifdef KOYTEST
-  if(getenv("KOYAC")){if(FILE*f=fopen("ac.txt","a")){fprintf(f,"%s | %s\n",u8s(ops[opNow()].id).c_str(),u8s(d).c_str());fclose(f);}return;}
+  if(getenv("KOYAC")){if(FILE*f=fopen("ac.txt","a")){if(ops.empty())findOps();fprintf(f,"%s | %s\n",u8s(ops[opNow()].id).c_str(),u8s(d).c_str());fclose(f);}return;}
 #endif
-  DWORD a=GetFileAttributesW(d.c_str());if(a==INVALID_FILE_ATTRIBUTES||!(a&FILE_ATTRIBUTE_DIRECTORY))return;const Op&o=ops[opNow()];wstring id=o.id;
-  if(!o.exe.empty()){ShellExecuteW(0,L"open",o.exe.c_str(),(L"\""+d+L"\"").c_str(),0,SW_SHOWNORMAL);return;}
-  if(id==L"term"){wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",b,MAX_PATH);wstring w=n&&n<MAX_PATH?wstring(b)+L"\\Microsoft\\WindowsApps\\wt.exe":L"";WIN32_FIND_DATAW f;HANDLE h=w.empty()?INVALID_HANDLE_VALUE:FindFirstFileW(w.c_str(),&f);if(h!=INVALID_HANDLE_VALUE){FindClose(h);if((INT_PTR)ShellExecuteW(0,L"open",w.c_str(),L"-d .",d.c_str(),SW_SHOWNORMAL)>32)return;}
-    GetSystemDirectoryW(b,MAX_PATH);ShellExecuteW(0,L"open",(wstring(b)+L"\\WindowsPowerShell\\v1.0\\powershell.exe").c_str(),0,d.c_str(),SW_SHOWNORMAL);return;}
+  DWORD a=GetFileAttributesW(d.c_str());if(a==INVALID_FILE_ATTRIBUTES||!(a&FILE_ATTRIBUTE_DIRECTORY))return;const Op o=ops[opNow()];wstring id=o.id;
+  if(o.kind==0){ShellExecuteW(0,L"open",o.exe.c_str(),(L"\""+d+L"\"").c_str(),0,SW_SHOWNORMAL);return;}
+  if(o.kind==1){ShellExecuteW(0,L"open",(o.exe+urlEnc(d)).c_str(),0,0,SW_SHOWNORMAL);return;}
+  if(o.kind==2){openTerm(d,o.exe);return;}
+  if(id==L"term"){openTerm(d,L"");return;}
   ShellExecuteW(0,L"explore",d.c_str(),0,0,SW_SHOWNORMAL);}
 static void waitGo(ULONGLONG id){for(auto&w:waits)if(w.id==id){Wait q=w;waitDrop(id);HWND h=hostWin(q.host);if(h){if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}else{if(openBy==L"off")ShellExecuteW(0,L"explore",q.dir.c_str(),0,0,SW_SHOWNORMAL);else openDir(q.dir);}return;}}
 static const Wait* waitAt(int house){const Wait*b=0;for(auto&w:waits)if(houseOf(repoOf(w.dir))==house&&(!b||w.kind>b->kind||(w.kind==b->kind&&w.t>b->t)))b=&w;return b;}
@@ -70,7 +86,7 @@ static void houseGo(int i){const Wait*w=waitAt(i==-2?-1:i);if(w){waitGo(w->id);r
 
 // --- unutulan isler: commit edilmemis dosya, gonderilmemis commit ----------------------------
 static const long long DAY=86400; static wstring gitExe; static volatile LONG gitBusy=0; struct GRes{wstring path;int ahead,dirty;long long dnew;}; static vector<GRes> gres;
-static bool forgot(const Repo&r){long long n=_time64(0);return (r.ahead>0&&n-r.last>1800)||(r.dirty>0&&r.dnew&&n-r.dnew>7200&&n-r.dnew<30*DAY);}
+static bool forgot(const Repo&r){long long n=_time64(0);return (r.ahead>0&&n-r.act>1800)||(r.dirty>0&&r.dnew&&n-r.dnew>7200&&n-r.dnew<30*DAY);}
 static bool vined(const Repo&r){return (cleanT>0&&r.path==cleanP)||oldRepo(r);}
 static bool marksUp(){vector<u8> v,m;for(size_t i=0;i<rank_.size()&&i<PLOT_N;i++){auto&r=repos[rank_[i]];v.push_back(markOn&&vined(r));m.push_back(markOn&&forgot(r));}if(v==vineH&&m==markH)return false;vineH=v;markH=m;return true;}
 static wstring gitText(const Repo&r){wstring s;if(r.ahead>0)s=std::to_wstring(r.ahead)+T_(L" commit gönderilmedi",r.ahead==1?L" commit not pushed":L" commits not pushed");if(r.dirty>0)s+=(s.empty()?L"":L" · ")+std::to_wstring(r.dirty)+T_(L" dosya commit bekliyor",r.dirty==1?L" file not committed":L" files not committed");return s;}
@@ -88,9 +104,31 @@ static DWORD WINAPI gitT(void*q){auto*v=(vector<wstring>*)q;SetThreadPriority(Ge
     if(safe&&cfg.find("[remote")!=std::string::npos&&runGit(d,L"rev-list --count HEAD --not --remotes",s))g.ahead=atoi(s.c_str());o.push_back(g);}
   delete v;EnterCriticalSection(&cs);gres.swap(o);LeaveCriticalSection(&cs);PostMessageW(hMain,WM_APP+4,0,0);InterlockedExchange(&gitBusy,0);return 0;}
 // yalnizca evi olan projeler; bir sey degistiyse ya da 10 dakikada bir
-static void gitTick(){if(!markOn||gitBusy)return;ULONGLONG now=GetTickCount64();auto*v=new vector<wstring>;for(size_t i=0;i<rank_.size()&&i<houses.size();i++){auto&r=repos[rank_[i]];ULONGLONG s=sigOf(r.path+L"\\index")*3+sigOf(r.path+L"\\refs\\remotes\\origin")*5+r.sig;bool mk=r.ahead>0||r.dirty>0;if(!r.gt||now-r.gt>600000||(s!=r.gs&&now-r.gt>(mk?10000u:120000u))){r.gs=s;r.gt=now;v->push_back(r.path);}}
+static void gitTick(){if(!markOn||gitBusy)return;ULONGLONG now=GetTickCount64();auto*v=new vector<wstring>;for(size_t i=0;i<rank_.size()&&i<houses.size();i++){auto&r=repos[rank_[i]];if(!r.up)continue;ULONGLONG s=sigOf(r.path+L"\\index")*3+sigOf(r.path+L"\\refs\\remotes\\origin")*5+r.sig;bool mk=r.ahead>0||r.dirty>0;if(!r.gt||now-r.gt>600000||(s!=r.gs&&now-r.gt>(mk?10000u:120000u))){r.gs=s;r.gt=now;v->push_back(r.path);}}
   if(v->empty()||InterlockedExchange(&gitBusy,1)){delete v;return;}HANDLE h=CreateThread(0,0,gitT,v,0,0);if(h)CloseHandle(h);else{delete v;gitBusy=0;}}
 static void onGit(){EnterCriticalSection(&cs);vector<GRes> v;v.swap(gres);LeaveCriticalSection(&cs);for(auto&g:v)for(auto&r:repos)if(r.path==g.path){r.ahead=g.ahead;r.dirty=g.dirty;r.dnew=g.dnew;}if(marksUp()&&hV)rebuild();ui_dirty();}
+// --- elle repo ekleme ----------------------------------------------------------------------
+static wstring addMsg; static bool addBad=false; static ULONGLONG addT=0; static volatile LONG picking=0;
+static bool isDir(const wstring&p){DWORD a=GetFileAttributesW(p.c_str());return a!=INVALID_FILE_ATTRIBUTES&&(a&FILE_ATTRIBUTE_DIRECTORY);}
+// secilen klasorun ya da ustundekilerin .git'i; ek calisma agaclari (worktree) ana depoya baglanir
+static wstring gitOf(wstring d){while(d.size()>3&&d.back()=='\\')d.pop_back();if(d.size()>5&&!_wcsicmp(d.c_str()+d.size()-5,L"\\.git"))d.resize(d.size()-5);
+  for(int k=0;k<40;k++){wstring g=d.back()=='\\'?d+L".git":d+L"\\.git";if(isDir(g))return GetFileAttributesW((g+L"\\HEAD").c_str())!=INVALID_FILE_ATTRIBUTES?g:L"";std::string s;if(readFrom(g,0,s)&&!s.compare(0,8,"gitdir: ")){wstring t=low(u16(s.substr(8,s.find_first_of("\r\n")-8))),o=u16(s.substr(8,s.find_first_of("\r\n")-8));size_t i=t.find(L"\\.git\\worktrees\\");if(i!=wstring::npos){o.resize(i+5);for(auto&c:o)if(c=='/')c='\\';return isDir(o)?o:L"";}return L"";}
+    size_t i=d.find_last_of('\\');if(i==wstring::npos||i+1>=d.size()||d.size()<=3)break;wstring u=d.substr(0,i);if(u.size()==2)u+=L"\\";if(u.size()<3||u==d)break;d=u;}return L"";}
+static void say(const wstring&s,bool bad){addMsg=s;addBad=bad;addT=GetTickCount64();ui_dirty();}
+static void repoAdd(const wstring&dir){wstring g=gitOf(dir);if(g.empty()){say(T_(L"Bu klasörde git projesi bulamadım. İçinde .git olan klasörü seçmelisin.",L"No git project in that folder. Pick the folder that contains .git."),true);return;}if(scanning||!instT){say(T_(L"Tarama sürüyor, birazdan yeniden dene.",L"Still scanning, try again in a moment."),true);return;}
+  long long now=_time64(0);Repo*r=0;for(auto&q:repos)if(!_wcsicmp(q.path.c_str(),g.c_str()))r=&q;
+  if(r&&std::find(rank_.begin(),rank_.end(),(int)(r-&repos[0]))!=rank_.end()&&r->man>0){say(r->name+T_(L" zaten listede.",L" is already on the list."),false);return;}
+  if(r){bool in=std::find(rank_.begin(),rank_.end(),(int)(r-&repos[0]))!=rank_.end();if(r->man<0)r->last=now;r->man=1;if(in){say(r->name+T_(L" zaten listede.",L" is already on the list."),false);save();return;}}
+  else{Repo n;n.path=g;n.name=nameOf(g);if(n.name.empty()||n.name.back()==':')n.name=g.substr(0,2);n.man=1;n.net=isNet(g);n.up=true;int c,m;long long l;readRepo(n,0,c,m,l);n.hist=c;n.act=l;n.last=now;repos.push_back(n);r=&repos.back();}
+  wstring nm=r->name;rankRepos();if(hV)rebuild();save();say(nm+T_(L" eklendi. Bundan sonraki commit'leri sayılacak.",L" added. Commits count from now on."),false);}
+static void repoHide(int i){if(i<0||i>=(int)repos.size())return;auto&r=repos[i];r.man=-1;wstring nm=r.name;rankRepos();if(hV)rebuild();save();say(nm+T_(L" listeden çıktı. \"Repo ekle\" ile geri getirebilirsin.",L" was taken off the list. Use Add repo to bring it back."),false);}
+static DWORD WINAPI pickT(void*o){CoInitializeEx(0,COINIT_APARTMENTTHREADED|COINIT_DISABLE_OLE1DDE);IFileOpenDialog*d=0;if(SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog,0,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&d)))){DWORD f=0;d->GetOptions(&f);d->SetOptions(f|FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST);d->SetTitle(T_(L"Git projenin klasörünü seç",L"Choose your git project folder"));IShellItem*i=0;if(SUCCEEDED(d->Show((HWND)o))&&SUCCEEDED(d->GetResult(&i))){LPWSTR p=0;if(SUCCEEDED(i->GetDisplayName(SIGDN_FILESYSPATH,&p))){PostMessageW(hMain,WM_APP+6,0,(LPARAM)new wstring(p));CoTaskMemFree(p);}i->Release();}d->Release();}CoUninitialize();InterlockedExchange(&picking,0);return 0;}
+static void repoPick(HWND o){if(InterlockedExchange(&picking,1))return;HANDLE h=CreateThread(0,0,pickT,o,0,0);if(h)CloseHandle(h);else picking=0;}
+// ag surucusundeki depolar: ulasilabilir mi, arka planda bakilir ki kopuk bir surucu koyu dondurmasin
+static vector<std::pair<wstring,bool>> netR; static volatile LONG netBusy=0;
+static DWORD WINAPI netT(void*q){auto*v=(vector<std::pair<wstring,bool>>*)q;for(auto&p:*v)p.second=isDir(p.first);EnterCriticalSection(&cs);netR.swap(*v);LeaveCriticalSection(&cs);delete v;PostMessageW(hMain,WM_APP+7,0,0);InterlockedExchange(&netBusy,0);return 0;}
+static void netTick(){static ULONGLONG t=0;ULONGLONG n=GetTickCount64();if((t&&n-t<30000)||netBusy)return;t=n;auto*v=new vector<std::pair<wstring,bool>>;for(auto&r:repos)if(r.net)v->push_back({r.path,false});if(v->empty()){delete v;return;}netBusy=1;HANDLE h=CreateThread(0,0,netT,v,0,0);if(h)CloseHandle(h);else{delete v;netBusy=0;}}
+static void onNet(){EnterCriticalSection(&cs);vector<std::pair<wstring,bool>> v;v.swap(netR);LeaveCriticalSection(&cs);for(auto&p:v)for(auto&r:repos)if(r.path==p.first)r.up=p.second;}
 // sarmasikli eve yeni commit gelince iki koylu gidip temizler
 static void cleanStart(const wstring&p){cleanP=p;cleanT=14;int h=-1;for(size_t i=0;i<rank_.size()&&i<houses.size();i++)if(repos[rank_[i]].path==p)h=(int)i;if(h<0)return;int X=PX[houses[h].plot],k=0;while(k<2){Npc*b=0;for(auto&n:npc)if(!n.kind&&(n.own==1||(!n.own&&n.v<3))&&!n.busy&&n.act!=A_HOME&&(!b||fabsf(n.x-X)<fabsf(b->x-X)))b=&n;if(!b)break;b->busy=true;b->carry=false;if(b->seat>=0){seats[b->seat]=0;b->seat=-1;}b->fs=-1;go(*b,(float)(X+(k?22:-22)),HH-9.f,A_HAMMER,0);k++;}}
 static void cleanTick(float dt){if(cleanT<=0)return;cleanT-=dt;for(size_t i=0;i<rank_.size()&&i<houses.size();i++)if(repos[rank_[i]].path==cleanP){static float a=0;a+=dt;const Spr&s=SPR[houses[i].spr];while(a>.12f){a-=.12f;part(1,(float)(PX[houses[i].plot]+ri(-s.w/3,s.w/3)),(float)(HH-20-ri(0,s.h*2/3)),rf()*16-8,14+rf()*10,2.2f,rnd()%2?0x5a9a42:0x86b83a);}}
