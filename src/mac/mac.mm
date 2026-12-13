@@ -35,8 +35,9 @@ static void drain(){std::vector<PM> v;{std::lock_guard<std::mutex> g(mq);v.swap(
 void mac_pump(){@autoreleasepool{while(NSEvent*e=[NSApp nextEventMatchingMask:NSEventMaskAny untilDate:NSDate.distantPast inMode:NSDefaultRunLoopMode dequeue:YES])[NSApp sendEvent:e];}drain();}
 // kisa beklemeler hassas uyur: olay dongusunun kendi zamanlayicisi arka planda 50 ms'ye kadar gecikebiliyor
 static bool peek(NSDate*d){return [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:d inMode:NSDefaultRunLoopMode dequeue:NO]!=nil;}
-bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->dead)s=std::min(s,std::max(0.001,h->tNext-n));@autoreleasepool{if(s>.08)return peek([NSDate dateWithTimeIntervalSinceNow:s]);
-  static double tb=0;if(!tb){mach_timebase_info_data_t t;mach_timebase_info(&t);tb=(double)t.denom/t.numer*1e9;}uint64_t end=mach_absolute_time()+(uint64_t)(s*tb);for(;;){if(peek(NSDate.distantPast))return true;uint64_t now=mach_absolute_time();if(now>=end)return false;mach_wait_until(std::min(end,now+(uint64_t)(.012*tb)));}}}
+bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->dead)s=std::min(s,std::max(0.001,h->tNext-n));bool ui=false;for(auto*h:macWins)ui|=h->vis&&!h->dead&&(h->kind==2||h->kind==3);@autoreleasepool{if(s>.08)return peek([NSDate dateWithTimeIntervalSinceNow:s]);
+  static double tb=0;if(!tb){mach_timebase_info_data_t t;mach_timebase_info(&t);tb=(double)t.denom/t.numer*1e9;}uint64_t end=mach_absolute_time()+(uint64_t)(s*tb);if(!ui){mach_wait_until(end);return false;} // yalnizca koy varken olaylara kare basinda bakmak yeter
+  for(;;){if(peek(NSDate.distantPast))return true;uint64_t now=mach_absolute_time();if(now>=end)return false;mach_wait_until(std::min(end,now+(uint64_t)(.012*tb)));}}}
 
 // --- pencereler ---
 @interface KoyWin:NSPanel
@@ -49,6 +50,10 @@ bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->d
 @end
 @interface KoyView:NSView<NSTextFieldDelegate>
 @property HWND__*h;
+@property(strong) NSMutableArray<CALayer*>*bands;
+@property(strong) NSMutableArray<IOSurface*>*pool;
+@property int bw,bh,peak;
+@property double bs,tTrim;
 @end
 static HWND__*editOf(id f){for(auto*w:macWins)if(w->kind==4&&w->view==(__bridge void*)f)return w;return 0;}
 @implementation KoyView
@@ -114,7 +119,7 @@ void mac_create(HWND__*h,const std::string&t,int x,int y,int w,int hh){if(!h->ki
   else{n.level=NSPopUpMenuWindowLevel;n.hasShadow=YES;n.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorFullScreenAuxiliary;}
   n.contentView=v;v.layer.contentsGravity=h->kind==1?kCAGravityResize:kCAGravityTopLeft;v.layer.contentsScale=n.backingScaleFactor;h->win=(void*)CFBridgingRetain(n);h->view=(void*)CFBridgingRetain(v);h->dr={0,0,99999,99999};h->dirty=true;macWins.push_back(h);}}
 static void drop(HWND__*h){h->dead=true;h->vis=false;h->timer=false;macWins.erase(std::remove(macWins.begin(),macWins.end(),h),macWins.end());if(h->kind==4&&h->view){NSTextField*f=CFBridgingRelease(h->view);f.delegate=nil;[f removeFromSuperview];h->view=0;}}
-void mac_destroy(HWND__*h){@autoreleasepool{auto v=macWins;for(auto*c:v)if(c->parent==h)drop(c);drop(h);if(!h->win)return;KoyWin*w=CFBridgingRelease(h->win);KoyView*q=CFBridgingRelease(h->view);h->win=h->view=0;w.delegate=nil;w.h=0;q.h=0;q.layer.contents=nil;[w orderOut:nil];[w close];
+void mac_destroy(HWND__*h){@autoreleasepool{auto v=macWins;for(auto*c:v)if(c->parent==h)drop(c);drop(h);if(!h->win)return;KoyWin*w=CFBridgingRelease(h->win);KoyView*q=CFBridgingRelease(h->view);h->win=h->view=0;w.delegate=nil;w.h=0;q.h=0;for(CALayer*c in q.bands){c.contents=nil;[c removeFromSuperlayer];}q.bands=nil;q.pool=nil;q.layer.contents=nil;[w orderOut:nil];[w close];
   if(h->kind==2)[NSApp deactivate];}} // klavye onceki uygulamaya doner
 void mac_show(HWND__*h,int how){if(!h)return;@autoreleasepool{if(h->kind==4){VIEW(h).hidden=!how;h->vis=how!=0;return;}if(!h->win)return;NSWindow*w=WIN(h);h->vis=how!=0;if(!how){[w orderOut:nil];return;}if(how==1){[w orderFrontRegardless];return;}
   if(h->kind==2){if(w.miniaturized)[w deminiaturize:nil];[NSApp activateIgnoringOtherApps:YES];}[w makeKeyAndOrderFront:nil];[w orderFrontRegardless];[w makeFirstResponder:w.contentView];}}
@@ -126,13 +131,24 @@ void mac_focus(HWND__*h){if(!h)return;@autoreleasepool{if(h->kind==4){if(h->pare
 HWND__*mac_focused(){@autoreleasepool{for(auto*h:macWins)if(h->kind==4&&h->parent->win&&h->view){NSResponder*r=WIN(h->parent).firstResponder;if([r isKindOfClass:NSTextView.class]&&(__bridge void*)((NSTextView*)r).delegate==h->view)return h;}NSWindow*k=NSApp.keyWindow;return [k isKindOfClass:KoyWin.class]?((KoyWin*)k).h:0;}}
 HWND__*mac_front(){@autoreleasepool{NSWindow*k=NSApp.active?NSApp.keyWindow:nil;return [k isKindOfClass:KoyWin.class]?((KoyWin*)k).h:0;}}
 static CGColorSpaceRef rgb(){static CGColorSpaceRef c=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);return c;}
-static CGImageRef img(const unsigned*px,int w,int h,bool alpha){CFDataRef d=CFDataCreate(0,(const UInt8*)px,(CFIndex)w*h*4);CGDataProviderRef p=CGDataProviderCreateWithCFData(d);CGImageRef i=CGImageCreate(w,h,8,32,w*4,rgb(),(CGBitmapInfo)(alpha?kCGImageAlphaPremultipliedFirst:kCGImageAlphaNoneSkipFirst)|kCGBitmapByteOrder32Little,p,0,false,kCGRenderingIntentDefault);CGDataProviderRelease(p);CFRelease(d);return i;}
-void mac_blit(HWND__*h,const unsigned*px,int w,int hh){if(!h->view)return;@autoreleasepool{CGImageRef i=img(px,w,hh,false);CALayer*l=VIEW(h).layer;[CATransaction begin];[CATransaction setDisableActions:YES];l.contentsScale=mac_scale(h);l.contents=(__bridge id)i;[CATransaction commit];CGImageRelease(i);}}
-void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float al,int x,int y,int w,int hh,int pct){if(!h||!h->win)return;@autoreleasepool{NSWindow*n=WIN(h);NSRect r=flip(x,y,w,hh);if(!NSEqualRects(r,n.frame))[n setFrame:r display:NO];CALayer*l=VIEW(h).layer;
-  // uc yuzey sirayla kullanilir: ekrandakine dokunulmaz, kopya ve renk cevrimi masrafi olmaz
-  static NSMutableArray<IOSurface*>*sf;static int sw=0,k=0;if(!sf||sw!=W){sw=W;sf=[NSMutableArray new];CFTypeRef cs=CGColorSpaceCopyPropertyList(rgb());for(int q=0;q<3;q++){IOSurface*s=[[IOSurface alloc] initWithProperties:@{IOSurfacePropertyKeyWidth:@(W),IOSurfacePropertyKeyHeight:@(H),IOSurfacePropertyKeyBytesPerElement:@4,IOSurfacePropertyKeyPixelFormat:@((unsigned)'BGRA')}];if(!s){sf=nil;break;}if(cs)IOSurfaceSetValue((__bridge IOSurfaceRef)s,kIOSurfaceColorSpace,cs);[sf addObject:s];}if(cs)CFRelease(cs);if(!sf)return;}
-  IOSurface*i=nil;for(int q=0;q<3&&!i;q++){k=(k+1)%3;if(!sf[k].inUse)i=sf[k];}if(!i){k=(k+1)%3;i=sf[k];}[i lockWithOptions:0 seed:0];for(int y_=0;y_<H;y_++)memcpy((char*)i.baseAddress+y_*i.bytesPerRow,px+y_*W,W*4);[i unlockWithOptions:0 seed:0];[CATransaction begin];[CATransaction setDisableActions:YES];
-  l.magnificationFilter=(int)(pct*n.backingScaleFactor)%100?kCAFilterLinear:kCAFilterNearest;l.contentsRect=CGRectMake(vx/(CGFloat)W,0,vw/(CGFloat)W,1);l.contents=i;l.opacity=al;[CATransaction commit];}}
+static IOSurface*surf(int w,int h){static CFTypeRef cs=CGColorSpaceCopyPropertyList(rgb());IOSurface*s=[[IOSurface alloc] initWithProperties:@{IOSurfacePropertyKeyWidth:@(w),IOSurfacePropertyKeyHeight:@(h),IOSurfacePropertyKeyBytesPerElement:@4,IOSurfacePropertyKeyPixelFormat:@((unsigned)'BGRA')}];if(s&&cs)IOSurfaceSetValue((__bridge IOSurfaceRef)s,kIOSurfaceColorSpace,cs);return s;}
+// pencere yatay seritlere bolunur, her seridin kendi yuzeyi vardir: degismeyen serit ne kopyalanir ne de yeniden gonderilir
+void mac_blit(HWND__*h,const unsigned*px,int w,int hh,int t,int b){const int Z=128;if(!h->view||w<1||hh<1)return;@autoreleasepool{KoyView*v=VIEW(h);double s=mac_scale(h);[CATransaction begin];[CATransaction setDisableActions:YES];
+  if(!v.bands||v.bw!=w||v.bh!=hh||v.bs!=s){for(CALayer*c in v.bands)[c removeFromSuperlayer];v.bands=[NSMutableArray new];v.pool=[NSMutableArray new];v.bw=w;v.bh=hh;v.bs=s;v.peak=0;t=0;b=hh;bool up=!v.layer.contentsAreFlipped;double H=v.bounds.size.height;
+    for(int y=0;y<hh;y+=Z){int n=std::min(Z,hh-y);CALayer*c=[CALayer layer];c.opaque=YES;c.zPosition=-1;c.contentsGravity=kCAGravityResize;c.magnificationFilter=c.minificationFilter=kCAFilterNearest;c.contentsRect=CGRectMake(0,0,1,n/(double)Z);c.frame=CGRectMake(0,up?H-(y+n)/s:y/s,w/s,n/s);[v.layer addSublayer:c];[v.bands addObject:c];}}
+  int swaps=0;for(int k=std::max(0,t)/Z;k<(int)v.bands.count&&k*Z<b;k++){CALayer*c=v.bands[k];IOSurface*o=(IOSurface*)c.contents,*i=nil;int n=std::min(Z,hh-k*Z);const unsigned*from=px+(size_t)k*Z*w;
+    if(o){unsigned df=0;[o lockWithOptions:kIOSurfaceLockReadOnly seed:0];for(int y=0;y<n&&!df;y++){const unsigned*a=(const unsigned*)((char*)o.baseAddress+y*o.bytesPerRow),*q=from+(size_t)y*w;for(int x=0;x<w;x++)df|=(a[x]^q[x])&0xffffff;}[o unlockWithOptions:kIOSurfaceLockReadOnly seed:0];if(!df)continue;}
+    for(IOSurface*q in v.pool)if(!q.inUse){i=q;break;}if(i)[v.pool removeObjectIdenticalTo:i];else i=surf(w,Z);if(!i)continue;
+    [i lockWithOptions:0 seed:0];for(int y=0;y<n;y++){unsigned*a=(unsigned*)((char*)i.baseAddress+y*i.bytesPerRow);const unsigned*q=from+(size_t)y*w;for(int x=0;x<w;x++)a[x]=q[x]|0xff000000;}[i unlockWithOptions:0 seed:0];c.contents=i;if(o)[v.pool addObject:o];swaps++;}
+  [CATransaction commit];v.peak=std::max(v.peak,swaps);double q=mac_now();if(q-v.tTrim>1){while((int)v.pool.count>v.peak)[v.pool removeObjectAtIndex:0];v.tTrim=q;v.peak=0;}}}
+void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float al,int x,int y,int w,int hh,int pct,const MacRect*d,int n_){if(!h||!h->win)return;@autoreleasepool{NSWindow*n=WIN(h);NSRect r=flip(x,y,w,hh);if(!NSEqualRects(r,n.frame))[n setFrame:r display:NO];CALayer*l=VIEW(h).layer;
+  // yuzeyler sirayla kullanilir, ekrandakine dokunulmaz. Her yuzey yalnizca kendi kacirdigi bolgeleri kopyalar; ucuncusu ancak ikisi de mesgulse acilir
+  struct Sf{IOSurface*s;std::vector<MacRect> d;};static std::vector<Sf> sf;static int sw=0,sx=-1,k=0;if(sw!=vw){sf.clear();sw=vw;k=0;}const MacRect all={vx,0,vx+vw,H};
+  bool first=sf.empty(),moved=sx!=vx;sx=vx;if(first||moved||n_){for(auto&f:sf){if(moved||f.d.size()+n_>96)f.d={all};else f.d.insert(f.d.end(),d,d+n_);}
+    int c=-1;for(int q=1;q<=(int)sf.size()&&c<0;q++)if(!sf[(k+q)%sf.size()].s.inUse)c=(k+q)%(int)sf.size();
+    if(c<0||sf.size()<2){if(sf.size()<3){IOSurface*s=surf(vw,H);if(s){sf.push_back({s,{all}});c=(int)sf.size()-1;}}if(c<0){if(sf.empty())return;c=(k+1)%(int)sf.size();}}
+    k=c;IOSurface*i=sf[k].s;[i lockWithOptions:0 seed:0];char*to=(char*)i.baseAddress;size_t bpr=i.bytesPerRow;for(auto&r:sf[k].d){int l=std::max(r.l,vx),e=std::min(r.r,vx+vw);if(l<e)for(int j=std::max(0,r.t);j<std::min(H,r.b);j++)memcpy(to+j*bpr+(l-vx)*4,px+j*W+l,(e-l)*4);}sf[k].d.clear();[i unlockWithOptions:0 seed:0];}
+  [CATransaction begin];[CATransaction setDisableActions:YES];l.magnificationFilter=(int)(pct*n.backingScaleFactor)%100?kCAFilterLinear:kCAFilterNearest;l.contents=sf[k].s;l.opacity=al;[CATransaction commit];}}
 void mac_hand(bool on){if(on)[NSCursor.pointingHandCursor set];else [NSCursor.arrowCursor set];}
 void mac_grab(HWND__*h,bool on){if(h&&h->win)WIN(h).ignoresMouseEvents=!on;mac_hand(on);}
 void mac_setText(HWND__*h,const std::string&s){if(h&&h->kind==4&&h->view)@autoreleasepool{((NSTextField*)VIEW(h)).stringValue=S(s);}}

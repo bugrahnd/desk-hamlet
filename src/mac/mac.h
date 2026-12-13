@@ -11,13 +11,13 @@ void mac_init(bool ui); double mac_now(); std::string mac_res(const char*name);
 bool mac_lzma(const std::string&file,void*to,size_t n);
 void mac_create(HWND__*h,const std::string&title,int x,int y,int w,int hh); void mac_destroy(HWND__*h); void mac_show(HWND__*h,int how/*0 gizle 1 goster 2 one getir*/);
 void mac_move(HWND__*h,int x,int y,int w,int hh); MacRect mac_client(HWND__*h); double mac_scale(HWND__*h); bool mac_icon_(HWND__*h);
-void mac_focus(HWND__*h); HWND__*mac_focused(); HWND__*mac_front(); void mac_blit(HWND__*h,const unsigned*px,int w,int hh);
+void mac_focus(HWND__*h); HWND__*mac_focused(); HWND__*mac_front(); void mac_blit(HWND__*h,const unsigned*px,int w,int hh,int top,int bottom);
 void mac_setText(HWND__*h,const std::string&); std::string mac_getText(HWND__*h);
 void mac_cursor(int&x,int&y); void mac_toClient(HWND__*h,int&x,int&y); bool mac_mod(int k/*0 komut 1 shift*/);
 void mac_hand(bool on);
 bool mac_wait(double sec); void mac_pump(); void mac_wake();
 void mac_post(HWND__*,unsigned,unsigned long,long); extern HWND__*macMain; extern std::vector<HWND__*> macWins;
-void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float alpha,int x,int y,int w,int hh,int pct); void mac_grab(HWND__*h,bool on);
+void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float alpha,int x,int y,int w,int hh,int pct,const MacRect*dirty,int n); void mac_grab(HWND__*h,bool on);
 std::vector<MacMon> mac_mons(); bool mac_full(const MacRect&); bool mac_over(const MacRect&,double part);
 // yazi: kind 0 duz 1 kalin 2 simge 3 tabela, 10/11 piksel (kucuk/kalin, yumusatmasiz)
 struct MacFont{int px,kind;}; void mac_measure(const MacFont&,const std::string&,int&w,int&h);

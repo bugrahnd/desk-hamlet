@@ -232,16 +232,19 @@ static void field(int i,const wstring&t,int x,int y,int w){
   if(!EqualRect(&r,&q))SetWindowPos(hE[i],0,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_NOZORDER|SWP_NOACTIVATE);
   if(!IsWindowVisible(hE[i]))ShowWindow(hE[i],SW_SHOWNA);}
 
-static vector<u32> base;
+// pencerenin sabit zemini: cogu duz renk, bu yuzden renk+tekrar olarak saklanir (tam boy ikinci kopya tutulmaz)
+static vector<u32> base; static vector<size_t> baseR;
+static void packBase(const u32*p,int w,int h){base.clear();baseR.clear();for(int y=0;y<h;y++){baseR.push_back(base.size());for(int x=0;x<w;){u32 c=p[y*w+x]&0xffffff;int n=1;while(n<256&&x+n<w&&(p[y*w+x+n]&0xffffff)==c)n++;base.push_back((u32)(n-1)<<24|c);x+=n;}}base.shrink_to_fit();}
+static void baseRow(u32*to,int y,int l,int r){const u32*q=&base[baseR[y]];for(int x=0;x<r;q++){int e=x+(int)(*q>>24)+1;u32 c=*q&0xffffff;for(int i=(std::max)(x,l),z=(std::min)(e,r);i<z;i++)to[i]=c;x=e;}}
 static void dirty_(){if(hA)InvalidateRect(hA,0,FALSE);}
 static void draw(){
   {static ULONGLONG l=0;ULONGLONG n=GetTickCount64();adt=hA?(float)(std::min)((ULONGLONG)60,n-l):0;l=n;moving=false;}
-  cv=&app;hits.clear();setClip(0,0,cw,ch);int sw=P(206),key_=cw*31+ch*17+sy*7+dpi*3+paused;static int lk=0;
-  if(base.size()!=(size_t)cw*ch||lk!=key_){lk=key_;lim={0,0,cw,ch};setClip(0,0,cw,ch);fr(0,0,cw,ch,BG);
+  cv=&app;hits.clear();setClip(0,0,cw,ch);int sw=P(206),key_=cw*31+ch*17+sy*7+dpi*3+paused;static int lk=0,lw_=0;
+  if(base.empty()||lw_!=cw||baseR.size()!=(size_t)ch||lk!=key_){lk=key_;lw_=cw;lim={0,0,cw,ch};setClip(0,0,cw,ch);fr(0,0,cw,ch,BG);
     for(int y=0,k=0;y<ch;y+=P(58),k++){u32 c=mix(SIDE,0x3a2618,k%3*34);fr(0,y,sw,P(58),c);grain(0,y,sw,P(58),c,k+40);fr(0,y+P(58)-U(),sw,U(),0x140c07);}fr(sw-U(),0,U(),ch,0x140c07);
     if(!paused){int R=P(74),cx=P(22)+SPR[S_fire0].w*Z()/2,cy=ch-P(28);for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){int X=cx+i,Y=cy+j;if(X<0||X>=sw||Y<0||Y>=ch)continue;float d=sqrtf((float)(i*i+j*j))/R;if(d<1){u32&p=cv->px[Y*cw+X];p=mix(p,0xff9a3c,(int)(80*(1-d)*(1-d)));}}}
-    setClip(sw,0,cw,ch);glow_(sw,cw-sw,-sy);setClip(0,0,cw,ch);fl();base.assign(cv->px,cv->px+cw*ch);}
-  else{fl();for(int j=cl.top;j<cl.bottom;j++)memcpy(cv->px+j*cw+cl.left,&base[j*cw+cl.left],(std::max)(0,(int)(cl.right-cl.left))*4);}
+    setClip(sw,0,cw,ch);glow_(sw,cw-sw,-sy);setClip(0,0,cw,ch);fl();packBase(cv->px,cw,ch);}
+  else{fl();for(int j=cl.top;j<cl.bottom;j++)baseRow(cv->px+j*cw,j,cl.left,cl.right);}
   const wchar_t*NT[]={T_(L"Köyüm",L"My hamlet"),T_(L"Kişiselleştir",L"Personalize"),T_(L"Görünüm",L"Display"),T_(L"Projeler",L"Projects"),T_(L"Yapay zekâ",L"AI tools"),T_(L"Ayarlar",L"Settings"),T_(L"Ocak başı",L"Focus")};
   static const int NI[]={I_HOME,I_SELF,I_SCREEN,I_BOOK,I_SPARK,I_GEAR,I_TIME},ORD[]={0,6,1,2,3,4,5};
   for(int k=0;k<2;k++)fr(k?sw-P(38):P(36),0,U(),P(24)+7*P(50)-P(20),0x8f7553); // tabelalarin asildigi ip
@@ -380,7 +383,7 @@ static void draw(){
       int X=x+pad;X+=button(T_(L"Vazgeç",L"Keep it"),X,y,B_RMNO,false,false,-1,true)+P(8);button(T_(L"Evet, hepsini sil",L"Yes, remove everything"),X,y,B_RMYES,false,true);y+=P(36)+P(18);if(rmH!=y-y1){rmH=y-y1;moving=true;}}}
   maxY=(std::max)(0,y+sy+P(24)-ch);if(sy>maxY){sy=maxY;dirty_();}
   if(maxY>0){int bh=(std::max)(P(30),ch*ch/(ch+maxY));fr(cw-P(9),(ch-bh)*sy/maxY,P(5),bh,WOOD);}
-  if(adt>0){ULONGLONG e=GetTickCount64()-pageT;if(e<150){fl();int k=255-(int)(e*255/150);for(int j=cl.top;j<cl.bottom;j++)for(int i=(std::max)(sw,(int)cl.left);i<cl.right;i++){u32&p=cv->px[j*cw+i];p=mix(p,base[j*cw+i],k);}moving=true;}}}
+  if(adt>0){ULONGLONG e=GetTickCount64()-pageT;if(e<150){fl();int k=255-(int)(e*255/150);vector<u32> b(cw);for(int j=cl.top;j<cl.bottom;j++){baseRow(b.data(),j,0,cw);for(int i=(std::max)(sw,(int)cl.left);i<cl.right;i++){u32&p=cv->px[j*cw+i];p=mix(p,b[i],k);}}moving=true;}}}
 
 static void go(int p){rmAsk=false;if(p==3)ops.clear();if(p!=page){page=p;sy=0;pageT=GetTickCount64();}kf=-1;if(hA)SetFocus(hA);dirty_();}
 static void commit(int i){
@@ -440,7 +443,7 @@ static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_CTLCOLOREDIT:{static HBRUSH b=CreateSolidBrush(RGB(0x1f,0x14,0x0e));SetTextColor((HDC)w,RGB(0xfb,0xee,0xd3));SetBkColor((HDC)w,RGB(0x1f,0x14,0x0e));return (LRESULT)b;}
 #endif
   case WM_CLOSE:for(int i=0;i<3;i++)commit(i);DestroyWindow(h);return 0;
-  case WM_DESTROY:hA=0;for(auto&q:regB)vector<u32>().swap(q);for(HWND&e:hE)e=0;size(app,0,0);vector<Hit>().swap(hits);vector<u32>().swap(base);vector<An>().swap(an);SetProcessWorkingSetSize(GetCurrentProcess(),(SIZE_T)-1,(SIZE_T)-1);return 0;}
+  case WM_DESTROY:hA=0;for(auto&q:regB)vector<u32>().swap(q);for(HWND&e:hE)e=0;size(app,0,0);vector<Hit>().swap(hits);vector<u32>().swap(base);vector<size_t>().swap(baseR);vector<An>().swap(an);SetProcessWorkingSetSize(GetCurrentProcess(),(SIZE_T)-1,(SIZE_T)-1);return 0;}
   return DefWindowProcW(h,m,w,l);}
 static void show(int p=-1){
   if(p>=0)go(p);

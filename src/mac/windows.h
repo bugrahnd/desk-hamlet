@@ -23,6 +23,7 @@
 #include <sys/mman.h>
 #include <sys/file.h>
 #include <copyfile.h>
+#include <malloc/malloc.h>
 typedef int BOOL,LONG; typedef unsigned char BYTE; typedef unsigned char*PUCHAR; typedef unsigned short WORD; typedef unsigned int DWORD,UINT,ULONG,COLORREF; typedef unsigned long long ULONGLONG; typedef long long LONGLONG; typedef unsigned long WPARAM,SIZE_T; typedef long LPARAM,LRESULT,INT_PTR; typedef wchar_t*LPWSTR; typedef const wchar_t*LPCWSTR;
 typedef HWND__*HWND; typedef void*HINSTANCE; typedef void*HICON; typedef void*HCURSOR; typedef void*HMENU; typedef void*HBRUSH; typedef void*HMONITOR;
 #define WINAPI
@@ -97,7 +98,7 @@ typedef pthread_mutex_t CRITICAL_SECTION; static inline void InitializeCriticalS
 static inline LONG InterlockedExchange(volatile LONG*p,LONG v){return __atomic_exchange_n(p,v,__ATOMIC_SEQ_CST);}
 struct w_Thr{DWORD(*f)(void*);void*a;}; static inline void*w_thr(void*q){w_Thr t=*(w_Thr*)q;delete(w_Thr*)q;t.f(t.a);return 0;}
 static inline HANDLE CreateThread(void*,SIZE_T,DWORD(*f)(void*),void*a,DWORD,void*){pthread_t t;pthread_attr_t at;pthread_attr_init(&at);pthread_attr_setdetachstate(&at,PTHREAD_CREATE_DETACHED);w_Thr*q=new w_Thr{f,a};int e=pthread_create(&t,&at,w_thr,q);pthread_attr_destroy(&at);if(e){delete q;return 0;}return new w_Handle{-1};}
-static inline int GetCurrentThread(){return 0;} static inline void SetThreadPriority(int,int){mac_utility();} static inline int GetCurrentProcess(){return 0;} static inline void SetProcessWorkingSetSize(int,SIZE_T,SIZE_T){}
+static inline int GetCurrentThread(){return 0;} static inline void SetThreadPriority(int,int){mac_utility();} static inline int GetCurrentProcess(){return 0;} static inline void SetProcessWorkingSetSize(int,SIZE_T,SIZE_T){malloc_zone_pressure_relief(0,0);}
 
 // --- cizim: 32 bit tuval ve yazi ---
 struct w_Obj{int kind;unsigned*px;int w,h;MacFont f;}; typedef w_Obj*HGDIOBJ; typedef w_Obj*HBITMAP; typedef w_Obj*HFONT; typedef RECT*HRGN;
@@ -146,7 +147,7 @@ static inline void GetWindowRect(HWND h,RECT*r){*r={h->rc.l,h->rc.t,h->rc.r,h->r
 static inline void SetWindowPos(HWND h,HWND,int x,int y,int w,int hh,UINT f){mac_move(h,x,y,w,hh);if(f&SWP_SHOWWINDOW)mac_show(h,2);}
 static inline void InvalidateRect(HWND h,const RECT*r,BOOL){if(!h)return;MacRect m=r?MacRect{r->left,r->top,r->right,r->bottom}:MacRect{0,0,99999,99999};if(h->dirty){m.l=m.l<h->dr.l?m.l:h->dr.l;m.t=m.t<h->dr.t?m.t:h->dr.t;m.r=m.r>h->dr.r?m.r:h->dr.r;m.b=m.b>h->dr.b?m.b:h->dr.b;}h->dr=m;h->dirty=true;}
 static inline HDC BeginPaint(HWND h,PAINTSTRUCT*p){RECT c;GetClientRect(h,&c);MacRect d=h->dirty?h->dr:MacRect{0,0,99999,99999};h->dirty=false;p->rcPaint={d.l<0?0:d.l,d.t<0?0:d.t,d.r>c.right?c.right:d.r,d.b>c.bottom?c.bottom:d.b};p->dc=CreateCompatibleDC(0);p->dc->win=h;return p->dc;}
-static inline void EndPaint(HWND,PAINTSTRUCT*p){DeleteDC(p->dc);} static inline void BitBlt(HDC d,int,int,int,int,HDC s,int,int,DWORD){if(d->win&&s->bm)mac_blit(d->win,s->bm->px,s->bm->w,s->bm->h);}
+static inline void EndPaint(HWND,PAINTSTRUCT*p){DeleteDC(p->dc);} static inline void BitBlt(HDC d,int,int y,int,int h,HDC s,int,int,DWORD){if(d->win&&s->bm)mac_blit(d->win,s->bm->px,s->bm->w,s->bm->h,y,y+h);}
 static inline void SetTimer(HWND h,int,UINT ms,void*){if(!h->timer){h->timer=true;h->tNext=mac_now()+ms/1000.;}} static inline void KillTimer(HWND h,int){h->timer=false;}
 static inline void SetFocus(HWND h){mac_focus(h);} static inline HWND GetFocus(){return mac_focused();}
 static inline void SetWindowTextW(HWND h,const wchar_t*s){mac_setText(h,w_u8(s));} static inline int GetWindowTextW(HWND h,wchar_t*b,int n){std::wstring s=w_u16(mac_getText(h));if((int)s.size()>n-1)s.resize(n-1);wcscpy(b,s.c_str());return (int)s.size();}

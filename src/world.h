@@ -137,7 +137,7 @@ static inline bool isTree(int id){return (id>=S_t_round&&id<=S_p_d)||id==S_f_orc
 static inline bool isWarmTree(int id){return id==S_t_round_o||id==S_t_bush_o||id==S_t_oval_o;}
 
 // --- cizim (fb: onceden carpilmis ARGB, bos yerler saydam) -----------------
-static int W=330,HH=270,EXT=330; static std::vector<u32> bg,fb,gnd; static std::vector<u8> em,bgEm,lm; static int LW,LH;
+static int W=330,HH=270,EXT=330; static std::vector<u32> bg,fb,gnd; static int gndY=0; /* gnd bu satirdan baslar, ustu bos */ static std::vector<u8> em,bgEm,lm; static int LW,LH;
 static bool night=false; static float amb[3]={1,1,1};
 struct Rc{int l,t,r,b;}; static Rc clip;
 // gunes: sunX -1 (sol/sabah) .. 1 (sag/aksam), sunP golge gucu; env: arkadaki ekranin ortalama rengi
@@ -224,7 +224,7 @@ static void ground(){ gnd.assign(W*HH,0); auto&bg=gnd; clip={0,0,W,HH}; int L=gr
   for(int k=0;k<W/9;k++){u32 h=hsh(k,777);static const int D[]={S_grass1,S_grass2,S_fl9,S_fl8,S_fern,S_fl1,S_fl3,S_fl4,S_fl5,S_grass1,S_grass2,S_mush1};if(!seaL||10+(int)(h%(W-20))<seaL-12)blit(bg,D[(h>>5)%12],10+h%(W-20),HH-12-(int)((h>>12)%12));}}
 static void bakeBack(); static void bakeObjs();
 static void buildWorld(){
-  EXT=W=(extent()+3)&~3; fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear();feet.clear(); ground();
+  EXT=W=(extent()+3)&~3; fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear();feet.clear(); ground();{size_t z=0;while(z<gnd.size()&&!gnd[z])z++;gndY=(int)(z/W);if(gndY<HH)gnd=std::vector<u32>(gnd.begin()+(size_t)gndY*W,gnd.end());else gndY=0;}
   int cs[PLOT_N],ts[PLOT_N];for(int p=0;p<PLOT_N;p++){cs[p]=ts[p]=-1;if(p==P_TOWER){if(doneS(S_tower))cs[p]=S_tower;continue;}auto&l=lots[p];if(l.repo<0){int o=oldSt(p);if(o>=0)cs[p]=ST[o].spr;continue;}int L=lvOf(l.e);if(L)cs[p]=HS[p][(std::min)(L,HL)-1];if(L<HL&&(l.on||!L))ts[p]=HS[p][L];}
   bool infra=G.built<STAGE_N&&G.built>=regStart(RG)&&regOf(G.built)==RG;siteOn=infra;sites.clear(); if(RG)regWorld();else{
   for(int p=0;p<PLOT_N;p++)if(cs[p]>=0){int sp=cs[p];const Spr&s=SPR[sp];add(sp,PX[p],13,p==P_TOWER?3:0,1,p*7+3);poi.push_back(PX[p]);
@@ -284,7 +284,7 @@ static void buildWorld(){
 
 // --- derinlik: uzak orman, kontur + yumusak hale, duser golgeler, gece parlamasi (bg icine pisirilir) ---
 static bool flat(const Obj&o){return o.kind==1||o.kind==5||o.kind==7||o.kind==8||(o.kind>8&&o.kind<12)||o.kind==14||o.kind==15||o.kind==17;}
-static void bakeBack(){ if(gnd.size()!=(size_t)W*HH)return; int N=W*HH; bg.assign(N,0);bgEm.assign(N,0); clip={0,0,W,HH};
+static void bakeBack(){ if(gnd.size()!=(size_t)W*(HH-gndY))return; int N=W*HH;auto gAt=[&](int i)->u32{return i<gndY*W?0:gnd[i-gndY*W];}; bg.assign(N,0);bgEm.assign(N,0); clip={0,0,W,HH};
   static const int FT[]={S_p_a,S_t_round,S_p_b,S_t_big,S_t_oak,S_p_a,S_t_bush,S_p_b,S_t_tall,S_p_c};
   auto ends=[&](int x,float w){float q=(std::min)(x,W-1-x)/w;return q<0?0.f:q>1?1.f:q*q*(3-2*q);};
   // 1) uzak orman: iki kat, uzaktaki daha soluk ve yuksek; ucta kaybolur
@@ -294,7 +294,7 @@ static void bakeBack(){ if(gnd.size()!=(size_t)W*HH)return; int N=W*HH; bg.assig
     for(int y=0;y<HH;y++)for(int x=0;x<W;x++)if(int v=m[y*W+x]){float a=(L?.80f:.50f)*ends(x,70);if(seaL){float e=(seaL+50-x)/110.f;a*=e<0?0:e>1?1:e;if(a<=0)continue;}int A=(int)(a*255);int lum=L?v*3/5+34:v/3+86;if(season==0)lum+=L?46:40;int R=lum*(L?62:88)/100,G_=lum*(L?92:104)/100,B=lum*(L?88:118)/100;if(season==3){float w=.55f+.45f*sinf(x*.031f+L*2)*sinf(x*.013f+1);R=(int)(R*(1.15f+.5f*w));G_=(int)(G_*(1.f-.03f*w));B=(int)(B*(.82f-.25f*w));}else if(season==1){float w=(std::max)(0.f,sinf(x*.027f+L*2)*sinf(x*.011f+2));R=(int)(R*(1.08f+1.0f*w));G_=(int)(G_*(1.12f+.12f*w));B=(int)(B*(.90f+.50f*w));}else if(season==2){R=(int)(R*.92f);G_=(int)(G_*1.14f);B=(int)(B*.78f);}if(G_>250)G_=250;if(B>250)B=250;if(R>250)R=250;u32 c=((u32)A<<24)|(u32)(R*A/255)<<16|(u32)(G_*A/255)<<8|(u32)(B*A/255);u32&d=bg[y*W+x];d=over(c,d);}}
   // 2) koyun silueti -> 1px koyu kontur + disa dogru sonen hale
   std::vector<u8> sil(N,0); for(auto&o:objs){if(flat(o))continue;const Spr&s=SPR[o.spr];int x=o.x-s.ax,y=o.y-s.ay-(o.kind==2||o.kind==12?(int)o.seed:0),y0=o.rev>1?0:(int)(s.h*(1-o.rev));for(int j=y0;j<s.h;j++)for(int i=0;i<s.w;i++){int X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<HH&&(ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250)sil[Y*W+X]=1;}}
-  std::vector<u8> D(N,255); for(int i=0;i<N;i++)if(sil[i]||(gnd[i]>>24)>200)D[i]=0;
+  std::vector<u8> D(N,255); for(int i=0;i<N;i++)if(sil[i]||(gAt(i)>>24)>200)D[i]=0;
   for(int y=0;y<HH;y++)for(int x=0;x<W;x++){int v=D[y*W+x];if(x&&D[y*W+x-1]+3<v)v=D[y*W+x-1]+3;if(y){if(D[(y-1)*W+x]+3<v)v=D[(y-1)*W+x]+3;if(x&&D[(y-1)*W+x-1]+4<v)v=D[(y-1)*W+x-1]+4;if(x<W-1&&D[(y-1)*W+x+1]+4<v)v=D[(y-1)*W+x+1]+4;}D[y*W+x]=(u8)v;}
   for(int y=HH-1;y>=0;y--)for(int x=W-1;x>=0;x--){int v=D[y*W+x];if(x<W-1&&D[y*W+x+1]+3<v)v=D[y*W+x+1]+3;if(y<HH-1){if(D[(y+1)*W+x]+3<v)v=D[(y+1)*W+x]+3;if(x<W-1&&D[(y+1)*W+x+1]+4<v)v=D[(y+1)*W+x+1]+4;if(x&&D[(y+1)*W+x-1]+4<v)v=D[(y+1)*W+x-1]+4;}D[y*W+x]=(u8)v;}
   for(int y=0;y<HH;y++)for(int x=0;x<W;x++){int d=D[y*W+x];if(!d)continue;float eL=env[0]*.3f+env[1]*.59f+env[2]*.11f,eK=(std::max)(.16f,(std::min)(1.f,(.86f-eL)/.4f));int a=d<=4?(int)(175-60*(1-eK)):d<42?(int)((74.f*(1-d/42.f)*(1-d/42.f)+4)*eK):0;a=(int)(a*ends(x,30));if(a>0)bg[y*W+x]=over((u32)a<<24|(u32)(a*10/255)<<16|(u32)(a*14/255)<<8|(u32)(a*26/255),bg[y*W+x]);}
@@ -302,7 +302,7 @@ static void bakeBack(){ if(gnd.size()!=(size_t)W*HH)return; int N=W*HH; bg.assig
   std::vector<u8> sh(N,0); for(auto&o:objs){if(flat(o))continue;const Spr&s=SPR[o.spr];if(s.h<14||o.kind==12||o.kind==13)continue;int y0=o.rev>1?0:(int)(s.h*(1-o.rev));float k=s.h>60?.11f:.2f,sl=-sunX*(s.h>60?.45f:.6f);
       for(int j=y0;j<s.h;j++)for(int i=0;i<s.w;i++)if((ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250){int H=s.h-j;int X=(int)(o.x-s.ax+i+sl*H),Y=o.y+(int)(H*k)-1;if(X>=0&&X<W&&Y>=0&&Y<HH)sh[Y*W+X]=1;}
       for(int j=-2;j<3;j++)for(int i=-s.w/2;i<=s.w/2;i++)if(i*i*9<(s.w*s.w/4)*(9-j*j)){int X=o.x+i,Y=o.y+j;if(X>=0&&X<W&&Y>=0&&Y<HH)sh[Y*W+X]=(std::max)(sh[Y*W+X],(u8)2);}}
-  float g=.12f+.20f*sunP; for(int y=0;y<HH;y++)for(int x=0;x<W;x++){u32 c=gnd[y*W+x];if(!(c>>24))continue;
+  float g=.12f+.20f*sunP; for(int y=0;y<HH;y++)for(int x=0;x<W;x++){u32 c=gAt(y*W+x);if(!(c>>24))continue;
     if(season==0&&(c>>24)==255&&!isSea(x,y)){int L=(((c>>16)&255)+((c>>8)&255)*2+(c&255))/4,up=HH-y;bool road=up<=11&&((c>>8)&255)<=((c>>16)&255)+6;u32 n=hsh(x/5+y%2,y/2);int w=road?(up>=10?200:up>=8?(n%3?120:30):n%9==0?150:78):225;int S=190+L*2/5;if(S>250)S=250;u32 sr=S*95/100,sg=S*98/100,sb=S;c=0xff000000|((((c>>16)&255)*(256-w)+sr*w)>>8)<<16|((((c>>8)&255)*(256-w)+sg*w)>>8)<<8|(((c&255)*(256-w)+sb*w)>>8);}
     if(season&&(c>>24)==255&&!isSea(x,y)){int R=(c>>16)&255,G0=(c>>8)&255,B=c&255;if(G0>R&&G0>B+8){if(season==3){float w=.5f+.5f*sinf(x*.05f)*sinf(x*.021f+2);int L=(R+G0*2)/3;R=(int)(L*(1.02f+.16f*w));G0=(int)(L*(.94f-.10f*w));B=L*44/100;}else if(season==1){R=R*112/100+6;G0=G0*112/100+8;}else{R=R*104/100+4;B=B*90/100;}c=0xff000000|(u32)(std::min)(255,R)<<16|(u32)(std::min)(255,G0)<<8|(u32)B;}}
     float m=sh[y*W+x]==2?1-g*1.25f:sh[y*W+x]?1-g:1.f;int dy=HH-y;m*=.95f+.05f*sinf(x*.11f)*sinf(x*.037f+y);if(dy>11)m*=1-(dy-11)*.012f; u32 q=(c>>24)==255?mul(c,(int)(m*256)):c; int A=(int)(ends(x,26)*(dy==1?.34f:dy==2?.66f:dy==3?.88f:1.f)*255);if(A<255){q=((q>>24)*A/255)<<24|(((q>>16)&255)*A/255)<<16|(((q>>8)&255)*A/255)<<8|((q&255)*A/255);}bg[y*W+x]=over(q,bg[y*W+x]);}
@@ -486,7 +486,7 @@ static void bakeObjs(){if(bg.size()!=fb.size())return;std::vector<u32> b0=bg;std
   int bw=(W+31)/32,bh=(HH+31)/32;swB.assign(bw*bh,0);for(auto&o:objs)if(isStatic(o)&&isSway(o.spr)){const Spr&s=SPR[o.spr];for(int y=(std::max)(0,o.y-s.ay)>>5;y<=(o.y-s.ay+s.h*6/10)>>5&&y<bh;y++)for(int x=(std::max)(0,o.x-s.ax)>>5;x<=(o.x-s.ax+s.w)>>5&&x<bw;x++)swB[y*bw+x]=1;}
   for(int k=SK-1;k>=0;k--){bg=b0;bg.swap(fb);em=e0;clip={0,0,W,HH};swD=k;for(auto&o:objs)if(isStatic(o)){drawObj(o);icicles(o);}
     for(int i=0;i<W*HH;i++)if(fb[i]>>24){if(!flat&&!em[i])fb[i]=litPx(fb[i],i%W,i/W);em[i]=1;} // duranlar isigiyla birlikte pisirilir
-    bgEm=em;bg.swap(fb);sw[k].assign(bg.begin()+(HH-SH)*W,bg.end());swE[k].assign(bgEm.begin()+(HH-SH)*W,bgEm.end());}}
+    bgEm=em;bg.swap(fb);if(k)sw[k].assign(bg.begin()+(HH-SH)*W,bg.end());if(k)swE[k].assign(bgEm.begin()+(HH-SH)*W,bgEm.end());}}
 static void drawText(const Txt&t,int x,int y,u32 c,bool box){if(box){rect(x-7,y-5,t.w+14,t.h+10,0x2b1a10,255,true);rect(x-6,y-4,t.w+12,t.h+8,0xb98a52,255,true);rect(x-5,y-3,t.w+10,t.h+6,0xf1dfb4,255,true);}
   auto px=[&](int dx,int dy,u32 k){for(int j=0;j<t.h;j++){int Y=y+j+dy;if(Y<clip.t||Y>=clip.b)continue;for(int i=0;i<t.w;i++)if(t.m[j*t.w+i]){int X=x+i+dx;if(X>=clip.l&&X<clip.r){fb[Y*W+X]=k|0xff000000;em[Y*W+X]=1;}}}};
   if(!box)for(int k=0;k<9;k++)if(k!=4)px(k%3-1,k/3-1,0x24160e);px(0,0,c);}

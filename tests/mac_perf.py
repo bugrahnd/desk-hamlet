@@ -29,7 +29,8 @@ def prof(p):
 for name, x in (('always visible', ''), ('desktop only', 'desk 1\n')):
     sav(x); subprocess.run(['open', A, '--args', '--bg']); time.sleep(12); p = sh('pgrep -x DeskHamlet'); print(f'== {name}: village {mem(p)}, cpu %{cpu(p):.1f}', flush=True)
     if not x:
+        sh(f'screencapture -x {R}/build/out/village.png')
         print(sh(f'footprint {p} | head -30')); prof(p)
-        subprocess.run(['open', A]); time.sleep(6); print(f'== window open {mem(p)}, cpu %{cpu(p, 10):.1f}'); sh(f'screencapture -x {R}/build/out/window.png'); print(sh(f'footprint {p} | head -24'))
+        subprocess.run(['open', A]); time.sleep(6); print(f'== window open {mem(p)}, cpu %{cpu(p, 10):.1f}'); sh(f'screencapture -x {R}/build/out/window.png'); prof(p); print(sh(f'footprint {p} | head -24'))
         M = R + '/tests/mac_mouse.swift'; sh(f'swiftc -O {M} -o /tmp/mouse; osascript -e \'tell application "System Events" to keystroke "w" using command down\''); time.sleep(4); print(f'== window closed {mem(p)}'); print(sh(f'footprint {p} | head -24')); sh(f'screencapture -x {R}/build/out/perf.png')
     sh('osascript -e \'quit app "Desk Hamlet"\'; sleep 2; pkill -x DeskHamlet')
