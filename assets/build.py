@@ -240,31 +240,47 @@ def main():
         a=extract.img(fn+'.png')
         for f in range(3): put(f'bird{v}_{f}',t(a,f,0),16,16,True)
         for f in range(3): put(f'peck{v}_{f}',t(a,f,7),16,28,True)
-    order=sorted(range(len(SPR)),key=lambda k:(-SPR[k][1].height,-SPR[k][1].width)); W=1024; x=y=rh=0; pos={}
-    seen={}
-    for k in order:
-        i=SPR[k][1]; key=(i.size,i.tobytes())
-        if key in seen: pos[k]=pos[seen[key]]; continue
-        seen[key]=k
-        if x+i.width>W: x=0; y+=rh; rh=0
-        pos[k]=(x,y); x+=i.width; rh=max(rh,i.height)
-    HH=y+rh; A=Image.new('RGBA',(W,HH))
-    for k in seen.values(): A.paste(SPR[k][1],pos[k])
-    A.save(OUT+'/atlas_preview.png'); raw=bytearray(A.tobytes())
-    for q in range(0,len(raw),4):
-        r,g_,b,a=raw[q:q+4]
-        if a==0: raw[q:q+4]=b'\0\0\0\0'
-        elif a>=250: raw[q],raw[q+2]=b,r
-        else: raw[q:q+4]=bytes((b*a//255,g_*a//255,r*a//255,a))
-    c=ctypes.WinDLL('cabinet'); h=ctypes.c_void_p(); assert c.CreateCompressor(5,None,ctypes.byref(h))
-    buf=ctypes.create_string_buffer(len(raw)+4096); n=ctypes.c_size_t(); assert c.Compress(h,bytes(raw),ctypes.c_size_t(len(raw)),buf,ctypes.c_size_t(len(buf)),ctypes.byref(n))
-    open(OUT+'/atlas.bin','wb').write(buf.raw[:n.value]); print('atlas',W,HH,'sprite',len(SPR),'sikisik',n.value//1024,'KB')
+    import regions
+    for n,(i,k) in regions.deco().items(): i.putalpha(i.getchannel('A').point(lambda v:0 if v<250 else v)); put(n,i,k=k)
+    base=len(SPR); cut=[base]
+    for f in(regions.farm,regions.harbour,regions.castle,regions.old):
+        st,an=f()
+        for n,(i,k) in st.items():
+            i=i.copy(); i.putalpha(i.getchannel('A').point(lambda v:0 if v<250 else v))
+            if n[:2] in('h_','o_','k_','f_') and i.width>60 and not n.startswith(('h_sail','h_merc','h_gall','h_cra','f_hay','o_st_','o_tent','o_cart')): panes(i)
+            put(n,i,k=k)
+        for n,(i,z) in an.items():
+            g=n[:n.index('_')]; ay=max(q[0].getbbox()[3] for m,q in an.items() if m.startswith(g)); put(n,i,z//2,ay,True,.75 if g!='cow' else .7,True)
+        cut.append(len(SPR))
+    pos={}; W=1024; HS=[]
+    def pack(lo,hi,y0,out):
+        order=sorted(range(lo,hi),key=lambda k:(-SPR[k][1].height,-SPR[k][1].width)); x=y=rh=0; seen={}
+        for k in order:
+            i=SPR[k][1]; key=(i.size,i.tobytes())
+            if key in seen: pos[k]=pos[seen[key]]; continue
+            seen[key]=k
+            if x+i.width>W: x=0; y+=rh; rh=0
+            pos[k]=(x,y0+y); x+=i.width; rh=max(rh,i.height)
+        HH=y+rh; A=Image.new('RGBA',(W,HH))
+        for k in seen.values(): A.paste(SPR[k][1],(pos[k][0],pos[k][1]-y0))
+        A.save(OUT+'/'+out+'_preview.png'); raw=bytearray(A.tobytes())
+        for q in range(0,len(raw),4):
+            r,g_,b,a=raw[q:q+4]
+            if a==0: raw[q:q+4]=b'\0\0\0\0'
+            elif a>=250: raw[q],raw[q+2]=b,r
+            else: raw[q:q+4]=bytes((b*a//255,g_*a//255,r*a//255,a))
+        c=ctypes.WinDLL('cabinet'); h=ctypes.c_void_p(); assert c.CreateCompressor(5,None,ctypes.byref(h))
+        buf=ctypes.create_string_buffer(len(raw)+4096); n=ctypes.c_size_t(); assert c.Compress(h,bytes(raw),ctypes.c_size_t(len(raw)),buf,ctypes.c_size_t(len(buf)),ctypes.byref(n))
+        open(OUT+'/'+out+'.bin','wb').write(buf.raw[:n.value]); print(out,W,HH,'sprite',hi-lo,'sikisik',n.value//1024,'KB'); HS.append(HH); return HH
+    HH=pack(0,base,0,'atlas')
+    for r in range(4): pack(cut[r],cut[r+1],HH,f'reg{r+1}')
     with open(H+'/../src/atlas.h','w') as f:
         f.write('// build.py uretir, elle degistirme\n#pragma once\n#define ATLAS_W %d\n#define ATLAS_H %d\n#define NPC_N %d\nstruct Spr{short x,y,w,h,ax,ay;};\nenum SprId{\n'%(W,HH,len(NPC)))
         for k,s in enumerate(SPR): f.write(f'S_{s[0]},')
         f.write('\nSPR_N};\nstatic const Spr SPR[SPR_N]={\n')
         for k,s in enumerate(SPR): f.write('{%d,%d,%d,%d,%d,%d},'%(*pos[k],*s[1].size,s[2],s[3]))
         f.write('\n};\n')
+        f.write('// bolge atlaslari: ana atlasin altina acilir (0 ana atlas)\nstatic const int REG_H[5]={0,%d,%d,%d,%d},REG_S[5]={%d,%d,%d,%d,%d};\n'%(*HS[1:],*cut))
         for nm,m,cs in(('HAIRC','hair',HAIRC),('CLOTHC','cloth',CLOTHC),('SKINC','body',SKINC)): f.write('static const unsigned char %s[%d][6][3]={%s};\n'%(nm,len(cs),','.join('{'+','.join('{%d,%d,%d}'%rgb(c) for c in PAL[m][k])+'}' for k in cs)))
         f.write('#define HAIR_N %d\n'%len(HEROHAIR))
     ic=next(s[1] for s in SPR if s[0]=='c_small'); ic=ic.crop(ic.getbbox()); z=max(ic.size)

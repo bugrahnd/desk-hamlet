@@ -48,15 +48,67 @@ static const Stage ST[]={
  {L"Süs ağaçları",L"Topiary",-1,S_topi,590},
  {L"Yeşil malikâne",L"Green mansion",P_GREEN,S_b_green,0},
  {L"Saat kulesi",L"Clock tower",P_TOWER,S_tower,0},
+ // bolgeler: ciftlik, liman, kale, eski sehir (12'ser asama)
+ {L"Çit ve otlak",L"Fence",-1,-1,280,F_GROUND},
+ {L"Tarla",L"Crop field",-1,S_f_cr0_2,280},
+ {L"Ahır",L"Barn",-1,S_f_barn,90},
+ {L"Kümes",L"Chicken coop",-1,S_f_coop,178},
+ {L"İnekler",L"Cows",-1,S_cow_0_0_0,427},
+ {L"Sebze bahçesi",L"Vegetables",-1,S_f_cr2_2,549},
+ {L"Koyunlar",L"Sheep",-1,S_sheep_0_0_0,666},
+ {L"Samanlık",L"Hay barn",-1,S_f_hayb,766},
+ {L"Yel değirmeni",L"Windmill",-1,S_f_mill,850},
+ {L"Atlar",L"Horses",-1,S_horse_0_0_0,980},
+ {L"Meyve bahçesi",L"Orchard",-1,S_f_orch,1124},
+ {L"Çiftlik konağı",L"Big farmhouse",-1,S_c_big,1272},
+ {L"İskele",L"Boardwalk",-1,-1,640,F_GROUND},
+ {L"Kayık",L"Rowing boat",-1,S_h_row,790},
+ {L"Balıkçı evi",L"Fisher's house",-1,S_h_hut,106},
+ {L"Balık tezgâhı",L"Fish stall",-1,S_h_stall,196},
+ {L"Deniz feneri",L"Lighthouse",-1,S_h_light,724},
+ {L"Vinç",L"Crane",-1,S_h_crane,660},
+ {L"Yelkenli",L"Sailing boat",-1,S_h_sail,884},
+ {L"Liman hanı",L"Harbour inn",-1,S_h_inn,330},
+ {L"Çapa anıtı",L"Anchor",-1,S_h_anchor,434},
+ {L"Tüccar gemisi",L"Merchant ship",-1,S_h_merc,1080},
+ {L"Ambar",L"Warehouse",-1,S_h_ware,540},
+ {L"Kalyon",L"Galleon",-1,S_h_gall,1362},
+ {L"Muhafız çadırı",L"Guard tent",-1,S_k_tent,66},
+ {L"Batı kulesi",L"West tower",-1,S_k_tower,162},
+ {L"Batı suru",L"West wall",-1,S_k_wall,268},
+ {L"Kale kapısı",L"Gatehouse",-1,S_k_gate,404},
+ {L"Doğu suru",L"East wall",-1,S_k_wall,540},
+ {L"Doğu kulesi",L"East tower",-1,S_k_tower,648},
+ {L"Sancaklar",L"Banners",-1,S_k_ban_r,404},
+ {L"Demirci",L"Blacksmith",-1,S_k_smith,756},
+ {L"Talim alanı",L"Training yard",-1,S_k_targ,860},
+ {L"Büyük salon",L"Great hall",-1,S_k_hall,274},
+ {L"Kral bahçesi",L"Royal garden",-1,S_topi,1016},
+ {L"Ana kule",L"The keep",-1,S_k_keep,532},
+ {L"Taş cadde",L"Cobbled street",-1,-1,240,F_GROUND},
+ {L"Tuğla ev",L"Brick house",-1,S_o_brick,92},
+ {L"Sokak tezgâhı",L"Street stall",-1,S_o_st_o,176},
+ {L"Taş konak",L"Stone house",-1,S_o_stone,270},
+ {L"Fırın",L"Bakery",-1,S_o_bake,380},
+ {L"Cadde saati",L"Street clock",-1,S_clock,458},
+ {L"Pazar çadırı",L"Market tent",-1,S_o_st_g,536},
+ {L"Kumaşçı",L"Draper's shop",-1,S_o_cloth,836},
+ {L"Büyük pazar",L"Grand market",-1,S_o_tent_o,650},
+ {L"Kütüphane",L"Library",-1,S_o_libr,1140},
+ {L"Çan kulesi",L"Bell tower",-1,S_o_bell,1272},
+ {L"Belediye",L"Town hall",-1,S_o_hall,1370},
 };
 static bool TR=true; static const wchar_t* T_(const wchar_t*t,const wchar_t*e){return TR?t:e;}
 static const wchar_t* stName(int i){return T_(ST[i].tr,ST[i].en);}
 const int STAGE_N=sizeof(ST)/sizeof(ST[0]);
-static int stageCost(int i){return 120+(i+1)*25;}
-struct State{int built=1;int pts=0;int total=0;} G; // pts: siradaki asama icin biriken
-static bool done(int s){return s<G.built;}
+const int VN=30,RN=12; // koyun ve her bolgenin asama sayisi
+static int regStart(int r){return r?VN+(r-1)*RN:0;} static int regOf(int i){return i<VN?0:(std::min)(4,1+(i-VN)/RN);}
+static int stageCost(int i){return i<VN?120+(i+1)*25:700+100*regOf(i);} const int DCOST=1000; // bolgelerden sonra her 1.000 emek bir susleme
+static int RG=0,seaL=0; // goruntulenen bolge; denizin basladigi yer (0 deniz yok)
+struct State{int built=1;int pts=0;int total=0;int dc[5]={0,0,0,0,0};} G; // pts: siradaki asama icin biriken
+static bool done(int s){return s<G.built;} static bool opened(int r){return G.built>=regStart(r);} static int nextCost(){return G.built<STAGE_N?stageCost(G.built):DCOST;} static int decoN(){int n=0;for(int d:G.dc)n+=d;return n;}
 static bool doneS(int spr){for(int i=0;i<STAGE_N;i++)if(ST[i].spr==spr)return done(i);return false;}
-static float progress(){return G.built>=STAGE_N?0.f:(std::min)(1.f,G.pts/(float)stageCost(G.built));}
+static float progress(){return (std::min)(1.f,G.pts/(float)nextCost());}
 
 // --- mevsim ve kisisellestirme ----------------------------------------------
 static int season=2,month=7; static bool xmas=false; // 0 kis 1 ilkbahar 2 yaz 3 sonbahar
@@ -66,7 +118,7 @@ struct Txt{std::vector<u8> m;int w=0,h=0;}; static Txt nameT; // koyun tabelasi
 static std::vector<Txt> signT; static bool signsOn=true; // evlerin onundeki proje adlari (houses sirasiyla)
 static int litPct=60; // isigi yanan pencere orani
 static u32 hsh(int x,int y);
-static inline bool isTree(int id){return (id>=S_t_round&&id<=S_p_d);}
+static inline bool isTree(int id){return (id>=S_t_round&&id<=S_p_d)||id==S_f_orch;} static inline bool isBroad(int id){return isTree(id)&&(id<S_p_a||id==S_f_orch);}
 static inline bool isWarmTree(int id){return id==S_t_round_o||id==S_t_bush_o||id==S_t_oval_o;}
 
 // --- cizim (fb: onceden carpilmis ARGB, bos yerler saydam) -----------------
@@ -75,7 +127,7 @@ static bool night=false; static float amb[3]={1,1,1};
 struct Rc{int l,t,r,b;}; static Rc clip;
 // gunes: sunX -1 (sol/sabah) .. 1 (sag/aksam), sunP golge gucu; env: arkadaki ekranin ortalama rengi
 static float sunX=-.4f,sunP=1; static float env[3]={.5f,.5f,.5f};
-struct Fx{bool on=false;bool back=false;int base=0;int id=-1;int s1=0,s2=0;u32 v=0;}; static float sunW=0; static Fx fx;
+struct Fx{bool on=false;bool back=false;int base=0;int id=-1;int s1=0,s2=0;u32 v=0;int lv=0;}; static float sunW=0; static Fx fx;
 static inline u32 mul(u32 c,int m){int R=((c>>16)&255)*m>>8,G_=((c>>8)&255)*m>>8,B=(c&255)*m>>8;return 0xff000000|(u32)(R>255?255:R)<<16|(u32)(G_>255?255:G_)<<8|(u32)(B>255?255:B);}
 // kenar isigi (gunese bakan kenar parlak, ters kenar koyu), dipte ortam golgesi, arka plandakiler soguk ve soluk
 static inline u32 shade(u32 c,const Spr&s,const u32*p,int i,int j){
@@ -83,10 +135,10 @@ static inline u32 shade(u32 c,const Spr&s,const u32*p,int i,int j){
   int d=sunX<0?-1:1,m=256; bool up=!op(i,j-1),lit=!op(i+d,j),dark=!op(i-d,j);
   if(up)m+=(int)(70*sunP)+18; else if(!op(i,j-2))m+=(int)(26*sunP); if(lit)m+=(int)(62*sunP); else if(!op(i+2*d,j))m+=(int)(24*sunP); if(dark&&!up)m-=70;
   m+=(int)((float)(i*2-s.w)/s.w*d*20*sunP); // yuzeyde hafif yatay gecis
-  int h=s.h-j; if(s.h>40&&h<12)m=m*(196+h*5)>>8; c=mul(c,m);
+  int h=s.h-j; if(s.h>40&&h<12)m=m*(196+h*5)>>8; c=mul(c,m); if(fx.lv){int L=(((c>>16)&255)+((c>>8)&255)*2+(c&255))/4;c=0xff000000|(u32)(std::min)(255,fx.lv>1?L*170/100+24:L*135/100)<<16|(u32)(std::min)(255,fx.lv>1?L*130/100+4:L*88/100)<<8|(u32)(fx.lv>1?L*48/100:L*46/100);} // bronz, altin
   if(sunW>0&&s.h>24){int k=(int)(sunW*(up||lit?120:j*5<s.h*2?52:16));c=0xff000000|((((c>>16)&255)*(256-k)+255*k)>>8)<<16|((((c>>8)&255)*(256-k)+150*k)>>8)<<8|(((c&255)*(256-k)+70*k)>>8);}
   if(fx.id>=0){
-    int R0=(c>>16)&255,G0=(c>>8)&255,B0=c&255;bool broad=isTree(fx.id)&&fx.id<S_p_a,leaf=G0>B0+4&&G0*10>R0*9;
+    int R0=(c>>16)&255,G0=(c>>8)&255,B0=c&255;bool broad=isBroad(fx.id),leaf=G0>B0+4&&G0*10>R0*9;
     if(season==3&&broad&&!isWarmTree(fx.id)&&leaf&&fx.v%7){ // sonbahar: her agac kendi renginde
       static const u32 RP[4][3]={{0x5a1a16,0xb8382a,0xf07a48},{0x6a2c10,0xd2661e,0xffb050},{0x6e4a12,0xd6a024,0xffe078},{0x5c2414,0xa84a24,0xe08a4a}};const u32*q=RP[fx.v%4];int L=(std::min)(255,(R0+G0*2)/3*8/5),k=L<128?L*2:(L-128)*2;u32 a=q[L<128?0:1],b=q[L<128?1:2],o=0xff;for(int sh=16;sh>=0;sh-=8)o=o<<8|((((a>>sh)&255)*(256-k)+((b>>sh)&255)*k)>>8);c=o;}
     else if(season==1&&broad&&leaf){int R1=R0*118/100+14,G1=G0*116/100+16,B1=B0*92/100;c=0xff000000|(u32)(std::min)(255,R1)<<16|(u32)(std::min)(255,G1)<<8|(u32)B1; // taze yesil, kimi agac cicekte
@@ -102,7 +154,7 @@ static inline u32 shade(u32 c,const Spr&s,const u32*p,int i,int j){
   if(fx.id==S_pool){int B=c&255,R0=(c>>16)&255;if(B>R0+28){float ex=(i-s.w*.5f)/(s.w*.43f),ey=(j-s.h*.5f)/(s.h*.40f),q=ex*ex+ey*ey+.10f*sinf(i*.5f+j*.9f);
       if(season==0&&q>.62f){int k=q>.8f?190:130;c=0xff000000|((R0*(256-k)+214*k)>>8)<<16|((((c>>8)&255)*(256-k)+232*k)>>8)<<8|((B*(256-k)+246*k)>>8);}
       if(night){float a=0;for(float lx:{.10f,.36f,.64f,.90f}){float d=fabsf(i/(float)s.w-lx+.012f*sinf(j*1.3f));if(d<.045f)a=(std::max)(a,(1-d/.045f)*((j&1)?.75f:.35f));}int k=(int)(a*210);c=0xff000000|((((c>>16)&255)*(256-k)+255*k)>>8)<<16|((((c>>8)&255)*(256-k)+205*k)>>8)<<8|(((c&255)*(256-k)+120*k)>>8);}}}
-  if(fx.back&&season&&isTree(fx.id)&&fx.id<S_p_a){c=mul(c,season==1?240:222);}else if(fx.back){u32 R=(c>>16)&255,G_=(c>>8)&255,B=c&255;c=0xff000000|((R*150+62*62)>>8)<<16|((G_*168+62*84)>>8)<<8|((B*170+62*104)>>8);} return c;}
+  if(fx.back&&season&&isBroad(fx.id)){c=mul(c,season==1?240:222);}else if(fx.back){u32 R=(c>>16)&255,G_=(c>>8)&255,B=c&255;c=0xff000000|((R*150+62*62)>>8)<<16|((G_*168+62*84)>>8)<<8|((B*170+62*104)>>8);} return c;}
 static inline u32 over(u32 s,u32 d){u32 ia=256-(s>>24);u32 rb=((d&0xff00ff)*ia>>8)&0xff00ff,ag=(((d>>8)&0xff00ff)*ia)&0xff00ff00;return s+rb+ag;}
 // kislik: 253 bere, 251 bere kenari, 252 atki (baska mevsimde altindaki renk gorunur)
 static inline u32 wear(u32 c,u32 a,u32 v){static const u32 H[6]={0xb8383c,0x3f6fb0,0x4c8a4a,0xd8a03a,0x8a5aa6,0x3d8f94},K[6]={0xe8dcc0,0xd04a4a,0xf0c860,0x3f6fb0,0xe8dcc0,0xc8485a};
@@ -137,28 +189,32 @@ static const int FS_N=14,FSX[FS_N]={-42,42,-27,27,68,-68,54,-54,81,-81,94,-94,10
 static int seatPos(int k){return hearthX+FSX[k];}
 struct Obj{int y,spr,x;u8 kind;float rev;u32 seed;bool back=false;bool dark=false;}; // kind 1 alev 2 fiskiye 3 kule
 static std::vector<Obj> objs; struct Light{int x,y,r;float p;}; static std::vector<Light> lights;
-struct House{int plot,spr,stage;}; static std::vector<House> houses;
+struct House{int plot,spr,stage,x;}; static std::vector<House> villa; // villa: koydeki evler, baska bolge gorunurken de
+ static std::vector<House> houses;
 static std::vector<int> chop,poi; static std::vector<int> seatX; static std::vector<u8> seats; static std::vector<std::pair<int,int>> chim; static std::vector<int> lampX; static std::vector<std::pair<int,int>> signX; struct Win{Rc r;u8 dim;}; static std::vector<Win> wins;
 static Rc site={0,0,0,0}; static int siteX; static bool siteOn=false;
 static void add(int spr,int x,int dy,int kind=0,float rev=1,u32 seed=0){objs.push_back({HH-dy,spr,x,(u8)kind,rev,seed});}
 static u32 hsh(int x,int y){u32 h=x*374761393u+y*668265263u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}
-static int groundLevel(){return done(13)?3:done(9)?2:done(5)?1:0;}
+static int groundLevel(){if(RG)return RG==3?2:RG==4?(done(regStart(4))?2:1):1;return done(13)?3:done(9)?2:done(5)?1:0;}
 static void lampAt(int x){if(x<EXT-20){if(!lampX.empty())lights.push_back({(lampX.back()+x)/2,HH-44,46,.4f});lampX.push_back(x);add(S_lamp,x,8);lights.push_back({x,HH-46,54,1.f});}}
-static int extent(){int e=330;auto up=[&](int i){const Stage&s=ST[i];if(s.spr<0)return;int x=s.plot>=0?PX[s.plot]:s.x;e=(std::max)(e,x+SPR[s.spr].w/2+70);};for(int i=0;i<G.built&&i<STAGE_N;i++)up(i);if(G.built<STAGE_N)up(G.built);return (e+15)&~15;}
+static float simT=0;
+#include "regions.h"
+static int extent(){int e=330,a=regStart(RG),z=RG?a+RN:VN;auto up=[&](int i){const Stage&s=ST[i];if(s.spr<0&&!RG)return;if(s.spr<0){e=(std::max)(e,s.x+70);return;}int x=s.plot>=0?PX[s.plot]:s.x;e=(std::max)(e,x+SPR[s.spr].w/2+70);};for(int i=a;i<G.built&&i<z;i++)up(i);if(G.built>=a&&G.built<z)up(G.built);for(int i=0;i<10&&i<G.dc[RG];i++)e=(std::max)(e,DS[RG][i].x+56);return (e+15)&~15;}
 static void ground(){ gnd.assign(W*HH,0); auto&bg=gnd; clip={0,0,W,HH}; int L=groundLevel(),n=W/16-1;
   // cim: ustu tirtikli, uclari yuvarlak; onunde yol
   for(int x=0;x<=n;x++){int X=x*16;bool l=x==0,r=x==n;blit(bg,l?S_e1:r?S_e2:S_e3,X,HH-34);blit(bg,l?S_e5:r?S_e10:S_g_grass2,X,HH-18);blit(bg,l?S_e5:r?S_e10:S_g_grass1,X,HH-6);}
   auto strip=[&](int x0,int x1,int tile,int h){Rc o=clip;clip={(std::max)(8,x0),HH-h,(std::min)(W-8,x1),HH};for(int x=x0&~15;x<x1;x+=16)for(int y=HH-16;y>HH-h-16;y-=16)blit(bg,tile+(tile==S_g_plaza0?0:hsh(x,y)%8==0?0:1+hsh(x,y)%2),x,y);
     for(int x=clip.l;x<clip.r;x++){bg[(HH-h)*W+x]=0xff6b5436;} clip=o;};
-  if(L==0)strip(60,300,S_g_dirt0,10);else strip(0,W,L>=2?S_g_pave0:S_g_dirt0,11); if(L==3)strip(168,300,S_g_plaza0,12);
-  for(int k=0;k<W/9;k++){u32 h=hsh(k,777);static const int D[]={S_grass1,S_grass2,S_fl9,S_fl8,S_fern,S_fl1,S_fl3,S_fl4,S_fl5,S_grass1,S_grass2,S_mush1};blit(bg,D[(h>>5)%12],10+h%(W-20),HH-12-(int)((h>>12)%12));}}
+  if(L==0)strip(60,300,S_g_dirt0,10);else strip(0,W,L>=2?S_g_pave0:S_g_dirt0,11); seaL=RG==2&&has(0)?740:0;seaGround(); if(L==3)strip(168,300,S_g_plaza0,12);
+  for(int k=0;k<W/9;k++){u32 h=hsh(k,777);static const int D[]={S_grass1,S_grass2,S_fl9,S_fl8,S_fern,S_fl1,S_fl3,S_fl4,S_fl5,S_grass1,S_grass2,S_mush1};if(!seaL||10+(int)(h%(W-20))<seaL-12)blit(bg,D[(h>>5)%12],10+h%(W-20),HH-12-(int)((h>>12)%12));}}
 static void bakeBack(); static void bakeObjs();
 static void buildWorld(){
-  EXT=W=extent(); fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear(); ground();
-  int cur[PLOT_N]; for(int&c:cur)c=-1; for(int s=0;s<G.built&&s<STAGE_N;s++)if(ST[s].plot>=0)cur[ST[s].plot]=s;
-  siteOn=G.built<STAGE_N; int target=siteOn?ST[G.built].plot:-1;
+  EXT=W=extent(); fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear();feet.clear();villa.clear(); ground();
+  int cur[PLOT_N]; for(int&c:cur)c=-1; for(int s=0;s<G.built&&s<VN;s++)if(ST[s].plot>=0)cur[ST[s].plot]=s;
+  for(int p=0;p<PLOT_N;p++)if(cur[p]>=0&&p!=P_TOWER)villa.push_back({p,ST[cur[p]].spr,cur[p],PX[p]});
+  siteOn=G.built<STAGE_N&&G.built>=regStart(RG)&&regOf(G.built)==RG; int target=siteOn?ST[G.built].plot:-1; if(RG)regWorld();else{
   for(int p=0;p<PLOT_N;p++)if(cur[p]>=0){int sp=ST[cur[p]].spr;const Spr&s=SPR[sp];add(sp,PX[p],13,p==P_TOWER?3:0,1,p*7+3);poi.push_back(PX[p]);
-    if(p==P_TOWER){lights.push_back({PX[p],HH-13-CLK,36,.8f});continue;} bool dk=houses.size()<vineH.size()&&vineH[houses.size()];objs.back().dark=dk;houses.push_back({p,sp,cur[p]});
+    if(p==P_TOWER){lights.push_back({PX[p],HH-13-CLK,36,.8f});continue;} bool dk=houses.size()<vineH.size()&&vineH[houses.size()];objs.back().dark=dk;houses.push_back({p,sp,cur[p],PX[p]});
     if(sp!=S_tentbig&&!dk){for(int k=-1;k<2;k++)lights.push_back({PX[p]+k*s.w/3,HH-38,40,.55f});chim.push_back({PX[p]-s.w/5,HH-13-s.h+14});}}
   if(doneS(S_pool)){add(S_pool,232,11);objs.back().y-=3;for(auto q:{std::pair<int,int>{232,32},{206,22},{258,22},{232,12}}){add(S_fount0,q.first,13,2);objs.back().seed=q.second;}}
   else if(doneS(S_mfount))add(S_mfount,232,11); else {add(S_fire0,232,9,1);lights.push_back({232,HH-16,75,1.1f});}
@@ -175,9 +231,9 @@ static void buildWorld(){
   if(doneS(S_topi))for(int x:{78,148,372,590,800,1020,1200,1300})if(x<EXT-30)add(x%3?S_topi:S_pottree,x,9);
   // sicak koseler: kucuk ates, kisin suslu cam ve kardan adam
   if(doneS(S_pool)&&EXT>960){add(S_fire0,904,6,1);lights.push_back({904,HH-14,60,1.f});poi.push_back(888);poi.push_back(922);}
-  if(season==0&&done(6)){int tx=doneS(S_mfount)?302:170;if(xmas){add(S_p_b,tx,9,6,1,5);lights.push_back({tx,HH-40,50,.8f});poi.push_back(tx);}add(S_snowman,doneS(S_pool)?262:330,9);}
-  if(season){auto deco=[&](int id,int x,int dy){if(x>24&&x<EXT-40){add(S_fl1,x,dy,8,1,(u32)id);}};
-    for(size_t i=0;i<houses.size();i++){auto&h=houses[i];int w=SPR[h.spr].w/2,sd=h.plot==P_TAN?1:-1,x=PX[h.plot]+sd*(w-6);
+  }if(season==0&&!RG&&done(6)){int tx=doneS(S_mfount)?302:170;if(xmas){add(S_p_b,tx,9,6,1,5);lights.push_back({tx,HH-40,50,.8f});poi.push_back(tx);}add(S_snowman,doneS(S_pool)?262:330,9);}
+  if(season){auto deco=[&](int id,int x,int dy){if(x>24&&x<EXT-40&&(!seaL||x<seaL-30)&&(RG!=1||dy<12)){add(S_fl1,x,dy,8,1,(u32)id);}};
+    for(size_t i=0;i<houses.size();i++){auto&h=houses[i];int w=SPR[h.spr].w/2,sd=h.plot==P_TAN?1:-1,x=h.x+sd*(w-6);
       if(season==3){bool jk=month==10||month==11;deco(jk?D_JACK:D_PUMP,x,9);deco(D_PUMPS,x+sd*11,8);if(jk)lights.push_back({x,HH-14,26,.7f});}
       else if(season==2){deco(D_SUNF,x,12);deco(D_SUNF,x+sd*9,10);if(i%2)deco(D_MELON,x-sd*14,8);}
       else{deco(D_TULIP,x,9);deco(D_DAFF,x+sd*13,8);}}
@@ -185,22 +241,22 @@ static void buildWorld(){
     for(int k=0;k*118+96<EXT-60;k++){int x=96+k*118+(int)(hsh(k,55)%40);if(season==3)deco(D_PILE,x,9);else if(season==1&&groundLevel()<3)deco(k%2?D_DAFF:D_TULIP,x,12);else if(season==2&&k%3==0&&houses.size()<3)deco(D_SUNF,x,12);}}
   if(nameT.w){int x=14+nameT.w/2;signX.push_back({x,nameT.w/2+6});add(S_fl1,x,7,5);lights.push_back({x,HH-26,40,.75f});}
   // pencereler: titreyen mum isigi ve perde arkasindan gecenler icin
-  for(auto&h:houses){const Spr&q=SPR[h.spr];int ox=PX[h.plot]-q.ax,oy=HH-13-q.ay;size_t b0=wins.size();for(int j=0;j<q.h;j++)for(int i=0;i<q.w;i++)if((ATL[(q.y+j)*ATLAS_W+q.x+i]>>24)==254){int X=ox+i,Y=oy+j;bool ok=false;for(size_t w=b0;w<wins.size();w++){Rc&z=wins[w].r;if(X>=z.l-3&&X<z.r+3&&Y>=z.t-3&&Y<z.b+3){z.l=(std::min)(z.l,X);z.r=(std::max)(z.r,X+1);z.t=(std::min)(z.t,Y);z.b=(std::max)(z.b,Y+1);ok=true;break;}}if(!ok)wins.push_back({{X,Y,X+1,Y+1},0});}}
-  add(S_board,284,12);objs.back().x=doneS(S_mfount)?374:290; poi.push_back(objs.back().x);
-  if(signsOn)for(size_t i=0;i<houses.size()&&i<signT.size();i++)if(signT[i].w){const Spr&q=SPR[houses[i].spr];bool rt=houses[i].plot!=P_TAN;int hw=signT[i].w/2+3;add(S_fl1,rt?PX[houses[i].plot]+q.w/2-hw-2:PX[houses[i].plot]-q.w/2+hw+4,9,7,1,(u32)i);signX.push_back({objs.back().x,hw});}
+  for(auto&h:houses){const Spr&q=SPR[h.spr];int ox=h.x-q.ax,oy=HH-13-q.ay;for(auto&o:objs)if(o.spr==h.spr&&o.x==h.x){oy=o.y-q.ay;break;}size_t b0=wins.size();for(int j=0;j<q.h;j++)for(int i=0;i<q.w;i++)if((ATL[(q.y+j)*ATLAS_W+q.x+i]>>24)==254){int X=ox+i,Y=oy+j;bool ok=false;for(size_t w=b0;w<wins.size();w++){Rc&z=wins[w].r;if(X>=z.l-3&&X<z.r+3&&Y>=z.t-3&&Y<z.b+3){z.l=(std::min)(z.l,X);z.r=(std::max)(z.r,X+1);z.t=(std::min)(z.t,Y);z.b=(std::max)(z.b,Y+1);ok=true;break;}}if(!ok)wins.push_back({{X,Y,X+1,Y+1},0});}}
+  add(S_board,284,12);objs.back().x=RG?regBoard():doneS(S_mfount)?374:290; poi.push_back(objs.back().x);
+  if(!RG)decos();if(signsOn&&!RG)for(size_t i=0;i<houses.size()&&i<signT.size();i++)if(signT[i].w){const Spr&q=SPR[houses[i].spr];bool rt=houses[i].plot!=P_TAN;int hw=signT[i].w/2+3;add(S_fl1,rt?PX[houses[i].plot]+q.w/2-hw-2:PX[houses[i].plot]-q.w/2+hw+4,9,7,1,(u32)i);signX.push_back({objs.back().x,hw});}
   if(siteOn){const Stage&s=ST[G.built];float p=progress();siteX=s.plot>=0?PX[s.plot]:s.x;int y=HH-12;
     if(s.spr>=0){const Spr&q=SPR[s.spr];site={siteX-q.ax,y-q.h,siteX-q.ax+q.w,y};objs.push_back({y,s.spr,siteX,0,.06f+.94f*p,(u32)(s.plot+1)*7+3});}else site={siteX-24,y-20,siteX+24,y};
     add(S_wood,(std::min)(W-20,site.r+6),7);}
   // orman: evlerin arkasinda, bos arsalarda ve sag ucta
   static const int T[]={S_t_round,S_t_bush,S_t_big,S_t_oak,S_t_tall,S_t_oval,S_t_round_o,S_t_bush_o,S_p_a,S_p_b,S_p_c,S_p_d,S_t_oval_o,S_t_round,S_p_a,S_t_bush};
   for(int k=0;k*21+22<W-14;k++){u32 h=hsh(k+5,31);int x=22+k*21+(int)(h%9),dy=17+(h>>7)%9;int t=T[(h>>11)%16]; if(isWarmTree(t)&&(season==0||season==2))t=season?S_t_bush:S_p_a; else if(season==3&&h%3&&(t==S_t_round||t==S_t_bush||t==S_t_oval))t=t==S_t_round?S_t_round_o:t==S_t_bush?S_t_bush_o:S_t_oval_o; const Spr&s=SPR[t];if(x<s.w/2)x=s.w/2+1;if(x+s.w/2>W)x=W-s.w/2-1;
-    bool behind=false,open=true;for(int p=0;p<PLOT_N;p++){int sp=cur[p]>=0?ST[cur[p]].spr:-1;if(target==p)sp=ST[G.built].spr;if(sp>=0&&abs(x-PX[p])<SPR[sp].w/2+14){open=false;if(SPR[sp].h>95||cur[p]<0)behind=true;}}
-    if(abs(x-232)<62){open=false;if(h%3)continue;} if(behind)continue; if(open&&done(15)&&x<EXT-90&&h%5<2)continue; add(t,x,dy); objs.back().back=!open||dy>21; if(open)chop.push_back(x);}
+    bool behind=false,open=true;for(auto&q:feet)if(abs(x-q.x)<q.hw+(RG?s.w/3:0)){open=false;behind=true;}if(seaL&&x>seaL-44)behind=true;for(int p=0;p<PLOT_N&&!RG;p++){int sp=cur[p]>=0?ST[cur[p]].spr:-1;if(target==p)sp=ST[G.built].spr;if(sp>=0&&abs(x-PX[p])<SPR[sp].w/2+14){open=false;if(SPR[sp].h>95||cur[p]<0)behind=true;}}
+    if(!RG&&abs(x-232)<62){open=false;if(h%3)continue;} if(behind)continue; if(open&&done(15)&&x<EXT-90&&h%5<2)continue; add(t,x,dy); objs.back().back=!open||dy>21; if(open)chop.push_back(x);}
   // meydan atesi: koyun ortasina en yakin, onunde en az sey olan yer
-  {float bs=-1e9f;for(int x=W*3/10;x<=W*7/10;x+=2){float c=-(float)abs(x-W/2);for(auto&h:houses){int w=SPR[h.spr].w/2,d=abs(x-PX[h.plot]);if(d<w)c-=25+(w-d)*.6f;}
-      if(doneS(S_mfount)&&abs(x-232)<120)c-=300;if(siteOn&&abs(x-siteX)<95)c-=70;if(doneS(S_gazebo)&&abs(x-440)<45)c-=60;if(doneS(S_kiosk)&&abs(x-878)<40)c-=60;
+  {float bs=-1e9f;for(int x=W*3/10;x<=W*7/10;x+=2){float c=-(float)abs(x-W/2);for(auto&h:houses){int w=SPR[h.spr].w/2,d=abs(x-h.x);if(d<w)c-=25+(w-d)*.6f;}
+      if(seaL&&x>seaL-110)c-=900;if(!RG&&doneS(S_mfount)&&abs(x-232)<120)c-=300;if(siteOn&&abs(x-siteX)<95)c-=70;if(!RG&&doneS(S_gazebo)&&abs(x-440)<45)c-=60;if(!RG&&doneS(S_kiosk)&&abs(x-878)<40)c-=60;
       for(int l:lampX)if(abs(x-l)<16)c-=25;for(auto&g:signX)if(abs(x-g.first)<g.second+24)c-=30;if(c>bs){bs=c;hearthX=x;}}
-    auto off=[&](const Obj&o){int d=abs(o.x-hearthX);if(o.kind==1)return fState&&d<150;if(o.kind==8)return d<(fState?110:26);if(o.kind)return false;
+    auto off=[&](const Obj&o){int d=abs(o.x-hearthX);if(o.kind==1)return fState&&d<150;if(o.kind==8)return d<(fState?110:26);if(o.kind==16)return d<(fState?122:30);if(o.kind)return false;
       bool t=o.spr==S_bench||o.spr==S_wood||o.spr==S_cartg||o.spr==S_potsun||o.spr==S_topi||o.spr==S_pottree||(o.spr>=S_bed1&&o.spr<=S_bedorange);return t&&d<(fState?122:34);};
     objs.erase(std::remove_if(objs.begin(),objs.end(),off),objs.end());seatX.erase(std::remove_if(seatX.begin(),seatX.end(),[&](int x){return abs(x-hearthX)<(fState?122:34);}),seatX.end());
     add(S_fl1,hearthX,6,10);if(fState){add(S_fire0,hearthX,6,1);for(int k=0;k<FS_N;k++)if(seatPos(k)>14&&seatPos(k)<W-14)add(S_fl1,seatPos(k),fsBack(k)?13:2,9);lights.push_back({hearthX,HH-18,90,1.1f});lights.push_back({hearthX,HH-34,150,.8f});}}
@@ -209,6 +265,7 @@ static void buildWorld(){
 }
 
 // --- derinlik: uzak orman, kontur + yumusak hale, duser golgeler, gece parlamasi (bg icine pisirilir) ---
+static bool flat(const Obj&o){return o.kind==1||o.kind==5||o.kind==7||o.kind==8||(o.kind>8&&o.kind<12)||o.kind==14||o.kind==15||o.kind==17;}
 static void bakeBack(){ if(gnd.size()!=(size_t)W*HH)return; int N=W*HH; bg.assign(N,0);bgEm.assign(N,0); clip={0,0,W,HH};
   static const int FT[]={S_p_a,S_t_round,S_p_b,S_t_big,S_t_oak,S_p_a,S_t_bush,S_p_b,S_t_tall,S_p_c};
   auto ends=[&](int x,float w){float q=(std::min)(x,W-1-x)/w;return q<0?0.f:q>1?1.f:q*q*(3-2*q);};
@@ -216,27 +273,27 @@ static void bakeBack(){ if(gnd.size()!=(size_t)W*HH)return; int N=W*HH; bg.assig
   for(int L=0;L<2;L++){ std::vector<u8> m(N,0); for(int k=0;k*(17+L*4)<W+20;k++){u32 h=hsh(k+L*300,97);const Spr&s=SPR[FT[(h>>4)%10]];int x=k*(17+L*4)+(int)(h%9)-s.ax,y=HH-(L?24:36)-(int)((h>>9)%(L?8:13))-s.ay;
       for(int j=0;j<s.h;j++)for(int i=0;i<s.w;i++){int X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<HH-14&&(ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250){u32 c=ATL[(s.y+j)*ATLAS_W+s.x+i];int v=(((c>>16)&255)+((c>>8)&255)*2)/3;m[Y*W+X]=(u8)(60+v*3/5);}}}
     for(int x=0;x<W;x++){bool in=false;for(int y=0;y<HH-12;y++){u8&q=m[y*W+x];if(q)in=true;else if(in)q=58;}}
-    for(int y=0;y<HH;y++)for(int x=0;x<W;x++)if(int v=m[y*W+x]){float a=(L?.80f:.50f)*ends(x,70);int A=(int)(a*255);int lum=L?v*3/5+34:v/3+86;if(season==0)lum+=L?46:40;int R=lum*(L?62:88)/100,G_=lum*(L?92:104)/100,B=lum*(L?88:118)/100;if(season==3){float w=.55f+.45f*sinf(x*.031f+L*2)*sinf(x*.013f+1);R=(int)(R*(1.15f+.5f*w));G_=(int)(G_*(1.f-.03f*w));B=(int)(B*(.82f-.25f*w));}else if(season==1){float w=(std::max)(0.f,sinf(x*.027f+L*2)*sinf(x*.011f+2));R=(int)(R*(1.08f+1.0f*w));G_=(int)(G_*(1.12f+.12f*w));B=(int)(B*(.90f+.50f*w));}else if(season==2){R=(int)(R*.92f);G_=(int)(G_*1.14f);B=(int)(B*.78f);}if(G_>250)G_=250;if(B>250)B=250;if(R>250)R=250;u32 c=((u32)A<<24)|(u32)(R*A/255)<<16|(u32)(G_*A/255)<<8|(u32)(B*A/255);u32&d=bg[y*W+x];d=over(c,d);}}
+    for(int y=0;y<HH;y++)for(int x=0;x<W;x++)if(int v=m[y*W+x]){float a=(L?.80f:.50f)*ends(x,70);if(seaL){float e=(seaL+50-x)/110.f;a*=e<0?0:e>1?1:e;if(a<=0)continue;}int A=(int)(a*255);int lum=L?v*3/5+34:v/3+86;if(season==0)lum+=L?46:40;int R=lum*(L?62:88)/100,G_=lum*(L?92:104)/100,B=lum*(L?88:118)/100;if(season==3){float w=.55f+.45f*sinf(x*.031f+L*2)*sinf(x*.013f+1);R=(int)(R*(1.15f+.5f*w));G_=(int)(G_*(1.f-.03f*w));B=(int)(B*(.82f-.25f*w));}else if(season==1){float w=(std::max)(0.f,sinf(x*.027f+L*2)*sinf(x*.011f+2));R=(int)(R*(1.08f+1.0f*w));G_=(int)(G_*(1.12f+.12f*w));B=(int)(B*(.90f+.50f*w));}else if(season==2){R=(int)(R*.92f);G_=(int)(G_*1.14f);B=(int)(B*.78f);}if(G_>250)G_=250;if(B>250)B=250;if(R>250)R=250;u32 c=((u32)A<<24)|(u32)(R*A/255)<<16|(u32)(G_*A/255)<<8|(u32)(B*A/255);u32&d=bg[y*W+x];d=over(c,d);}}
   // 2) koyun silueti -> 1px koyu kontur + disa dogru sonen hale
-  std::vector<u8> sil(N,0); for(auto&o:objs){if(o.kind==1||o.kind==5||o.kind==7||o.kind==8)continue;const Spr&s=SPR[o.spr];int x=o.x-s.ax,y=o.y-s.ay-(o.kind==2?(int)o.seed:0),y0=o.rev>1?0:(int)(s.h*(1-o.rev));for(int j=y0;j<s.h;j++)for(int i=0;i<s.w;i++){int X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<HH&&(ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250)sil[Y*W+X]=1;}}
+  std::vector<u8> sil(N,0); for(auto&o:objs){if(flat(o))continue;const Spr&s=SPR[o.spr];int x=o.x-s.ax,y=o.y-s.ay-(o.kind==2||o.kind==12?(int)o.seed:0),y0=o.rev>1?0:(int)(s.h*(1-o.rev));for(int j=y0;j<s.h;j++)for(int i=0;i<s.w;i++){int X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<HH&&(ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250)sil[Y*W+X]=1;}}
   std::vector<u8> D(N,255); for(int i=0;i<N;i++)if(sil[i]||(gnd[i]>>24)>200)D[i]=0;
   for(int y=0;y<HH;y++)for(int x=0;x<W;x++){int v=D[y*W+x];if(x&&D[y*W+x-1]+3<v)v=D[y*W+x-1]+3;if(y){if(D[(y-1)*W+x]+3<v)v=D[(y-1)*W+x]+3;if(x&&D[(y-1)*W+x-1]+4<v)v=D[(y-1)*W+x-1]+4;if(x<W-1&&D[(y-1)*W+x+1]+4<v)v=D[(y-1)*W+x+1]+4;}D[y*W+x]=(u8)v;}
   for(int y=HH-1;y>=0;y--)for(int x=W-1;x>=0;x--){int v=D[y*W+x];if(x<W-1&&D[y*W+x+1]+3<v)v=D[y*W+x+1]+3;if(y<HH-1){if(D[(y+1)*W+x]+3<v)v=D[(y+1)*W+x]+3;if(x<W-1&&D[(y+1)*W+x+1]+4<v)v=D[(y+1)*W+x+1]+4;if(x&&D[(y+1)*W+x-1]+4<v)v=D[(y+1)*W+x-1]+4;}D[y*W+x]=(u8)v;}
   for(int y=0;y<HH;y++)for(int x=0;x<W;x++){int d=D[y*W+x];if(!d)continue;float eL=env[0]*.3f+env[1]*.59f+env[2]*.11f,eK=(std::max)(.16f,(std::min)(1.f,(.86f-eL)/.4f));int a=d<=4?(int)(175-60*(1-eK)):d<42?(int)((74.f*(1-d/42.f)*(1-d/42.f)+4)*eK):0;a=(int)(a*ends(x,30));if(a>0)bg[y*W+x]=over((u32)a<<24|(u32)(a*10/255)<<16|(u32)(a*14/255)<<8|(u32)(a*26/255),bg[y*W+x]);}
   // 3) zemin + duser golgeler (izgara yerine siluetin yere yatirilmis hali)
-  std::vector<u8> sh(N,0); for(auto&o:objs){if(o.kind==1||o.kind==5||o.kind==7||o.kind==8)continue;const Spr&s=SPR[o.spr];if(s.h<14)continue;int y0=o.rev>1?0:(int)(s.h*(1-o.rev));float k=s.h>60?.11f:.2f,sl=-sunX*(s.h>60?.45f:.6f);
+  std::vector<u8> sh(N,0); for(auto&o:objs){if(flat(o))continue;const Spr&s=SPR[o.spr];if(s.h<14||o.kind==12||o.kind==13)continue;int y0=o.rev>1?0:(int)(s.h*(1-o.rev));float k=s.h>60?.11f:.2f,sl=-sunX*(s.h>60?.45f:.6f);
       for(int j=y0;j<s.h;j++)for(int i=0;i<s.w;i++)if((ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250){int H=s.h-j;int X=(int)(o.x-s.ax+i+sl*H),Y=o.y+(int)(H*k)-1;if(X>=0&&X<W&&Y>=0&&Y<HH)sh[Y*W+X]=1;}
       for(int j=-2;j<3;j++)for(int i=-s.w/2;i<=s.w/2;i++)if(i*i*9<(s.w*s.w/4)*(9-j*j)){int X=o.x+i,Y=o.y+j;if(X>=0&&X<W&&Y>=0&&Y<HH)sh[Y*W+X]=(std::max)(sh[Y*W+X],(u8)2);}}
   float g=.12f+.20f*sunP; for(int y=0;y<HH;y++)for(int x=0;x<W;x++){u32 c=gnd[y*W+x];if(!(c>>24))continue;
-    if(season==0&&(c>>24)==255){int L=(((c>>16)&255)+((c>>8)&255)*2+(c&255))/4,up=HH-y;bool road=up<=11&&((c>>8)&255)<=((c>>16)&255)+6;u32 n=hsh(x/5+y%2,y/2);int w=road?(up>=10?200:up>=8?(n%3?120:30):n%9==0?150:78):225;int S=190+L*2/5;if(S>250)S=250;u32 sr=S*95/100,sg=S*98/100,sb=S;c=0xff000000|((((c>>16)&255)*(256-w)+sr*w)>>8)<<16|((((c>>8)&255)*(256-w)+sg*w)>>8)<<8|(((c&255)*(256-w)+sb*w)>>8);}
-    if(season&&(c>>24)==255){int R=(c>>16)&255,G0=(c>>8)&255,B=c&255;if(G0>R&&G0>B+8){if(season==3){float w=.5f+.5f*sinf(x*.05f)*sinf(x*.021f+2);int L=(R+G0*2)/3;R=(int)(L*(1.02f+.16f*w));G0=(int)(L*(.94f-.10f*w));B=L*44/100;}else if(season==1){R=R*112/100+6;G0=G0*112/100+8;}else{R=R*104/100+4;B=B*90/100;}c=0xff000000|(u32)(std::min)(255,R)<<16|(u32)(std::min)(255,G0)<<8|(u32)B;}}
+    if(season==0&&(c>>24)==255&&!isSea(x,y)){int L=(((c>>16)&255)+((c>>8)&255)*2+(c&255))/4,up=HH-y;bool road=up<=11&&((c>>8)&255)<=((c>>16)&255)+6;u32 n=hsh(x/5+y%2,y/2);int w=road?(up>=10?200:up>=8?(n%3?120:30):n%9==0?150:78):225;int S=190+L*2/5;if(S>250)S=250;u32 sr=S*95/100,sg=S*98/100,sb=S;c=0xff000000|((((c>>16)&255)*(256-w)+sr*w)>>8)<<16|((((c>>8)&255)*(256-w)+sg*w)>>8)<<8|(((c&255)*(256-w)+sb*w)>>8);}
+    if(season&&(c>>24)==255&&!isSea(x,y)){int R=(c>>16)&255,G0=(c>>8)&255,B=c&255;if(G0>R&&G0>B+8){if(season==3){float w=.5f+.5f*sinf(x*.05f)*sinf(x*.021f+2);int L=(R+G0*2)/3;R=(int)(L*(1.02f+.16f*w));G0=(int)(L*(.94f-.10f*w));B=L*44/100;}else if(season==1){R=R*112/100+6;G0=G0*112/100+8;}else{R=R*104/100+4;B=B*90/100;}c=0xff000000|(u32)(std::min)(255,R)<<16|(u32)(std::min)(255,G0)<<8|(u32)B;}}
     float m=sh[y*W+x]==2?1-g*1.25f:sh[y*W+x]?1-g:1.f;int dy=HH-y;m*=.95f+.05f*sinf(x*.11f)*sinf(x*.037f+y);if(dy>11)m*=1-(dy-11)*.012f; u32 q=(c>>24)==255?mul(c,(int)(m*256)):c; int A=(int)(ends(x,26)*(dy==1?.34f:dy==2?.66f:dy==3?.88f:1.f)*255);if(A<255){q=((q>>24)*A/255)<<24|(((q>>16)&255)*A/255)<<16|(((q>>8)&255)*A/255)<<8|((q&255)*A/255);}bg[y*W+x]=over(q,bg[y*W+x]);}
-  if(season)for(int k=0;k<W*(season==3?10:season==1?6:3)/24;k++){u32 h=hsh(k,6161+season);int x=12+(int)(h%(u32)(W-24)),up=3+(int)((h>>11)%24);if(up>11&&season==2)up=12+up%14;if(up>26||ends(x,26)<.8f)continue;int y=HH-up;u32 q=h>>17;if((bg[y*W+x]>>24)<250)continue;
+  if(season)for(int k=0;k<W*(season==3?10:season==1?6:3)/24;k++){u32 h=hsh(k,6161+season);int x=12+(int)(h%(u32)(W-24)),up=3+(int)((h>>11)%24);if(up>11&&season==2)up=12+up%14;if(up>26||ends(x,26)<.8f)continue;int y=HH-up;u32 q=h>>17;if((bg[y*W+x]>>24)<250||isSea(x,y))continue;
     if(season==3){static const u32 C[5]={0xd8641f,0xe2a032,0xb8382a,0xc87a28,0x9a4a22};u32 c=0xff000000|C[q%5];bg[y*W+x]=c;bg[y*W+x+1]=c;if(q%3)bg[(y-1)*W+x+(q&1)]=mul(c,300);}
     else if(up>11){static const u32 C[5]={0xffffff,0xffe066,0xf49ac0,0xb58af0,0xff7a6a};u32 c=0xff000000|C[q%5];if(season==2&&q%2)c=0xffffe066;bg[y*W+x]=c;if(season==1){bg[(y-1)*W+x]=c;bg[y*W+x+1]=mul(c,220);}bg[(y+1)*W+x]=0xff4f8a3a;}
     else if(season==1&&q%3==0){bg[y*W+x]=0xfff7b6cc;if(q&8)bg[y*W+x+1]=0xffffd9e4;}}
   // yol kenarinda kar yiginlari / tas aralarinda ot, catlak, yaprak
-  for(int k=0;k<W/13;k++){u32 h=hsh(k,4242);int x=16+(int)(h%(u32)(W-32)),y=HH-4-(int)((h>>9)%7);if(ends(x,26)<.9f)continue;auto px=[&](int X,int Y,u32 c){if(X>0&&X<W&&Y>=0&&Y<HH-2)bg[Y*W+X]=0xff000000|c;};
+  for(int k=0;k<W/13;k++){u32 h=hsh(k,4242);int x=16+(int)(h%(u32)(W-32)),y=HH-4-(int)((h>>9)%7);if(ends(x,26)<.9f||(seaL&&x>seaL-20))continue;auto px=[&](int X,int Y,u32 c){if(X>0&&X<W&&Y>=0&&Y<HH-2)bg[Y*W+X]=0xff000000|c;};
     if(season==0){if(k%3)continue;int w=7+(int)((h>>13)%9),hh=2+(int)((h>>17)%3);for(int i=-w;i<=w;i++){int t=(int)(hh*sqrtf((std::max)(0.f,1-i*i/(float)(w*w)))+.5f);for(int j=0;j<=t;j++)px(x+i,HH-11-j+1,j==t?0xf8fbff:j==0?0xb9cbe2:0xe3ecf8);}continue;}
     if(groundLevel()<2)continue; switch((h>>20)%4){case 0:px(x,y,0x4a4a44);px(x+1,y+1,0x4a4a44);px(x+2,y+1,0x4a4a44);px(x+3,y+2,0x4a4a44);break;case 1:px(x,y,0x5d8a35);px(x+1,y,0x76a543);px(x+1,y-1,0x76a543);px(x+3,y,0x5d8a35);break;
       case 2:if(season==3){px(x,y,0xd2702a);px(x+1,y,0xe69a3c);}else if(season==1){px(x,y,0xf7b6cc);px(x+2,y+1,0xffd9e4);}break;default:px(x,y,0xb7b2a2);px(x+1,y,0xb7b2a2);}}
@@ -268,16 +325,19 @@ static u32 litC(u32 c,int x,int y){if(dayFlat()||x<0||y<0||x>=W||y>=HH)return c;
 static int swP=0,swD=0; static bool swMark=false; static bool isSway(int id); // ruzgar
 // --- canlilar -------------------------------------------------------------
 enum {A_IDLE,A_WALK,A_CHOP,A_HAMMER,A_SIT,A_HOME,A_SLEEP};
-struct Npc{int kind,v;float x,y;int dir=2,act=A_IDLE;float t=0,spd=30,an=0;int next=A_IDLE;bool carry=false,busy=false;int seat=-1,fs=-1;float tx=0,ty=0;int face=2;int own=0;int step=0;}; // own 1: sen, 2: evcil hayvanin
+struct Npc{int kind,v;float x,y;int dir=2,act=A_IDLE;float t=0,spd=30,an=0;int next=A_IDLE;bool carry=false,busy=false;int seat=-1,fs=-1;float tx=0,ty=0;int face=2;int own=0;int step=0;int x0=0,x1=0;}; // own 1: sen, 2: evcil hayvanin
 static float cheerT=0;
 static std::vector<Npc> npc; struct Part{float x,y,vx,vy,t,life;int type;u32 c;int lx=-9999,ly=0,lk=0;};static std::vector<std::pair<int,int>> gone; static std::vector<Part> parts; // 0 duman 1 yaprak 2 kivilcim 3 atesbocegi 4 kus 5 yonga
 struct Float{Txt t;float x,y,life;u32 c;}; static std::vector<Float> floats;
-static bool working=false; static float simT=0; static float hourNow=12;
+static bool working=false; static float hourNow=12;
 static int villagers(){return (std::min)(NPC_N-3,1+G.built/3);}
 static float seatY(int k){return fsBack(k)?HH-11.f:HH-.8f;}
 static float lane(){return HH-1.f-ri(0,8);}
-static void syncNpc(){ std::vector<Npc> n; int wk=1+(G.built>4)+(G.built>12); auto keep=[&](int kind,int v){for(auto&q:npc)if(!q.own&&q.kind==kind&&q.v==v){n.push_back(q);return;}Npc q;q.kind=kind;q.v=v;q.x=(float)(poi[rnd()%poi.size()]+ri(-20,20));q.y=lane();q.t=rf()*3;q.spd=kind?20.f:25+rf()*9;n.push_back(q);};
-  for(int i=0;i<wk;i++)keep(0,i); for(int i=0;i<villagers();i++)keep(0,3+i); if(G.built>2)keep(2,0); if(G.built>6)keep(1,0); if(G.built>12)keep(1,1); if(G.built>18)keep(2,1);
+static void syncNpc(){ std::vector<Npc> n; int wk=RG?(siteOn?3:1):1+(G.built>4)+(G.built>12); auto keep=[&](int kind,int v){for(auto&q:npc)if(!q.own&&q.kind==kind&&q.v==v){n.push_back(q);return;}Npc q;q.kind=kind;q.v=v;q.x=(float)(poi[rnd()%poi.size()]+ri(-20,20));q.y=lane();q.t=rf()*3;q.spd=kind?20.f:25+rf()*9;n.push_back(q);};
+  for(int i=0;i<wk;i++)keep(0,i); int rb=G.built-regStart(RG),np=RG?(std::min)(NPC_N-3,2+rb*2/3):villagers();for(int i=0;i<np;i++)keep(0,3+(i+RG*2)%(NPC_N-3)); if(!RG){if(G.built>2)keep(2,0); if(G.built>6)keep(1,0); if(G.built>12)keep(1,1); if(G.built>18)keep(2,1);}else if(rb>2)keep(RG==1?2:1,RG&1);
+  int pt=pets();if(RG==1){auto bst=[&](int kind,int v,int a,int b,float y){Npc q;q.kind=kind;q.v=v;q.x=(float)ri(a,b);for(auto&o:npc)if(o.kind==kind&&o.v==v)q.x=(std::max)((float)a,(std::min)((float)b,o.x));q.y=y;q.x0=a;q.x1=b;q.t=rf()*4;q.spd=kind==3?9.f:kind==4?11.f:kind==5?24.f:15.f;q.dir=rnd()&1?1:3;n.push_back(q);};
+    if(has(3))for(int i=0;i<4;i++)bst(6,i,152,206,HH-11.4f-i);if(has(4))for(int i=0;i<3+(pt>0);i++)bst(3,i,386,468,HH-13.f-i*3);if(has(6))for(int i=0;i<3+(pt>1);i++)bst(4,i,628,704,HH-13.f-i*3);if(has(9))for(int i=0;i<2+(pt>2);i++)bst(5,i,934,1026,HH-13.f-i*4);}
+  else for(int i=0;i<pt;i++)keep(i&1?1:2,2+i);
   auto mine=[&](int own,int kind,int v){for(auto&q:npc)if(q.own==own){n.push_back(q);n.back().kind=kind;n.back().v=v;return;}Npc q;q.own=own;q.kind=kind;q.v=v;q.x=(float)(poi[rnd()%poi.size()]);q.y=HH-3.f;q.spd=kind?33.f:30.f;n.push_back(q);};
   if(look.pet<4){int k=look.pet<2?1:2,v=look.pet&1;for(size_t i=0;i<n.size();i++)if(n[i].kind==k&&n[i].v==v){n.erase(n.begin()+i);break;}mine(1,0,0);mine(2,k,v);}else mine(1,0,0);
   npc.swap(n); seats.assign(seatX.size(),0); for(auto&q:npc){q.seat=-1;if(!fState)q.fs=-1;if(fState&&q.fs>=0&&q.act==A_SIT)q.t=.1f;else if(q.act!=A_IDLE){q.act=A_IDLE;q.t=.2f+rf();}q.x=(std::min)(q.x,W-16.f);}}
@@ -286,6 +346,7 @@ static void part(int type,float x,float y,float vx,float vy,float life,u32 c=0);
 // kalabalik olmasin, tabelalarin onunde durulmasin
 static float spot(const Npc&me,int p,int range){float best=(float)p;int bs=-999;for(int k=0;k<14;k++){int x=(std::max)(16,(std::min)(W-16,p+ri(-range,range)));int sc=60;if(fState&&abs(x-hearthX)<118)sc-=80;for(auto&g:signX){int o=g.second+12-abs(x-g.first);if(o>0)sc-=o*2;}for(auto&q:npc)if(&q!=&me&&!q.kind&&q.act!=A_HOME){int d=abs(x-(int)(q.act==A_WALK?q.tx:q.x));if(d<26)sc-=(26-d)*2;}if(sc>bs){bs=sc;best=(float)x;}if(bs>=60)break;}return best;}
 static void think(Npc&n){ 
+  if(n.kind>2){if(rnd()%5<2){n.act=A_SLEEP;n.t=3+rf()*6;n.an=0;return;}if(rnd()%3==0){n.act=A_IDLE;n.t=1+rf()*4;return;}float x=(float)ri(n.x0,n.x1);go(n,x,n.y,A_IDLE,x>n.x?3:1);return;} // ciftlik hayvanlari: gezer, otlar, bakinir
   bool code=fState?coding:working;
   // odak ve mola: isi olan calisir, bos gezen atesin cevresine oturur
   if(fState){int was=n.fs;n.fs=-1;if(!n.kind&&!(code&&(n.own?siteOn&&fState==1:n.v<3))){
@@ -300,7 +361,7 @@ static void think(Npc&n){
   if(n.kind==0&&n.v<3&&(code||(n.v==0&&!n.own&&!late&&rnd()%3)||(n.carry&&!n.own))&&siteOn){ n.busy=true; if(!n.carry&&!n.own){int b=chop[rnd()%chop.size()];for(int k=0;k<2;k++){int c=chop[rnd()%chop.size()];if(abs(c-n.x)<abs(b-n.x))b=c;}bool l=rnd()&1;go(n,b+(l?-18.f:18.f),HH-9.f,A_CHOP,l?3:1);return;}
     go(n,(float)(siteX+(int)(((n.own?3:n.v)*.28f-.42f)*(std::max)(104,site.r-site.l))+ri(-3,3)),HH-5.f-(n.own?-2:n.v),A_HAMMER,0);return;}
   n.busy=false; int p=poi[rnd()%poi.size()]; if(n.kind){ if(rnd()%4==0){n.act=A_SLEEP;n.t=8+rf()*20;return;}go(n,(float)(p+ri(-40,40)),lane(),A_IDLE,ri(0,3));return;}
-  auto home=[&]{auto&h=houses[rnd()%houses.size()];go(n,(float)PX[h.plot],HH-9.f,A_HOME,0);};
+  auto home=[&]{auto&h=houses[rnd()%houses.size()];go(n,(float)h.x,HH-9.f,A_HOME,0);};
   if(late&&(n.v>2||n.own)&&rnd()%10<7&&!houses.empty()){home();return;}
   u32 r=rnd()%10; if(r<2&&!seatX.empty()){int s=rnd()%seatX.size();if(!seats[s]){seats[s]=1;go(n,(float)seatX[s],HH-7.f,A_SIT,2);n.seat=s;return;}}
   if(r==2&&!houses.empty()){home();return;} go(n,spot(n,p,70),lane(),A_IDLE,rnd()%3?2:ri(0,3));}
@@ -330,7 +391,7 @@ static void sim(float dt){ weather(dt);simT+=dt; if(cheerT>0){cheerT-=dt;if(rf()
   if(ts<0&&!chim.empty()){ts=.85f;static int ci=0;size_t n=(std::min)((size_t)3,chim.size());auto c=chim[(ci++%n)*chim.size()/n];part(0,(float)c.first,(float)c.second,2.5f+rf()*2,-8-rf()*2,4.6f,0xe2e2e8);}
   // havuz pariltisi, nefes, ayak izi, ruzgar, mum isigi
   static float tp=0,tn=0,tw2=0,tg=0,tc=0;tp-=dt;tn-=dt;tw2-=dt;tg+=dt;tc-=dt;
-  if(tp<0&&doneS(S_pool)){tp=.28f;const Spr&q=SPR[S_pool];for(int k=0;k<6;k++){int i=ri(8,q.w-9),j=ri(6,q.h-7);u32 c=ATL[(q.y+j)*ATLAS_W+q.x+i];if((c>>24)>=250&&(int)(c&255)>(int)((c>>16)&255)+28){part(8,(float)(232-q.ax+i),(float)(HH-14-q.ay+j),0,0,.7f,night?0xffe2a0:0xffffff);break;}}}
+  if(seaL&&tp<0){tp=.16f;part(8,(float)ri(seaL+12,W-12),(float)(HH-ri(14,32)),0,0,.7f,night?0x9fc8e8:0xffffff);}if(tp<0&&!RG&&doneS(S_pool)){tp=.28f;const Spr&q=SPR[S_pool];for(int k=0;k<6;k++){int i=ri(8,q.w-9),j=ri(6,q.h-7);u32 c=ATL[(q.y+j)*ATLAS_W+q.x+i];if((c>>24)>=250&&(int)(c&255)>(int)((c>>16)&255)+28){part(8,(float)(232-q.ax+i),(float)(HH-14-q.ay+j),0,0,.7f,night?0xffe2a0:0xffffff);break;}}}
   if(season==0&&tn<0&&!npc.empty()){tn=.7f;auto&q=npc[rnd()%npc.size()];if(!q.kind&&q.act!=A_HOME&&q.dir!=0)part(9,q.x+(q.dir==1?-6:q.dir==3?6:2),q.y-(q.act==A_SIT?19:22),q.dir==1?-4.f:4.f,-3,1.3f,0xf4f8ff);}
   if(tw2<0){tw2=.5f;if(fmodf(tg,14.f)<9){swP=(swP+1)&3;swMark=true;}}
   if(night&&tc<0&&!wins.empty()){tc=.17f;size_t k=rnd()%wins.size();for(size_t z=0;z<wins.size();z++)if(wins[z].dim&&rnd()%3==0){wins[z].dim=0;winMark.push_back((int)z);}wins[k].dim=(u8)ri(14,52);winMark.push_back((int)k);}
@@ -348,7 +409,7 @@ static int heroF(const Npc&n){if(n.act==A_SIT)return 36;if(n.act==A_HAMMER){floa
 static void drawHero(int f,int x,int y){int L[5]={look.body?S_hsk1_0:S_hsk0_0,look.body?S_hfx1_0:S_hfx0_0,look.body?S_hpa1_0:S_hpa0_0,look.body?S_hsh1_0:S_hsh0_0,S_hr0_0+look.hair*(S_hr1_0-S_hr0_0)};
   if(f>=37)blit(fb,S_htbg_0+f-37,x,y); static const int O[4][2]={{1,0},{-1,0},{0,1},{0,-1}};for(int k:{0,4})for(auto&o:O)blitSil(L[k]+f,x+o[0],y+o[1]);
   blitTint(L[0]+f,x,y,SKINC[look.skin]);blit(fb,L[1]+f,x,y);blitTint(L[2]+f,x,y,CLOTHC[look.pants]);blitTint(L[3]+f,x,y,CLOTHC[look.shirt]);blitTint(L[4]+f,x,y,HAIRC[look.hairC]); if(f>=37)blit(fb,S_htfg_0+f-37,x,y);}
-static int npcSpr(const Npc&n){int f; if(n.own==1)return heroF(n);if(n.kind){int base=n.kind==1?(n.v?S_cat1_0_0:S_cat0_0_0):(n.v?S_dog1_0_0:S_dog0_0_0);if(n.act==A_SLEEP)return n.kind==1?(n.v?S_cat1_sleep:S_cat0_sleep):(n.v?S_dog1_sleep:S_dog0_sleep);f=n.act==A_WALK?(int)(n.an*7)%3:0;return base+n.dir*3+f;}
+static int npcSpr(const Npc&n){int f; if(n.own==1)return heroF(n);if(n.kind>2){static const int B[4]={S_cow_0_0_0,S_sheep_0_0_0,S_horse_0_0_0,S_chick_0_0_0};int d=n.dir==3;if(n.kind==5)return B[2]+d*3+(n.act==A_WALK?(int)(n.an*5)%3:1);bool e=n.act==A_SLEEP;return B[n.kind-3]+(e?8:0)+d*4+(n.act==A_WALK?(int)(n.an*5)%4:e?(std::min)(3,(int)(n.an*4))-(n.an>1?(int)(n.an*2)%2:0):0);}if(n.kind){int base=n.kind==1?(n.v&1?S_cat1_0_0:S_cat0_0_0):(n.v&1?S_dog1_0_0:S_dog0_0_0);if(n.act==A_SLEEP)return n.kind==1?(n.v&1?S_cat1_sleep:S_cat0_sleep):(n.v&1?S_dog1_sleep:S_dog0_sleep);f=n.act==A_WALK?(int)(n.an*7)%3:0;return base+n.dir*3+f;}
   static const int AX[3]={S_axe0_0_0,S_axe1_0_0,S_axe2_0_0},HM[3]={S_hammer0_0_0,S_hammer1_0_0,S_hammer2_0_0};
   if(n.act==A_CHOP||n.act==A_HAMMER){bool c=n.act==A_CHOP;float p=fmodf(n.an,c?.9f:.7f)/(c?.9f:.7f);f=p<.12f?5:p<.2f?5:p<.35f?4:p<.5f?3:p<.6f?1:0;return (c?AX:HM)[n.v]+n.dir*6+f;}
   int w0=S_w0_0_0+n.v*(S_w1_0_0-S_w0_0_0); if(n.v>=1&&n.v<3)w0=n.v==1?S_w1_0_0:S_w2_0_0; else if(n.v>=3)w0=S_w3_0_0+(n.v-3)*(S_w4_0_0-S_w3_0_0);
@@ -396,12 +457,13 @@ static void vines(const Obj&o){const Spr&q=SPR[o.spr];int l=o.x-q.ax,t=o.y-q.ay;
   auto leaf=[&](int x,int y,int w,int h,u32 k){for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)if(i>=0&&j>=0&&i<q.w&&j<q.h&&(ATL[(q.y+j)*ATLAS_W+q.x+i]>>24)>=250)rect(l+i,t+j,1,1,k);};
   for(int k=0;k*7<q.w-4;k++){u32 h=hsh(k+o.x,o.spr*7+5);float e=fabsf(k*7-q.w*.5f)/(q.w*.5f);int x=3+k*7+(int)(h%4),top=(int)(q.h*(.32f+.42f*e+((h>>8)%22)/100.f));
     for(int s=0;s<top;s++){int y=q.h-2-s;u32 r=hsh(s+k*97,o.x+3);if(s%5==0)x+=(int)(r%3)-1;leaf(x,y,1,1,c[2]);if(r%3==0&&(season||r%9==0)){int d=(r>>5)&1?1:-3;leaf(x+d,y-1,3,3,c[2]);leaf(x+d,y-1,3,2,c[(r>>7)&1]);leaf(x+d+(int)((r>>9)%2),y-1,1,1,c[3]);}}}}
-static void drawObj(const Obj&o){fx={o.kind!=1,o.back,o.y,o.kind==2?-1:o.spr};fx.v=hsh(o.x,91)>>4;if(o.kind>8){fx.on=false;if(o.kind==9)stool(o.x,o.y+1);else{pit(o.x,o.y);if(!fState)pitFront(o.x,o.y);}return;}if(o.kind==8){drawDeco((int)o.seed,o.x,o.y);fx.on=false;return;}if(o.kind==0&&isSway(o.spr)){int q=(swD+(int)(hsh(o.x,3)%4))&3;fx.s1=q==1||q==2;fx.s2=q==2||q==3;}switch(o.kind){case 7:if(o.seed<signT.size())drawRepo(signT[o.seed],o.x,o.y,houses[o.seed].plot,o.seed<markH.size()&&markH[o.seed]);break;case 5:drawSign(o.x,o.y);break;case 6:blit(fb,o.spr,o.x,o.y);drawXmas(o.x,o.y);break;case 1:if(fState&&o.x==hearthX)bigFire(o.x,o.y),pitFront(o.x,o.y);else blit(fb,S_fire0+(int)(simT*8)%5,o.x,o.y,1,true);break;case 2:blit(fb,S_fount0+(int)(simT*5+o.x)%3,o.x,o.y-(int)o.seed);break;case 3:blit(fb,o.spr,o.x,o.y,o.rev);clockHands(o.x,o.y-CLK);break;default:noLit=o.dark;blit(fb,o.spr,o.x,o.y,o.rev,false,o.seed);noLit=false;if(o.dark){fx.on=false;vines(o);}}fx.on=false;}
+static int bobK(){return (int)(simT/1.4f);} static int bob(const Obj&o){return (bobK()+o.x/50)&1;}
+static void drawObj(const Obj&o){fx={o.kind!=1,o.back,o.y,o.kind==2?-1:o.spr};fx.v=hsh(o.x,91)>>4;if(o.kind==12||o.kind==13||o.kind==16){if(o.kind==16&&o.spr<=S_d_st4)fx.lv=(int)o.seed;blit(fb,o.spr,o.x,o.kind==12?o.y-(int)o.seed:o.y+(o.kind==13?bob(o):0));fx.on=false;return;}if(o.kind==11||o.kind==17||o.kind==14||o.kind==15){fx.on=false;if(o.kind==14)mill(o.x);else if(o.kind==15)beam(o.x);else fence(o.x,o.y,(int)o.seed);return;}if(o.kind>8){fx.on=false;if(o.kind==9)stool(o.x,o.y+1);else{pit(o.x,o.y);if(!fState)pitFront(o.x,o.y);}return;}if(o.kind==8){drawDeco((int)o.seed,o.x,o.y);fx.on=false;return;}if(o.kind==0&&isSway(o.spr)){int q=(swD+(int)(hsh(o.x,3)%4))&3;fx.s1=q==1||q==2;fx.s2=q==2||q==3;}switch(o.kind){case 7:if(o.seed<signT.size())drawRepo(signT[o.seed],o.x,o.y,houses[o.seed].plot,o.seed<markH.size()&&markH[o.seed]);break;case 5:drawSign(o.x,o.y);break;case 6:blit(fb,o.spr,o.x,o.y);drawXmas(o.x,o.y);break;case 1:if(fState&&o.x==hearthX)bigFire(o.x,o.y),pitFront(o.x,o.y);else blit(fb,S_fire0+(int)(simT*8)%5,o.x,o.y,1,true);break;case 2:blit(fb,S_fount0+(int)(simT*5+o.x)%3,o.x,o.y-(int)o.seed);break;case 3:blit(fb,o.spr,o.x,o.y,o.rev);clockHands(o.x,o.y-CLK);break;default:noLit=o.dark;blit(fb,o.spr,o.x,o.y,o.rev,false,o.seed);noLit=false;if(o.dark){fx.on=false;vines(o);}}fx.on=false;}
 // duran nesneler arka plana bir kez cizilir; her karede yalnizca canlilar, ates, su ve isiklar cizilir
 static const int SK=4,SH=120; static std::vector<u32> sw[SK]; static std::vector<u8> swE[SK],swB;
 static bool isSway(int id){return isTree(id)||id==S_bedred||id==S_bedblue||id==S_bedwhite||id==S_bedpurple||id==S_bedorange||id==S_potsun;}
 static void icicles(const Obj&o){if(season)return;float f=o.spr==S_b_coral||o.spr==S_b_tan?.345f:o.spr==S_b_lilac||o.spr==S_b_gold?.48f:0;if(f==0||o.rev<1)return;const Spr&s=SPR[o.spr];int y=o.y-s.ay+(int)(s.h*f)+2;for(int i=3;i<s.w*6/10;i+=2+(int)(hsh(i,o.spr)%4)){int h=2+(int)(hsh(i,77+o.spr)%5);rect(o.x-s.ax+i,y,1,h,0xe6f2ff);rect(o.x-s.ax+i,y,2,h/2,0xc4dcf4);}}
-static bool isStatic(const Obj&o){return (o.kind==0||o.kind==3||o.kind==7||o.kind==8||o.kind==9)&&o.y<=HH-8;}
+static bool isStatic(const Obj&o){return (o.kind==0||o.kind==3||o.kind==7||o.kind==8||o.kind==9||o.kind==11||o.kind==12||o.kind==16)&&o.y<=HH-8;}
 static void bakeObjs(){if(bg.size()!=fb.size())return;std::vector<u32> b0=bg;std::vector<u8> e0=bgEm;bool flat=dayFlat();
   int bw=(W+31)/32,bh=(HH+31)/32;swB.assign(bw*bh,0);for(auto&o:objs)if(isStatic(o)&&isSway(o.spr)){const Spr&s=SPR[o.spr];for(int y=(std::max)(0,o.y-s.ay)>>5;y<=(o.y-s.ay+s.h*6/10)>>5&&y<bh;y++)for(int x=(std::max)(0,o.x-s.ax)>>5;x<=(o.x-s.ax+s.w)>>5&&x<bw;x++)swB[y*bw+x]=1;}
   for(int k=SK-1;k>=0;k--){bg=b0;bg.swap(fb);em=e0;clip={0,0,W,HH};swD=k;for(auto&o:objs)if(isStatic(o)){drawObj(o);icicles(o);}
@@ -438,6 +500,7 @@ static void frame(){
   static int bk=-1;if(bk!=blink()){bk=blink();if(season==0){if(lampX.size()>1)mark(lampX[0],HH-55,lampX.back()-lampX[0],18);for(auto&o:objs)if(o.kind==6)markSpr(o.spr,o.x,o.y);}}
   static int fk=-1,wk=-1; int f=(int)(simT*8),w=(int)(simT*5); for(auto&o:objs)if((o.kind==1&&f!=fk)||(o.kind==2&&w!=wk)){if(o.kind==1){if(fState&&o.x==hearthX)mark(o.x-58,o.y-104,116,112);else mark(o.x-10,o.y-34,20,36);}else markSpr(S_fount0,o.x,o.y-(int)o.seed);}; fk=f;wk=w;
   {static int fw=-1;int k=(int)(simT*12);if(k!=fw){fw=k;for(auto&g:flagV)mark(g.x-2,g.y-30,26,33);}}
+  for(auto&o:objs)if(o.kind>12&&o.kind<16){static int bk2=-1,mk2=-1,lk2=-1;if(o.kind==13){if(bk2!=bobK()){bk2=bobK();for(auto&p:objs)if(p.kind==13){const Spr&s=SPR[p.spr];mark(p.x-s.ax,p.y-s.ay,s.w,s.h+1);}}}else if(o.kind==14){if(mk2!=millK()){mk2=millK();mark(o.x-48,millY()-48,97,97);}}else if(lk2!=beamK()){lk2=beamK();mark(o.x-152,lampY()-20,304,40);}}
   if(focMark){focMark=false;mark(hearthX-60,HH-126,120,34);}{static int kb=0;int k=(int)(simT/7)&1;if(fState==1&&k!=kb){kb=k;mark(hearthX-54,HH-30,24,26);}}
   bool um=rain>.25f;static bool umb=false;if(skyMark){skyMark=false;mark(0,HH-256,W,226);}
   {if(pud.empty()||pud.back().first>W){pud.clear();for(int k=0;k*97+50<W-30;k++)pud.push_back({50+k*97+(int)(hsh(k,71)%50),HH-3-(int)(hsh(k,72)%5)});}int q=(int)(wet*8+.99f);if(q!=wetS||wet>.9f&&0){wetS=q;for(auto&p:pud)mark(p.first-14,p.second-3,28,7);}}
@@ -458,8 +521,8 @@ static void frame(){
   for(auto&r:dirty){clip=r;for(int y=r.t;y<r.b;y++){int q=y-(HH-SH);bool sv=q>=0&&!sw[swP].empty();memcpy(&fb[y*W+r.l],sv?&sw[swP][q*W+r.l]:&bg[y*W+r.l],(r.r-r.l)*4);memcpy(&em[y*W+r.l],sv?&swE[swP][q*W+r.l]:&bgEm[y*W+r.l],r.r-r.l);}
     sky(r);candle(r);if(wet>.02f)for(auto&q:pud){for(int j=-2;j<=2;j++){int w=(int)(12*sqrtf(1-j*j/6.5f)*(.5f+.5f*wet));rect(q.first-w,q.second+j,w*2,1,night?0x5a6a94:0x9cc0de,(int)(110*wet));}rect(q.first-5,q.second-1,6,1,0xf0f8ff,(int)(130*wet));}
     for(auto&q:prints){rect((int)q.x-1,(int)q.y,2,1,0x5f7396,(int)(120*(std::min)(1.f,q.t/6)));}
-    size_t a=0; bool sc=false; auto dyn=[&](const D&d){auto&n=npc[d.i];int x=(int)n.x,y=(int)n.y;if(x+40<r.l||x-40>r.r||y+8<r.t||y-70>r.b)return;if(cheerT>0&&n.act!=A_SIT&&n.act!=A_SLEEP)y-=(int)(fabsf(sinf(simT*9+n.v))*5);if(n.own==1){bool f=fState==1&&n.act==A_SIT;drawHero(d.s,x,y);if(f)book(x,y);}else blit(fb,d.s,x,y,1,false,(u32)n.v);if(fState&&n.act==A_SIT&&n.fs>0&&n.fs<4)stick(x,y);if(um&&!n.kind&&n.act!=A_HAMMER&&n.act!=A_CHOP&&!n.carry)umbrella(x,y-(n.act==A_SIT?-4:0),n.own?2:n.v);if(n.carry&&n.act!=A_HAMMER)blit(fb,S_log,x,y-25);};
-    for(auto&o:objs){if(isStatic(o))continue;const Spr&s=SPR[o.spr]; if(siteOn&&!sc&&o.y>site.b+1){scaffold();sc=true;} while(a<ds.size()&&ds[a].y<o.y)dyn(ds[a++]); if(o.kind==5||o.kind>8||(fState&&o.kind==1)||(o.x-s.ax<r.r&&o.x-s.ax+s.w>r.l&&o.y-s.ay-34<r.b&&o.y-s.ay+s.h>r.t))drawObj(o);}
+    size_t a=0; bool sc=false; auto dyn=[&](const D&d){auto&n=npc[d.i];int x=(int)n.x,y=(int)n.y;if(x+40<r.l||x-40>r.r||y+8<r.t||y-70>r.b)return;if(cheerT>0&&n.kind<3&&n.act!=A_SIT&&n.act!=A_SLEEP)y-=(int)(fabsf(sinf(simT*9+n.v))*5);if(n.own==1){bool f=fState==1&&n.act==A_SIT;drawHero(d.s,x,y);if(f)book(x,y);}else blit(fb,d.s,x,y,1,false,(u32)n.v);if(fState&&n.act==A_SIT&&n.fs>0&&n.fs<4)stick(x,y);if(um&&!n.kind&&n.act!=A_HAMMER&&n.act!=A_CHOP&&!n.carry)umbrella(x,y-(n.act==A_SIT?-4:0),n.own?2:n.v);if(n.carry&&n.act!=A_HAMMER)blit(fb,S_log,x,y-25);};
+    for(auto&o:objs){if(isStatic(o))continue;const Spr&s=SPR[o.spr]; if(siteOn&&!sc&&o.y>site.b+1){scaffold();sc=true;} while(a<ds.size()&&ds[a].y<o.y)dyn(ds[a++]); if(o.kind==5||(o.kind>8&&o.kind!=13)||(fState&&o.kind==1)||(o.x-s.ax<r.r&&o.x-s.ax+s.w>r.l&&o.y-s.ay-34<r.b&&o.y-s.ay+s.h+2>r.t))drawObj(o);}
     if(siteOn&&!sc)scaffold(); while(a<ds.size())dyn(ds[a++]);
     garland();
     for(auto&p:parts){bool sl=p.type==6||p.type==1;int x=sl?p.lx:(int)p.x,y=sl?p.ly:(int)p.y,R_=sl?5:24;if(x+R_<r.l||x-R_>r.r||y+R_<r.t||y-R_>r.b)continue;float q=p.t/p.life;switch(p.type){case 0:{float R=2+q*5.5f;u32 c=litC(p.c,x,y);int A0=(int)(120*(1-q)*(std::min)(1.f,p.t*3));for(int j=-8;j<=8;j++)for(int i=-8;i<=8;i++){float d=(i*i+j*j*1.3f)/(R*R);if(d<1){int A=(int)(A0*(1-d*d));if(A>3)rect(x+i,y+j,1,1,c,A);}}break;}case 1:{int z=p.lk&3;u32 c2=mul(0xff000000|p.c,190)&0xffffff;if(z==0){rect(x,y,3,1,p.c);rect(x+1,y+1,2,1,c2);}else if(z==1){rect(x,y,2,2,p.c);rect(x+1,y+1,1,1,c2);}else if(z==2){rect(x,y,1,3,p.c);rect(x+1,y+1,1,1,c2);}else{rect(x,y+1,3,1,p.c);rect(x,y,2,1,c2);}break;}

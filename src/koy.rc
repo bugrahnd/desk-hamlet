@@ -1,17 +1,21 @@
 #include <winresrc.h>
 1 ICON "../build/koy.ico"
 1 RCDATA "../build/atlas.bin"
+11 RCDATA "../build/reg1.bin"
+12 RCDATA "../build/reg2.bin"
+13 RCDATA "../build/reg3.bin"
+14 RCDATA "../build/reg4.bin"
 1 24 "koy.manifest"
 1 VERSIONINFO
-FILEVERSION 1,7,0,0
-PRODUCTVERSION 1,7,0,0
+FILEVERSION 2,0,0,0
+PRODUCTVERSION 2,0,0,0
 BEGIN
  BLOCK "StringFileInfo" BEGIN BLOCK "040904b0" BEGIN
   VALUE "FileDescription", "Desk Hamlet"
   VALUE "ProductName", "Desk Hamlet"
   VALUE "CompanyName", "bugrahnd"
-  VALUE "FileVersion", "1.7.0"
-  VALUE "ProductVersion", "1.7.0"
+  VALUE "FileVersion", "2.0.0"
+  VALUE "ProductVersion", "2.0.0"
   VALUE "OriginalFilename", "DeskHamlet.exe"
   VALUE "LegalCopyright", "Code: MIT, (c) 2026 bugrahnd. Art: see credits."
  END END

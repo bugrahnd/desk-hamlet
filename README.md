@@ -23,13 +23,16 @@ It starts as a tent in the forest. Every commit and every session with Claude Co
 ![A rainbow over the village](docs/rainbow.png)
 ![Northern lights over the snowy village](docs/aurora.png)
 
+**Beyond the village:** a farm, a harbour, a castle and an old town open one after another
+![The farm in autumn, the harbour at night, the castle in spring and the old town under snow](docs/regions.png)
+
 ## Download
 
 Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest), extract it to any folder, and run `DeskHamlet.exe`. There is nothing to install. The exe is not code-signed, so Windows may show a SmartScreen warning the first time.
 
 ## What it does
 
-- **Grows with your work.** 30 building stages. Everyone starts with a tent: effort and commit counts begin the day you install it.
+- **Grows with your work.** The village has 30 building stages, and four more regions follow with 12 stages each: a farm with animals and seasonal crops, a harbour with ships and a lighthouse, a castle, and an old town. After that, every 1,000 effort adds a decoration. Everyone starts with a tent: effort and commit counts begin the day you install it.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
 - **Follows the seasons.** Trees, grass, flowers, string lights and clothes change with the calendar, or you can pick a season yourself. Spring brings blossoms and butterflies, summer fireflies and apples, autumn falling leaves and pumpkins that glow at night, winter snow, colored lights and a snowman.
 - **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
@@ -44,7 +47,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 - **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Pick a small, medium or large village; each screen remembers its own size.
 - **Updates in one click.** It tells you when a new version is out and installs it when you say so.
 - **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house, the village fades when the mouse crosses it, and it hides when another app is full screen.
-- **Tiny.** Plain C++ and Win32, one exe of about 1.4 MB, roughly 10-20 MB of RAM.
+- **Tiny.** Plain C++ and Win32, one exe of about 2 MB, roughly 10-20 MB of RAM. Only the region on screen is loaded.
 
 Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
 
