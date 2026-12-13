@@ -32,7 +32,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 
 ### macOS (beta)
 
-Get `DeskHamlet-mac.zip` from the [2.1.0 beta](https://github.com/bugrahnd/desk-hamlet/releases/tag/v2.1.0-beta.1). It runs on macOS 11 or later, on Apple silicon and Intel.
+Get `DeskHamlet-mac.zip` from the [latest release](https://github.com/bugrahnd/desk-hamlet/releases/latest). It runs on macOS 11 or later, on Apple silicon and Intel.
 
 1. Unzip it and move **Desk Hamlet** to your Applications folder.
 2. Open it. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
@@ -50,13 +50,13 @@ The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd
 - **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
 - **Keeps the time.** Windows light up in the evening and go dark as the night goes on.
 - **Is yours.** Name your village, design your own villager (body, skin, hair, clothes) and pick a cat or dog that follows them around. Your villager helps with the building while you work with an AI tool.
-- **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. When the bell rings you earn effort and the break starts. Giving up costs nothing.
+- **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. On Windows it can also silence notifications during the round, so only the apps you allow get through. When the bell rings you earn effort and the break starts. Giving up costs nothing.
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
 - **Tells you who is waiting.** When Claude Code or Codex finishes a task, a green flag goes up on that project's house. When Claude Code needs your approval, the flag is orange. Notifications and a bell are optional.
 - **Opens your projects.** Hold Ctrl and click a house to open the project in the Claude or Codex app, VS Code, Cursor, Windsurf, Antigravity, a terminal tool such as Claude Code, Codex CLI, Gemini CLI or OpenCode, a plain terminal or its folder. Only what you have installed is offered. If a flag is up, it takes you to the window that is waiting.
 - **Reminds you of forgotten work.** A small mark on the sign means commits you have not pushed, or changes left uncommitted for a couple of hours. After 30 quiet days ivy grows on the house and its lights go out. Commit again and the villagers clean it up.
-- **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Pick a small, medium or large village; each screen remembers its own size.
+- **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Set its size from 75% to 300%; each screen remembers its own.
 - **Updates in one click.** It tells you when a new version is out and installs it when you say so.
 - **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe of about 2 MB, roughly 10-20 MB of RAM. Only the region on screen is loaded.
@@ -79,7 +79,7 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
-- **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak
+- **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak, and silence other apps' notifications during a round (Windows)
 - **Display:** season, position, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
 - **Projects:** every repository found, with commits since you installed the app and unsent work; add a repository from anywhere, or take one off the list; choose what Ctrl + click opens
 - **AI tools:** what is waiting for you, how to be told, what is tracked today, and a switch to turn tracking off

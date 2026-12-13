@@ -24,4 +24,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {name: windows, path: build/t}
-      - run: python tests\quiet_test.py real
+      - run: python -u tests\quiet_test.py real

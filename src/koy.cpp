@@ -15,7 +15,7 @@
 #include <stdio.h>
 #define VER L"2.1.0"
 #ifdef __APPLE__
-#define BETA L" beta 1"
+#define BETA L" beta 2"
 #else
 #define BETA L""
 #endif

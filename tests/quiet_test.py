@@ -11,7 +11,7 @@ public interface IQ{[PreserveSig]int Get([MarshalAs(UnmanagedType.LPWStr)]out st
 public class Q{public static string R(string n){var o=(IQ)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("f53321fa-34f8-4b7f-b9a3-361877cb94cf")));if(n!="")o.Put(n);string s;int h=o.Get(out s);return s??("error "+h.ToString("x"));}}
 '@
 [Q]::R("%s")'''
-def ps(n=''): return subprocess.run(['powershell', '-NoProfile', '-Command', PS % n], capture_output=True, text=True).stdout.strip()
+def ps(n=''): return subprocess.run(['powershell', '-NoProfile', '-Command', PS % n], capture_output=True, text=True, creationflags=0x08000000).stdout.strip()  # no console window: on a small screen it would cover the village and put it to sleep
 def mode(): return {'Unrestricted': '0', 'PriorityOnly': '1'}.get(ps().split('.')[-1], '?' + ps()) if real else open('mod.txt').read().strip()
 def setmode(m):
     if real: ps('Microsoft.QuietHoursProfile.' + ('PriorityOnly' if m == '1' else 'Unrestricted'))
@@ -28,7 +28,7 @@ def until(f, t=12):
         if f(): return True
         time.sleep(.15)
     return False
-def cmd(v): open('boy.txt', 'w').write(str(v)); until(lambda: not os.path.exists('boy.txt')); time.sleep(.5)
+def cmd(v): open('boy.txt', 'w').write(str(v)); print('command not read', v, flush=True) if not until(lambda: not os.path.exists('boy.txt')) else 0; time.sleep(.5)
 def sav(extra): open('koy.sav', 'w').write(f'koy 1\nbuilt 12\ntotal 99\nseeded 1\nkur {int(time.time())} 0\nbolge 0 0 0 0 0 0\nlang 2\ngunc 0 0 \n{extra}')
 def run(**k):
     if os.path.exists('durum.txt'): os.remove('durum.txt')
