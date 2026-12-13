@@ -66,6 +66,7 @@ try:
     time.sleep(6); print('rss KB, cpu, time:', subprocess.run(['ps', '-o', 'rss=,%cpu=,time=', '-p', str(p.pid)], capture_output=True, text=True).stdout.strip())
     print('\n'.join(subprocess.run(['footprint', str(p.pid)], capture_output=True, text=True).stdout.split('\n')[:8]))
     print(open(W + '/fps.txt').read()[-500:] if os.path.exists(W + '/fps.txt') else 'no fps.txt')
+    print('OLCUM', open(W + '/olcum.txt').read()[-900:]); print('YUK', subprocess.run('uptime; sysctl -n hw.ncpu; ps -Ao %cpu,comm -r | head -8', shell=True, capture_output=True, text=True).stdout)
     ok('still running', p.poll() is None, p.poll())
 finally: p.kill()
 print(open(W + '/koy.sav', encoding='utf8').read()[:1200] if os.path.exists(W + '/koy.sav') else 'no save')
