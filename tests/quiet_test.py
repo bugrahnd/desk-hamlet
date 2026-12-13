@@ -28,7 +28,7 @@ def until(f, t=12):
         if f(): return True
         time.sleep(.15)
     return False
-def cmd(v): open('boy.txt', 'w').write(str(v)); print('command not read', v, flush=True) if not until(lambda: not os.path.exists('boy.txt')) else 0; time.sleep(.5)
+def cmd(v): open('boy.tmp', 'w').write(str(v)); os.replace('boy.tmp', 'boy.txt'); print('command not read', v, flush=True) if not until(lambda: not os.path.exists('boy.txt')) else 0; time.sleep(.5)
 def sav(extra): open('koy.sav', 'w').write(f'koy 1\nbuilt 12\ntotal 99\nseeded 1\nkur {int(time.time())} 0\nbolge 0 0 0 0 0 0\nlang 2\ngunc 0 0 \n{extra}')
 def run(**k):
     if os.path.exists('durum.txt'): os.remove('durum.txt')

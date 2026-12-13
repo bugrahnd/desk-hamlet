@@ -26,8 +26,9 @@ def run(exe):
     q = subprocess.Popen([exe, '--bg'], cwd=B + '/cwd', env=env); 
     if not until(lambda: os.path.exists(B + '/cwd/durum.txt')): print('did not start', q.poll(), os.listdir(B + '/cwd'), os.listdir(L), flush=True)
     return q
-def cmd(v): put(B + '/cwd/boy.txt', str(v)); until(lambda: not os.path.exists(B + '/cwd/boy.txt')); time.sleep(.5)
-def remove(q): put(B + '/cwd/boy.txt', '45'); q.wait(20)
+def send(v): put(B + '/cwd/boy.tmp', str(v)); os.replace(B + '/cwd/boy.tmp', B + '/cwd/boy.txt') # never half written
+def cmd(v): send(v); until(lambda: not os.path.exists(B + '/cwd/boy.txt')); time.sleep(.5)
+def remove(q): send(45); q.wait(20)
 
 os.makedirs(L); os.makedirs(B + '/home', exist_ok=True)
 try:
@@ -35,7 +36,7 @@ try:
     if mac:
         A = B + '/Apps/Desk Hamlet.app'; X = A + '/Contents/MacOS/DeskHamlet'; put(A + '/Contents/Info.plist', open(R + '/src/mac/Info.plist', encoding='utf8').read()); os.makedirs(os.path.dirname(X)); shutil.copy2(src, X); os.makedirs(A + '/Contents/Resources'); [shutil.copy(f, d) for f in glob.glob(R + '/build/t/*.xz') + [R + '/build/t/koy.png'] for d in (A + '/Contents/Resources', os.path.dirname(X))]; put(B + '/Apps/Other.app/Contents/x')
         for f in ('Preferences/io.github.bugrahnd.deskhamlet.plist', 'Preferences/other.plist', 'Caches/io.github.bugrahnd.deskhamlet/a'): put(B + '/home/Library/' + f)
-        q = run(X); cmd(46); ok('set up: starts at login, village saved', auto() and os.path.exists(D + '/koy.sav')); remove(q)
+        q = run(X); cmd(46); ok('set up: starts at login, village saved', until(lambda: auto() and os.path.exists(D + '/koy.sav'))); remove(q)
         ok('app is gone, the one next to it stays', not os.path.exists(A) and os.path.exists(B + '/Apps/Other.app/Contents/x')); ok('data folder is gone', not os.path.exists(D) and os.path.exists(L)); ok('start entry is gone', not auto())
         ok('only its own preferences are gone', os.listdir(B + '/home/Library/Preferences') == ['other.plist'] and not os.listdir(B + '/home/Library/Caches'))
     else:

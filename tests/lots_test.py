@@ -10,9 +10,14 @@ def git(r, *a): subprocess.run(('git', '-C', K + '/' + r) + a, check=True, captu
 def commit(r, n=1, lines=1, f='a.txt'):
     for _ in range(n): open(f'{K}/{r}/{f}', 'a').write('x\n' * lines); git(r, 'add', '.'); git(r, 'commit', '-qm', 'c')
 def new(r, n=1): os.makedirs(K + '/' + r); git(r, 'init', '-q', '-b', 'main'); commit(r, n)
-def st():
-    try: return open('durum.txt', encoding='utf8').read()
-    except OSError: return ''
+def st(): # the app replaces this file ten times a second: try again when it is caught in between
+    for _ in range(40):
+        try:
+            s = open('durum.txt', encoding='utf8').read()
+            if 'mesaj=' in s: return s
+        except OSError: pass
+        time.sleep(.02)
+    return ''
 def lot(r): m = re.search(r'\{%s (-?\d+) (\d+) (\d+)\}' % re.escape(r), st()); return tuple(map(int, m.groups())) if m else None
 def ok(n, c):
     global bad
@@ -30,7 +35,7 @@ def run():
     if os.path.exists('durum.txt'): os.remove('durum.txt')
     q = subprocess.Popen([T + ('/T' if mac else '/T.exe'), '--bg'], env=dict(os.environ, HOME=H, USERPROFILE=win(H), KOYDURUM='1', KOYACIK='1', GIT_CONFIG_GLOBAL=os.devnull, CLAUDE_CONFIG_DIR='', CODEX_HOME='')); until(lambda: 'bolge=' in st()); return q
 def stop(q): q.kill(); q.wait(); time.sleep(.3)
-def cmd(v): open('boy.txt', 'w').write(str(v)); until(lambda: not os.path.exists('boy.txt')); time.sleep(.6)
+def cmd(v): open('boy.tmp', 'w').write(str(v)); os.replace('boy.tmp', 'boy.txt'); until(lambda: not os.path.exists('boy.txt')); time.sleep(.6)
 
 try:
     for r in ('web', 'motor', 'notlar'): new(r)
