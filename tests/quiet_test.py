@@ -32,7 +32,7 @@ def cmd(v): open('boy.txt', 'w').write(str(v)); print('command not read', v, flu
 def sav(extra): open('koy.sav', 'w').write(f'koy 1\nbuilt 12\ntotal 99\nseeded 1\nkur {int(time.time())} 0\nbolge 0 0 0 0 0 0\nlang 2\ngunc 0 0 \n{extra}')
 def run(**k):
     if os.path.exists('durum.txt'): os.remove('durum.txt')
-    q = subprocess.Popen([W + r'\T.exe', '--bg'], env=dict(os.environ, KOYDURUM='1', **({} if real else {'KOYSAHTE': '1'}), **k)); until(lambda: 'sus=' in st(), 20); return q
+    q = subprocess.Popen([W + r'\T.exe', '--bg'], env=dict(os.environ, KOYDURUM='1', KOYACIK='1', **({} if real else {'KOYSAHTE': '1'}), **k)); until(lambda: 'sus=' in st(), 20); return q
 saved = lambda: next((l.strip() for l in open('koy.sav', encoding='utf8') if l.startswith('sus ')), '')
 
 if real: print('start:', ps())
