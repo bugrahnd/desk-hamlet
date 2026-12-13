@@ -62,7 +62,7 @@ try:
     def ses(x): open(S + '/1.json', 'w').write(json.dumps(dict(pid=os.getpid(), sessionId='s1', cwd=G, kind='interactive', status=x)))
     ses('busy'); time.sleep(2); ses('waiting'); ok('flag when Claude waits', w('bekleyen=1 tur=2 ev=0'), st()); ses('busy'); ok('flag goes away', w('bekleyen=0'), st())
     B = H + '/baska/el'; os.makedirs(B + '/alt'); git('init', '-q', d=B); git('commit', '-q', '--allow-empty', '-m', 'x', d=B)
-    open(W + '/ekle.txt', 'w').write(B + '/alt'); cmd(6); ok('add a repo by hand from a subfolder', w('[el 0/1 m1]'), st())
+    open(W + '/ekle.txt', 'w').write((B + '/alt').replace('/', '\\')); cmd(6); ok('add a repo by hand from a subfolder', w('[el 0/1 m1]'), st())
     time.sleep(6); print('rss KB, cpu, time:', subprocess.run(['ps', '-o', 'rss=,%cpu=,time=', '-p', str(p.pid)], capture_output=True, text=True).stdout.strip())
     print('\n'.join(subprocess.run(['footprint', str(p.pid)], capture_output=True, text=True).stdout.split('\n')[:8]))
     print(open(W + '/fps.txt').read()[-500:] if os.path.exists(W + '/fps.txt') else 'no fps.txt')

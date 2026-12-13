@@ -4,6 +4,7 @@
 #import <CoreText/CoreText.h>
 #import <CoreServices/CoreServices.h>
 #import <UserNotifications/UserNotifications.h>
+#import <IOSurface/IOSurfaceObjC.h>
 #include <compression.h>
 #include <sys/sysctl.h>
 #include <mutex>
@@ -89,6 +90,8 @@ static KoyApp*app;
 @end
 static bool bundled(){return NSBundle.mainBundle.bundleIdentifier!=nil;}
 void mac_init(bool ui){@autoreleasepool{[NSApplication sharedApplication];[NSApp setActivationPolicy:ui?NSApplicationActivationPolicyAccessory:NSApplicationActivationPolicyProhibited];if(!ui)return;app=[KoyApp new];NSApp.delegate=app;
+  // arka plandaki uygulamalar yavaslatilir (App Nap); koy akici kalsin, bilgisayarin uykusu engellenmesin
+  static id act;act=[NSProcessInfo.processInfo beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep|NSActivityLatencyCritical reason:@"village animation"];
   // ad kutularinda kes/kopyala/yapistir calissin diye gorunmeyen Duzen menusu
   NSMenu*m=[NSMenu new],*q=[NSMenu new],*e=[[NSMenu alloc] initWithTitle:@"Edit"];NSMenuItem*i=[m addItemWithTitle:@"" action:nil keyEquivalent:@""];[q addItemWithTitle:@"Quit Desk Hamlet" action:@selector(terminate:) keyEquivalent:@"q"];i.submenu=q;i=[m addItemWithTitle:@"Edit" action:nil keyEquivalent:@""];i.submenu=e;
   [e addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];[e addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];[e addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];[e addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];[e addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];NSApp.mainMenu=m;
@@ -119,8 +122,11 @@ HWND__*mac_front(){@autoreleasepool{NSWindow*k=NSApp.active?NSApp.keyWindow:nil;
 static CGColorSpaceRef rgb(){static CGColorSpaceRef c=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);return c;}
 static CGImageRef img(const unsigned*px,int w,int h,bool alpha){CFDataRef d=CFDataCreate(0,(const UInt8*)px,(CFIndex)w*h*4);CGDataProviderRef p=CGDataProviderCreateWithCFData(d);CGImageRef i=CGImageCreate(w,h,8,32,w*4,rgb(),(CGBitmapInfo)(alpha?kCGImageAlphaPremultipliedFirst:kCGImageAlphaNoneSkipFirst)|kCGBitmapByteOrder32Little,p,0,false,kCGRenderingIntentDefault);CGDataProviderRelease(p);CFRelease(d);return i;}
 void mac_blit(HWND__*h,const unsigned*px,int w,int hh){if(!h->view)return;@autoreleasepool{CGImageRef i=img(px,w,hh,false);CALayer*l=VIEW(h).layer;[CATransaction begin];[CATransaction setDisableActions:YES];l.contentsScale=mac_scale(h);l.contents=(__bridge id)i;[CATransaction commit];CGImageRelease(i);}}
-void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float al,int x,int y,int w,int hh,bool half){if(!h||!h->win)return;@autoreleasepool{NSWindow*n=WIN(h);NSRect r=flip(x,y,w,hh);if(!NSEqualRects(r,n.frame))[n setFrame:r display:NO];CGImageRef i=img(px,W,H,true);CALayer*l=VIEW(h).layer;[CATransaction begin];[CATransaction setDisableActions:YES];
-  l.magnificationFilter=half&&n.backingScaleFactor<1.5?kCAFilterLinear:kCAFilterNearest;l.contentsRect=CGRectMake(vx/(CGFloat)W,0,vw/(CGFloat)W,1);l.contents=(__bridge id)i;l.opacity=al;[CATransaction commit];CGImageRelease(i);}}
+void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float al,int x,int y,int w,int hh,bool half){if(!h||!h->win)return;@autoreleasepool{NSWindow*n=WIN(h);NSRect r=flip(x,y,w,hh);if(!NSEqualRects(r,n.frame))[n setFrame:r display:NO];CALayer*l=VIEW(h).layer;
+  // uc yuzey sirayla kullanilir: ekrandakine dokunulmaz, kopya ve renk cevrimi masrafi olmaz
+  static NSMutableArray<IOSurface*>*sf;static int sw=0,k=0;if(!sf||sw!=W){sw=W;sf=[NSMutableArray new];CFTypeRef cs=CGColorSpaceCopyPropertyList(rgb());for(int q=0;q<3;q++){IOSurface*s=[[IOSurface alloc] initWithProperties:@{IOSurfacePropertyKeyWidth:@(W),IOSurfacePropertyKeyHeight:@(H),IOSurfacePropertyKeyBytesPerElement:@4,IOSurfacePropertyKeyPixelFormat:@((unsigned)'BGRA')}];if(!s){sf=nil;break;}if(cs)IOSurfaceSetValue((__bridge IOSurfaceRef)s,kIOSurfaceColorSpace,cs);[sf addObject:s];}if(cs)CFRelease(cs);if(!sf)return;}
+  IOSurface*i=nil;for(int q=0;q<3&&!i;q++){k=(k+1)%3;if(!sf[k].inUse)i=sf[k];}if(!i){k=(k+1)%3;i=sf[k];}[i lockWithOptions:0 seed:0];for(int y_=0;y_<H;y_++)memcpy((char*)i.baseAddress+y_*i.bytesPerRow,px+y_*W,W*4);[i unlockWithOptions:0 seed:0];[CATransaction begin];[CATransaction setDisableActions:YES];
+  l.magnificationFilter=half&&n.backingScaleFactor<1.5?kCAFilterLinear:kCAFilterNearest;l.contentsRect=CGRectMake(vx/(CGFloat)W,0,vw/(CGFloat)W,1);l.contents=i;l.opacity=al;[CATransaction commit];}}
 void mac_hand(bool on){if(on)[NSCursor.pointingHandCursor set];else [NSCursor.arrowCursor set];}
 void mac_grab(HWND__*h,bool on){if(h&&h->win)WIN(h).ignoresMouseEvents=!on;mac_hand(on);}
 void mac_setText(HWND__*h,const std::string&s){if(h&&h->kind==4&&h->view)@autoreleasepool{((NSTextField*)VIEW(h)).stringValue=S(s);}}
@@ -142,10 +148,16 @@ bool mac_over(const MacRect&m,double part){bool b=false;CGRect q=CGRectMake(m.l,
 static CTFontRef fontOf(const MacFont&f){static std::map<std::pair<int,int>,CTFontRef> m;CTFontRef&c=m[{f.px,f.kind}];if(!c){NSFont*n=nil;switch(f.kind){case 10:n=[NSFont fontWithName:@"Tahoma" size:f.px];break;case 11:n=[NSFont fontWithName:@"Tahoma-Bold" size:f.px];break;case 3:n=[NSFont fontWithName:@"Tahoma" size:f.px*.96];break;case 1:n=[NSFont systemFontOfSize:f.px*.94 weight:NSFontWeightSemibold];break;default:n=[NSFont systemFontOfSize:f.px*.94];}
   if(!n)n=f.kind==11?[NSFont boldSystemFontOfSize:f.px]:[NSFont systemFontOfSize:f.px];c=(CTFontRef)CFBridgingRetain(n);}return c;}
 static CFAttributedStringRef attr(const std::string&s,CTFontRef f,unsigned c){CGFloat k[4]={(c>>16&255)/255.,(c>>8&255)/255.,(c&255)/255.,1};CGColorRef q=CGColorCreate(rgb(),k);CFAttributedStringRef a=(CFAttributedStringRef)CFBridgingRetain([[NSAttributedString alloc] initWithString:S(s) attributes:@{(id)kCTFontAttributeName:(__bridge id)f,(id)kCTForegroundColorAttributeName:(__bridge id)q}]);CGColorRelease(q);return a;}
-static int lineH(CTFontRef f){return (int)ceil(CTFontGetAscent(f))+(int)ceil(CTFontGetDescent(f));}
-void mac_measure(const MacFont&f,const std::string&s,int&w,int&h){@autoreleasepool{CTFontRef q=fontOf(f);CFAttributedStringRef a=attr(s,q,0);CTLineRef l=CTLineCreateWithAttributedString(a);w=(int)ceil(CTLineGetTypographicBounds(l,0,0,0));h=lineH(q);CFRelease(l);CFRelease(a);}}
-void mac_text(unsigned*px,int W,int H,const MacRect&clip,const MacFont&fo,const std::string&s,MacRect&r,unsigned c,int fl){@autoreleasepool{CTFontRef f=fontOf(fo);int lh=lineH(f),as=(int)ceil(CTFontGetAscent(f)),w=r.r-r.l;CGContextRef g=0;
+static int ascOf(CTFontRef f,const MacFont&o){return o.kind>=10?o.px:(int)ceil(CTFontGetAscent(f));}
+static int lineH(CTFontRef f,const MacFont&o){if(o.kind>=10)return o.px+2;return (int)ceil(CTFontGetAscent(f))+(int)ceil(CTFontGetDescent(f));}
+void mac_measure(const MacFont&f,const std::string&s,int&w,int&h){@autoreleasepool{CTFontRef q=fontOf(f);CFAttributedStringRef a=attr(s,q,0);CTLineRef l=CTLineCreateWithAttributedString(a);w=(int)ceil(CTLineGetTypographicBounds(l,0,0,0));h=lineH(q,f);CFRelease(l);CFRelease(a);}}
+void mac_text(unsigned*px,int W,int H,const MacRect&clip,const MacFont&fo,const std::string&s,MacRect&r,unsigned c,int fl){@autoreleasepool{CTFontRef f=fontOf(fo);int lh=lineH(f,fo),as=ascOf(f,fo),w=r.r-r.l;CGContextRef g=0;
   if(px){g=CGBitmapContextCreate(px,W,H,8,W*4,rgb(),(CGBitmapInfo)kCGImageAlphaNoneSkipFirst|kCGBitmapByteOrder32Little);if(!g)return;CGContextClipToRect(g,CGRectMake(clip.l,H-clip.b,std::max(0,clip.r-clip.l),std::max(0,clip.b-clip.t)));CGContextSetShouldSmoothFonts(g,false);if(fo.kind>=10){CGContextSetShouldAntialias(g,false);CGContextSetShouldSubpixelPositionFonts(g,false);}}
+  // piksel yazi: her harf tam piksele oturur, araliklar yuvarlanir
+  if(fo.kind>=10){NSString*q=S(s);NSUInteger n=q.length;std::vector<UniChar> u(n+1);std::vector<CGGlyph> gl(n+1);std::vector<CGSize> ad(n+1);[q getCharacters:u.data() range:NSMakeRange(0,n)];CTFontRef e=f;CTFontGetGlyphsForCharacters(e,u.data(),gl.data(),n);CTFontGetAdvancesForGlyphs(e,kCTFontOrientationHorizontal,gl.data(),ad.data(),n);int x=r.l,y=r.t,mx=0;
+    if(g){CGFloat k[4]={(c>>16&255)/255.,(c>>8&255)/255.,(c&255)/255.,1};CGContextSetFillColorSpace(g,rgb());CGContextSetFillColor(g,k);}
+    for(NSUInteger i=0;i<n;i++){if(u[i]=='\n'){x=r.l;y+=lh;continue;}if(!gl[i])continue;if(g){CGPoint p={(CGFloat)x,(CGFloat)(H-y-as)};CTFontDrawGlyphs(e,&gl[i],&p,1,g);}x+=(int)floor(ad[i].width+.5);mx=std::max(mx,x-r.l);}
+    if(g)CGContextRelease(g);if(fl&32){r.r=r.l+mx;r.b=y+lh;}return;}
   int y=r.t,mw=0;auto put=[&](CTLineRef l){double lw=CTLineGetTypographicBounds(l,0,0,0);mw=std::max(mw,(int)ceil(lw));if(g){double x=r.l+(fl&1?floor((w-lw)/2):fl&2?w-ceil(lw):0);int base=fl&4?r.t+(r.b-r.t-lh)/2+as:y+as;CGContextSetTextPosition(g,x,H-base);CTLineDraw(l,g);}y+=lh;};
   if(fl&4){CFAttributedStringRef a=attr(s,f,c);CTLineRef l=CTLineCreateWithAttributedString(a);
     if(fl&8&&!(fl&32)&&CTLineGetTypographicBounds(l,0,0,0)>w+1){CFAttributedStringRef e=attr("\u2026",f,c);CTLineRef k=CTLineCreateWithAttributedString(e),t=CTLineCreateTruncatedLine(l,std::max(1,w),kCTLineTruncationEnd,k);if(t){CFRelease(l);l=t;}CFRelease(k);CFRelease(e);}
