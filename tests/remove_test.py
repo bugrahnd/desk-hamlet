@@ -27,7 +27,7 @@ def run(exe):
 def cmd(v): put(B + '/cwd/boy.txt', str(v)); until(lambda: not os.path.exists(B + '/cwd/boy.txt')); time.sleep(.5)
 def remove(q): put(B + '/cwd/boy.txt', '45'); q.wait(20)
 
-os.makedirs(L); os.makedirs(B + '/home')
+os.makedirs(L); os.makedirs(B + '/home', exist_ok=True)
 try:
     src = R + '/build/t/' + ('T' if mac else 'T.exe')
     if mac:
