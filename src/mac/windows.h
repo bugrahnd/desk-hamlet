@@ -160,3 +160,6 @@ static inline BOOL PeekMessageW(MSG*m,void*,int,int,int){return w_peek(m);} stat
 static inline void ShellExecuteW(HWND,const wchar_t*,const wchar_t*f,const wchar_t*,const wchar_t*,int){std::wstring s=f;mac_open(s.find(L"://")!=std::wstring::npos?w_u8(s):w_path(s));}
 static inline void PlaySoundW(const wchar_t*p,void*,int){if(!p){mac_play(0,0);return;}DWORD n;memcpy(&n,(const char*)p+4,4);mac_play(p,n+8);}
 extern std::vector<std::wstring> w_args; static inline LPWSTR*CommandLineToArgvW(int,int*c){static std::vector<wchar_t*> v;v.clear();for(auto&a:w_args)v.push_back(&a[0]);*c=(int)v.size();return v.data();} static inline int GetCommandLineW(){return 0;}
+#include <mach-o/dyld.h>
+static inline DWORD GetModuleFileNameW(HINSTANCE,wchar_t*b,DWORD n){char p[PATH_MAX],r[PATH_MAX];uint32_t z=sizeof p;if(_NSGetExecutablePath(p,&z)||!realpath(p,r))return 0;std::wstring w=w_wpath(r);if(w.size()+1>n)return 0;wcscpy(b,w.c_str());return (DWORD)w.size();}
+#define DIR koyDIR // <dirent.h> ayni adi kullaniyor
