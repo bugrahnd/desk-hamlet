@@ -2,7 +2,7 @@
 #pragma once
 namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
-enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP};
+enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON};
 enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL};
 enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD};
 static HWND hA=0,hP=0,hE[3]={0};
@@ -295,8 +295,10 @@ static void draw(){
     const wchar_t*M[]={T_(L"Otomatik",L"Automatic"),T_(L"Kış",L"Winter"),T_(L"İlkbahar",L"Spring"),T_(L"Yaz",L"Summer"),T_(L"Sonbahar",L"Autumn")},*K[]={T_(L"Solda",L"Left"),T_(L"Ortada",L"Center"),T_(L"Sağda",L"Right")},*Z[]={T_(L"Her zaman",L"Always"),T_(L"Yalnızca masaüstünde",L"Only on the desktop")};
     title(NT[2],T_(L"Köyün nerede, ne zaman ve nasıl görüneceğini seç.",L"Choose where, when and how your hamlet appears."));
     struct{int ic;const wchar_t*t,*s,**l;int n,c,id;}Q[]={{I_EYE,T_(L"Ne zaman görünsün?",L"When to show"),T_(L"Masaüstü seçiliyse, önüne pencere gelince gizlenir",L"On the desktop, it hides behind windows"),Z,2,deskOnly,VIS},{I_PIN,T_(L"Konum",L"Position"),T_(L"Görev çubuğunun hangi tarafında dursun",L"Which side of the taskbar it sits on"),K,3,pos,POS},{season?I_SCAN+season:I_SNOW,T_(L"Mevsim",L"Season"),T_(L"Otomatik, takvime uyar",L"Automatic follows the calendar"),M,5,seasonOpt,SEASON}};
-    int H=P(78);panel(x,y,w,5*H);
-    for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
+    if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,(nm>1?6:5)*H);
+    for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
+      if(q.id==POS&&nm>1){wstring N_[6];const wchar_t*L[6];for(int i=0;i<nm;i++){N_[i]=(nm<4?wstring(T_(L"Ekran ",L"Screen ")):wstring())+std::to_wstring(i+1)+(mons[i].prim?T_(L" (ana)",L" (main)"):L"");L[i]=N_[i].c_str();}
+        int mw=segW(L,nm);rowT(I_SCREEN,T_(L"Monitör",L"Monitor"),monLost?T_(L"Seçtiğin ekran takılı değil, köy ana ekranda bekliyor",L"Your chosen screen is unplugged, so it waits on the main one"):T_(L"Köyün duracağı ekran, soldan sağa",L"The screen it lives on, from left to right"),H,mw);seg(L,nm,monNow,MON,R-pad-mw,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;}
   else if(page==3){
@@ -374,6 +376,7 @@ static void act(int id,int a){
     case BODY:look.body=a;redo=true;break;case SKIN:look.skin=a;redo=true;break;case HAIR:look.hair=a;redo=true;break;case HAIRCOL:look.hairC=a;redo=true;break;
     case SHIRT:look.shirt=a;redo=true;break;case PANTS:look.pants=a;redo=true;break;case PET:look.pet=a;redo=true;break;case SEASON:seasonOpt=a;redo=true;break;
     case POS:pos=a;place();break;
+    case MON:moveMon(a);break;
     case VIS:deskOnly=a!=0;if(!deskOnly)tucked=false;break;
     case FPS:fpsOpt=a;break;
     case FSTEP:{int i=a/2,d=a&1?1:-1;if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
@@ -430,7 +433,7 @@ static bool key(const MSG&m){
   return false;}
 
 // --- simge menusu: koyu, ikonlu ---
-enum{M_OPEN=1,M_FOCUS,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
+enum{M_OPEN=1,M_FOCUS,M_MON,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
 struct Item{int ic;u32 col;wstring t;int id;bool on;};
 static vector<Item> items; static int sel=-1;
 static int itemY(int k){int y=P(6);for(int i=0;i<k;i++)y+=!items[i].id?P(11):items[i].id==M_OPEN?P(64):P(36);return y;}
@@ -442,7 +445,8 @@ static void fill(){
     {I_EYE,SUB,paused?T_(L"Köyü göster",L"Show the hamlet"):T_(L"Köyü gizle",L"Hide the hamlet"),M_PAUSE,false},
     {I_SCREEN,SUB,T_(L"Yalnızca masaüstünde göster",L"Only show on the desktop"),M_DESK,deskOnly},
     {I_SELF,SUB,T_(L"Köyü kişiselleştir",L"Personalize"),M_SELF,false},{I_BOOK,SUB,T_(L"Projeler",L"Projects"),M_PROJ,false},{I_GEAR,SUB,T_(L"Ayarlar",L"Settings"),M_SET,false},sep,
-    {I_BUG,SUB,T_(L"Hata bildir",L"Report a bug"),M_BUG,false},{I_DOOR,RED,T_(L"Çıkış",L"Exit"),M_EXIT,false}};}
+    {I_BUG,SUB,T_(L"Hata bildir",L"Report a bug"),M_BUG,false},{I_DOOR,RED,T_(L"Çıkış",L"Exit"),M_EXIT,false}};
+  findMon();if(mons.size()>1)items.insert(items.begin()+4,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});}
 static void drawPop(int w,int h){
   cv=&pop;size(pop,w,h);setClip(0,0,w,h);fr(0,0,w,h,0x2e1f18);fr(0,0,P(42),h,0x3a271d);{int u=U();fr(0,0,w,u,WOOD);fr(0,h-u,w,u,WOODE);fr(0,0,u,h,WOOD);fr(w-u,0,u,h,WOODE);}
   for(size_t i=0;i<items.size();i++){auto&t=items[i];int y=itemY((int)i),u=U();bool on=(int)i==sel;
@@ -455,7 +459,7 @@ static void drawPop(int w,int h){
     text(t.t,P(54),y,w-P(92),P(36),14,TEXT);if(t.on){int X=w-P(30),Y=y+P(17);for(int k=0;k<3;k++)fr(X+k*u,Y+k*u,u,2*u,ACC);for(int k=0;k<4;k++)fr(X+(3+k)*u,Y+(1-k)*u,u,2*u,ACC);}}}
 static void choose(int id){
   if(hP)DestroyWindow(hP);
-  switch(id){case M_OPEN:show();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
+  switch(id){case M_OPEN:show();break;case M_MON:moveMon((monNow+1)%(int)mons.size());dirty_();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
 static LRESULT CALLBACK pProc(HWND h,UINT m,WPARAM w,LPARAM l){
   switch(m){
   case WM_PAINT:{PAINTSTRUCT p;HDC d=BeginPaint(h,&p);RECT r;GetClientRect(h,&r);UINT o=dpi,q=GetDpiForWindow(h);if(q)dpi=q;drawPop(r.right,r.bottom);dpi=o;BitBlt(d,0,0,r.right,r.bottom,pop.dc,0,0,SRCCOPY);EndPaint(h,&p);return 0;}

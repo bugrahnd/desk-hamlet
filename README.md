@@ -38,6 +38,7 @@ Get the zip from the [latest release](https://github.com/bugrahnd/desk-hamlet/re
 - **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. When the bell rings you earn effort and the break starts. Giving up costs nothing.
 - **Celebrates with you.** Villagers jump for joy when you commit.
 - **Sits in your desktop.** Sun-driven shadows, rim light and outlines, a misty forest behind the town, glowing lamps at night, and a subtle tint picked up from whatever is on screen behind it.
+- **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns.
 - **Stays out of the way.** Clicks pass through, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe of about 1.4 MB, roughly 10-20 MB of RAM.
 
@@ -58,7 +59,7 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
 - **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak
-- **Display:** season, position, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
+- **Display:** season, position, monitor, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
 - **Projects:** every repository found, with commit counts
 - **AI tools:** what is tracked today, and a switch to turn tracking off
 - **Settings:** hide the hamlet, start with Windows, language (English or Turkish)
