@@ -1,9 +1,17 @@
 #pragma once
 // Koyun ise yarayan kismi: kim seni bekliyor, projeyi acma, unutulan isler, guncelleme.
+#ifdef __APPLE__
+#include <spawn.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
+extern char**environ;
+#else
 #include <tlhelp32.h>
 #include <winhttp.h>
 #include <bcrypt.h>
 #include <shobjidl.h>
+#endif
 static void ui_dirty();
 
 // --- kucuk json okuyucu: "anahtar":"deger" ------------------------------------------------
@@ -21,12 +29,16 @@ struct Wait{ULONGLONG id;wstring dir,name;const wchar_t*tool;vector<DWORD> host;
 static void flagsUp(){flagV.clear();if(ntOn)for(auto&w:waits){int h=houseOf(repoOf(w.dir));const Obj*b=0;if(h<0)for(auto&o:objs)if(o.spr==S_board)b=&o;if(h<0&&!b)continue;int x=h<0?b->x:houses[h].x,k=w.kind;bool dup=false;for(auto&f:flagV)if(f.x==x){f.k=(std::max)(f.k,k);dup=true;}if(!dup)roofFlag(h<0?(int)S_board:houses[h].spr,x,h<0?b->y:HH-13,k);}full=true;}
 struct Ses{ULONGLONG f,ft,id;int st;ULONGLONG since;wstring dir;bool on;}; static vector<Ses> sess;
 // oturumun icinde calistigi pencereyi bulmak icin ata surecler, en yakindan uzaga
+#ifdef __APPLE__
+#include "mac/live_mac.h"
+#else
 static vector<DWORD> parents(DWORD pid){vector<DWORD> v;if(!pid)return v;HANDLE s=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);if(s==INVALID_HANDLE_VALUE)return v;struct P{DWORD id,up;bool stop;};vector<P> a;PROCESSENTRY32W e={sizeof e};if(Process32FirstW(s,&e))do a.push_back({e.th32ProcessID,e.th32ParentProcessID,!_wcsicmp(e.szExeFile,L"explorer.exe")||!_wcsicmp(e.szExeFile,L"services.exe")||!_wcsicmp(e.szExeFile,L"svchost.exe")});while(Process32NextW(s,&e));CloseHandle(s);
   for(int k=0;k<10&&pid;k++){const P*f=0;for(auto&p:a)if(p.id==pid)f=&p;if(!f||f->stop||std::find(v.begin(),v.end(),pid)!=v.end())break;v.push_back(pid);pid=f->up;}return v;}
 struct FindW_{DWORD pid;HWND h;};
 static BOOL CALLBACK winP(HWND h,LPARAM l){auto*f=(FindW_*)l;DWORD p=0;GetWindowThreadProcessId(h,&p);if(p!=f->pid||!IsWindowVisible(h)||GetWindow(h,GW_OWNER)||GetWindowTextLengthW(h)==0||GetWindowLongW(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW)return TRUE;f->h=h;return FALSE;}
 static HWND hostWin(const vector<DWORD>&v){for(DWORD p:v){FindW_ f={p,0};EnumWindows(winP,(LPARAM)&f);if(f.h)return f.h;}return 0;}
 static bool hostFront(const vector<DWORD>&v){DWORD p=0;HWND h=GetForegroundWindow();if(h)GetWindowThreadProcessId(h,&p);return p&&std::find(v.begin(),v.end(),p)!=v.end();}
+#endif
 static void waitDrop(ULONGLONG id){size_t n=waits.size();waits.erase(std::remove_if(waits.begin(),waits.end(),[&](const Wait&w){return w.id==id;}),waits.end());if(n!=waits.size()){flagsUp();if(ballId==id)ballId=0;tray(NIM_MODIFY);ui_dirty();}}
 static wstring waitText(const Wait&w){return wstring(w.tool)+(w.kind==2?T_(L" onayını bekliyor",L" needs your approval"):T_(L" işini bitirdi",L" has finished"));}
 static void waitUp(ULONGLONG id,const wstring&dir,const wchar_t*tool,DWORD pid,int kind,ULONGLONG ms){if(dir.empty())return;Wait w;w.id=id;w.dir=dir;w.tool=tool;w.kind=kind;w.t=GetTickCount64();w.seen=0;w.host=parents(pid);int r=repoOf(dir);wstring d=low(dir);w.name=r>=0?repos[r].name:dir.substr(dir.find_last_of(L"\\/")+1);
@@ -51,6 +63,9 @@ static void waitTick(){for(size_t i=waits.size();i-->0;){auto&w=waits[i];ULONGLO
 
 // --- projeyi acma --------------------------------------------------------------------------
 // kurulu olanlar listelenir: editorler, klasorle acilabilen uygulamalar, terminal araclari
+#ifdef __APPLE__
+#include "mac/live_mac2.h"
+#else
 struct Op{wstring id,name,exe;int kind;}; static vector<Op> ops; // 0 editor 1 uygulama baglantisi 2 terminal araci 3 ic secenek
 static bool onDisk(const wstring&p){WIN32_FIND_DATAW f;HANDLE h=FindFirstFileW(p.c_str(),&f);if(h==INVALID_HANDLE_VALUE)return false;FindClose(h);return !(f.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY);}
 static wstring envS(const wchar_t*n){vector<wchar_t> b(32767);DWORD k=GetEnvironmentVariableW(n,b.data(),32767);return k&&k<32767?wstring(b.data(),k):L"";}
@@ -67,6 +82,7 @@ static void findOps(){ops.clear();static const struct{const wchar_t*id,*reg,*n;}
 static void openTerm(const wstring&d,const wstring&exe){wstring sys;{wchar_t b[MAX_PATH];GetSystemDirectoryW(b,MAX_PATH);sys=b;}wstring w=envS(L"LOCALAPPDATA"),c=sys+L"\\cmd.exe",k=L"/k \"\""+exe+L"\"\"";if(!w.empty())w+=L"\\Microsoft\\WindowsApps\\wt.exe";
   if(!w.empty()&&onDisk(w)&&(INT_PTR)ShellExecuteW(0,L"open",w.c_str(),(L"-d ."+(exe.empty()?L"":L" \""+c+L"\" /k \""+exe+L"\"")).c_str(),d.c_str(),SW_SHOWNORMAL)>32)return;
   if(exe.empty())ShellExecuteW(0,L"open",(sys+L"\\WindowsPowerShell\\v1.0\\powershell.exe").c_str(),0,d.c_str(),SW_SHOWNORMAL);else ShellExecuteW(0,L"open",c.c_str(),k.c_str(),d.c_str(),SW_SHOWNORMAL);}
+#endif
 static wstring urlEnc(const wstring&s){wstring o;for(unsigned char c:u8s(s)){if(isalnum(c)||c=='-'||c=='_'||c=='.'||c=='~')o+=(wchar_t)c;else{wchar_t b[4];swprintf(b,4,L"%%%02X",c);o+=b;}}return o;}
 static int opNow(){if(ops.empty())findOps();for(size_t i=0;i<ops.size();i++)if(openBy==ops[i].id)return (int)i;return 0;}
 static void openDir(const wstring&d){
@@ -74,12 +90,22 @@ static void openDir(const wstring&d){
   if(getenv("KOYAC")){if(FILE*f=fopen("ac.txt","a")){if(ops.empty())findOps();fprintf(f,"%s | %s\n",u8s(ops[opNow()].id).c_str(),u8s(d).c_str());fclose(f);}return;}
 #endif
   DWORD a=GetFileAttributesW(d.c_str());if(a==INVALID_FILE_ATTRIBUTES||!(a&FILE_ATTRIBUTE_DIRECTORY))return;const Op o=ops[opNow()];wstring id=o.id;
+#ifdef __APPLE__
+  if(o.kind==0){mac_openWith(w_path(o.exe),w_path(d));return;}
+#else
   if(o.kind==0){ShellExecuteW(0,L"open",o.exe.c_str(),(L"\""+d+L"\"").c_str(),0,SW_SHOWNORMAL);return;}
-  if(o.kind==1){ShellExecuteW(0,L"open",(o.exe+urlEnc(d)).c_str(),0,0,SW_SHOWNORMAL);return;}
+#endif
+  if(o.kind==1){ShellExecuteW(0,L"open",(o.exe+urlEnc(OS_(d,w_u16(w_path(d))))).c_str(),0,0,SW_SHOWNORMAL);return;}
   if(o.kind==2){openTerm(d,o.exe);return;}
   if(id==L"term"){openTerm(d,L"");return;}
   ShellExecuteW(0,L"explore",d.c_str(),0,0,SW_SHOWNORMAL);}
-static void waitGo(ULONGLONG id){for(auto&w:waits)if(w.id==id){Wait q=w;waitDrop(id);HWND h=hostWin(q.host);if(h){if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}else{if(openBy==L"off")ShellExecuteW(0,L"explore",q.dir.c_str(),0,0,SW_SHOWNORMAL);else openDir(q.dir);}return;}}
+static void waitGo(ULONGLONG id){for(auto&w:waits)if(w.id==id){Wait q=w;waitDrop(id);
+#ifdef __APPLE__
+    if(!mac_activate(w_ids(q.host))){
+#else
+    HWND h=hostWin(q.host);if(h){if(IsIconic(h))ShowWindow(h,SW_RESTORE);SetForegroundWindow(h);}else{
+#endif
+      if(openBy==L"off")ShellExecuteW(0,L"explore",q.dir.c_str(),0,0,SW_SHOWNORMAL);else openDir(q.dir);}return;}}
 static const Wait* waitAt(int house){const Wait*b=0;for(auto&w:waits)if(houseOf(repoOf(w.dir))==house&&(!b||w.kind>b->kind||(w.kind==b->kind&&w.t>b->t)))b=&w;return b;}
 // ev: once bekleyen is, yoksa proje. -2: pano (evi olmayan projelerin bekleyenleri)
 static void houseGo(int i){const Wait*w=waitAt(i==-2?-1:i);if(w){waitGo(w->id);return;}if(i>=0&&i<(int)rank_.size()&&openBy!=L"off")openDir(rdir(repos[rank_[i]]));}
@@ -90,6 +116,9 @@ static bool forgot(const Repo&r){long long n=_time64(0);return (r.ahead>0&&n-r.a
 static bool vined(const Repo&r){return (cleanT>0&&r.path==cleanP)||oldRepo(r);}
 static bool marksUp(){vector<u8> v,m;for(size_t i=0;i<rank_.size()&&i<PLOT_N;i++){auto&r=repos[rank_[i]];v.push_back(markOn&&vined(r));m.push_back(markOn&&forgot(r));}if(v==vineH&&m==markH)return false;vineH=v;markH=m;return true;}
 static wstring gitText(const Repo&r){wstring s;if(r.ahead>0)s=std::to_wstring(r.ahead)+T_(L" commit gönderilmedi",r.ahead==1?L" commit not pushed":L" commits not pushed");if(r.dirty>0)s+=(s.empty()?L"":L" · ")+std::to_wstring(r.dirty)+T_(L" dosya commit bekliyor",r.dirty==1?L" file not committed":L" files not committed");return s;}
+#ifdef __APPLE__
+#include "mac/live_mac3.h"
+#else
 static wstring findGit(){wchar_t b[32767];DWORD n=GetEnvironmentVariableW(L"PATH",b,32767);wstring p=n&&n<32767?b:L"";size_t i=0;while(i<p.size()){size_t e=p.find(L';',i);if(e==wstring::npos)e=p.size();wstring d=p.substr(i,e-i);i=e+1;if(d.size()>3&&d[1]==':'&&d[2]=='\\'){wstring f=d+(d.back()=='\\'?L"git.exe":L"\\git.exe");if(GetFileAttributesW(f.c_str())!=INVALID_FILE_ATTRIBUTES)return f;}}
   n=GetEnvironmentVariableW(L"ProgramFiles",b,32767);if(n&&n<32767){wstring f=wstring(b)+L"\\Git\\cmd\\git.exe";if(GetFileAttributesW(f.c_str())!=INVALID_FILE_ATTRIBUTES)return f;}return L"";}
 static bool runGit(const wstring&dir,const wchar_t*args,std::string&out){out.clear();SECURITY_ATTRIBUTES sa={sizeof sa,0,TRUE};HANDLE r,w;if(!CreatePipe(&r,&w,&sa,0))return false;SetHandleInformation(r,HANDLE_FLAG_INHERIT,0);HANDLE nul=CreateFileW(L"NUL",GENERIC_READ|GENERIC_WRITE,3,&sa,OPEN_EXISTING,0,0);
@@ -97,6 +126,7 @@ static bool runGit(const wstring&dir,const wchar_t*args,std::string&out){out.cle
   bool ok=CreateProcessW(gitExe.c_str(),cl.data(),0,0,TRUE,CREATE_NO_WINDOW|IDLE_PRIORITY_CLASS,0,0,&si,&pi)!=0;CloseHandle(w);CloseHandle(nul);if(!ok){CloseHandle(r);return false;}ULONGLONG t=GetTickCount64();bool end=false;
   while(!end){DWORD a=0;if(!PeekNamedPipe(r,0,0,0,&a,0))break;if(a){char b[4096];DWORD g=0;if(!ReadFile(r,b,sizeof b,&g,0))break;out.append(b,g);}else{if(WaitForSingleObject(pi.hProcess,40)==WAIT_OBJECT_0&&(!PeekNamedPipe(r,0,0,0,&a,0)||!a))end=true;}if(GetTickCount64()-t>30000||out.size()>(1<<20)){TerminateProcess(pi.hProcess,1);ok=false;break;}}
   WaitForSingleObject(pi.hProcess,2000);DWORD code=1;GetExitCodeProcess(pi.hProcess,&code);CloseHandle(pi.hProcess);CloseHandle(pi.hThread);CloseHandle(r);return ok&&code==0;}
+#endif
 static DWORD WINAPI gitT(void*q){auto*v=(vector<wstring>*)q;SetThreadPriority(GetCurrentThread(),THREAD_MODE_BACKGROUND_BEGIN);if(gitExe.empty())gitExe=findGit();vector<GRes> o;if(!gitExe.empty())for(auto&p:*v){GRes g={p,0,0,0};wstring d=p.substr(0,p.size()-5);std::string cfg,s;readFrom(p+L"\\config",0,cfg);
     // depo kendi filtre programini tanimliyorsa status calistirilmaz: taramada rastlanan bir depo program baslatamasin
     std::string cw;readFrom(p+L"\\config.worktree",0,cw);cfg+=cw;for(auto&c:cfg)c=(char)tolower(c);bool safe=cfg.find("[filter")==std::string::npos&&cfg.find("[include")==std::string::npos&&cfg.find("promisor")==std::string::npos;
@@ -122,8 +152,12 @@ static void repoAdd(const wstring&dir){wstring g=gitOf(dir);if(g.empty()){say(T_
   else{Repo n;n.path=g;n.name=nameOf(g);if(n.name.empty()||n.name.back()==':')n.name=g.substr(0,2);n.man=1;n.net=isNet(g);n.up=true;int c,m;long long l;readRepo(n,0,c,m,l);n.hist=c;n.act=l;n.last=now;repos.push_back(n);r=&repos.back();}
   wstring nm=r->name;rankRepos();if(hV)rebuild();save();say(nm+T_(L" eklendi. Bundan sonraki commit'leri sayılacak.",L" added. Commits count from now on."),false);}
 static void repoHide(int i){if(i<0||i>=(int)repos.size())return;auto&r=repos[i];r.man=-1;wstring nm=r.name;rankRepos();if(hV)rebuild();save();say(nm+T_(L" listeden çıktı. \"Repo ekle\" ile geri getirebilirsin.",L" was taken off the list. Use Add repo to bring it back."),false);}
+#ifdef __APPLE__
+static void repoPick(HWND o){if(InterlockedExchange(&picking,1))return;mac_pick(o,u8s(T_(L"Git projenin klasörünü seç",L"Choose your git project folder")),[](const std::string&p){picking=0;if(!p.empty())PostMessageW(hMain,WM_APP+6,0,(LPARAM)new wstring(w_wpath(p)));});}
+#else
 static DWORD WINAPI pickT(void*o){CoInitializeEx(0,COINIT_APARTMENTTHREADED|COINIT_DISABLE_OLE1DDE);IFileOpenDialog*d=0;if(SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog,0,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&d)))){DWORD f=0;d->GetOptions(&f);d->SetOptions(f|FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST);d->SetTitle(T_(L"Git projenin klasörünü seç",L"Choose your git project folder"));IShellItem*i=0;if(SUCCEEDED(d->Show((HWND)o))&&SUCCEEDED(d->GetResult(&i))){LPWSTR p=0;if(SUCCEEDED(i->GetDisplayName(SIGDN_FILESYSPATH,&p))){PostMessageW(hMain,WM_APP+6,0,(LPARAM)new wstring(p));CoTaskMemFree(p);}i->Release();}d->Release();}CoUninitialize();InterlockedExchange(&picking,0);return 0;}
 static void repoPick(HWND o){if(InterlockedExchange(&picking,1))return;HANDLE h=CreateThread(0,0,pickT,o,0,0);if(h)CloseHandle(h);else picking=0;}
+#endif
 // ag surucusundeki depolar: ulasilabilir mi, arka planda bakilir ki kopuk bir surucu koyu dondurmasin
 static vector<std::pair<wstring,bool>> netR; static volatile LONG netBusy=0;
 static DWORD WINAPI netT(void*q){auto*v=(vector<std::pair<wstring,bool>>*)q;for(auto&p:*v)p.second=isDir(p.first);EnterCriticalSection(&cs);netR.swap(*v);LeaveCriticalSection(&cs);delete v;PostMessageW(hMain,WM_APP+7,0,0);InterlockedExchange(&netBusy,0);return 0;}
@@ -137,6 +171,9 @@ static void cleanTick(float dt){if(cleanT<=0)return;cleanT-=dt;for(size_t i=0;!R
 // --- guncelleme: gunde bir kez GitHub'daki son surume bakar; indirilen dosyanin ozeti dogrulanir --------
 static LONG updSt=0; // 0 yok 1 bakiyor 2 hazir 3 indiriyor 4 hata 5 indirildi
 static wstring updVer; static bool updMan=false;
+#ifdef __APPLE__
+static bool http(const wstring&url,std::string&o,size_t cap){return mac_http(u8s(url),o,cap);}
+#else
 static bool http(const wstring&url,std::string&o,size_t cap){URL_COMPONENTS u={sizeof u};wchar_t host[256],path[2048];u.lpszHostName=host;u.dwHostNameLength=256;u.lpszUrlPath=path;u.dwUrlPathLength=2048;if(!WinHttpCrackUrl(url.c_str(),0,0,&u))return false;bool tls=u.nScheme==INTERNET_SCHEME_HTTPS;
 #ifndef KOYTEST
   if(!tls)return false;
@@ -145,7 +182,8 @@ static bool http(const wstring&url,std::string&o,size_t cap){URL_COMPONENTS u={s
   if(r&&WinHttpSendRequest(r,L"Accept: */*\r\n",(DWORD)-1,0,0,0,0)&&WinHttpReceiveResponse(r,0)){DWORD st=0,n=4;WinHttpQueryHeaders(r,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,0,&st,&n,0);if(st==200){ok=true;o.clear();for(;;){DWORD a=0,g=0;if(!WinHttpQueryDataAvailable(r,&a)){ok=false;break;}if(!a)break;size_t z=o.size();if(z+a>cap){ok=false;break;}o.resize(z+a);if(!WinHttpReadData(r,&o[z],a,&g)){ok=false;break;}o.resize(z+g);}}}
   if(r)WinHttpCloseHandle(r);if(c)WinHttpCloseHandle(c);WinHttpCloseHandle(s);return ok;}
 static wstring sha256(const std::string&d){BCRYPT_ALG_HANDLE a;BYTE h[32];if(BCryptOpenAlgorithmProvider(&a,BCRYPT_SHA256_ALGORITHM,0,0))return L"";bool ok=!BCryptHash(a,0,0,(PUCHAR)d.data(),(ULONG)d.size(),h,32);BCryptCloseAlgorithmProvider(a,0);wstring o;if(ok)for(BYTE b:h){wchar_t t[3];swprintf(t,3,L"%02x",b);o+=t;}return o;}
-static bool newer(const wstring&a,const wchar_t*b){int x[3]={},y[3]={};if(swscanf(a.c_str(),L"%d.%d.%d",x,x+1,x+2)<2)return false;swscanf(b,L"%d.%d.%d",y,y+1,y+2);for(int i=0;i<3;i++)if(x[i]!=y[i])return x[i]>y[i];return false;}
+#endif
+static bool newer(const wstring&a,const wchar_t*b){int x[3]={},y[3]={};if(swscanf(a.c_str(),L"%d.%d.%d",x,x+1,x+2)<2)return false;swscanf(b,L"%d.%d.%d",y,y+1,y+2);for(int i=0;i<3;i++)if(x[i]!=y[i])return x[i]>y[i];return BETA[0]!=0;} // beta, ayni numarali asil surume gecer
 static wstring updFile(){return DIR+L"\\DeskHamlet.new.exe";}
 static wstring nV,nU,nS;
 static DWORD WINAPI updT(void*get){std::string s;LONG r=4;
@@ -153,16 +191,26 @@ static DWORD WINAPI updT(void*get){std::string s;LONG r=4;
 #ifdef KOYTEST
     {wchar_t b[256];if(GetEnvironmentVariableW(L"KOYGUNC",b,256)){base=b;pre=L"http://127.0.0.1:";}}
 #endif
-    if(http(base,s,4<<20)){wstring t,u,g;r=0;size_t a=s.find("\"name\":\"DeskHamlet.exe\"");if(jstr(s,"tag_name",t)&&t.size()>1&&t[0]=='v'&&newer(t.substr(1),VER)){nV=t.substr(1);nU=nS=L"";if(a!=std::string::npos&&jstr(s,"digest",g,a)&&jstr(s,"browser_download_url",u,a)&&!u.compare(0,pre.size(),pre)&&!g.compare(0,7,L"sha256:")&&g.size()==71){nU=u;nS=g.substr(7);}r=2;}}}
+    if(http(base,s,4<<20)){wstring t,u,g;r=0;size_t a=s.find("\"name\":\"DeskHamlet.exe\"");if(jstr(s,"tag_name",t)&&t.size()>1&&t[0]=='v'&&newer(t.substr(1),VER)){nV=t.substr(1);nU=nS=L"";if(OS_(true,false)&&a!=std::string::npos&&jstr(s,"digest",g,a)&&jstr(s,"browser_download_url",u,a)&&!u.compare(0,pre.size(),pre)&&!g.compare(0,7,L"sha256:")&&g.size()==71){nU=u;nS=g.substr(7);}r=2;}}}
+#ifndef __APPLE__
   else if(http(nU,s,64<<20)&&s.size()>100000&&s[0]=='M'&&s[1]=='Z'&&sha256(s)==nS){HANDLE h=CreateFileW(updFile().c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n=0;if(h!=INVALID_HANDLE_VALUE){bool ok=WriteFile(h,s.data(),(DWORD)s.size(),&n,0)&&n==s.size();CloseHandle(h);if(ok)r=5;}}
+#endif
   PostMessageW(hMain,WM_APP+5,r,0);return 0;}
 static void updCheck(bool man){if(updSt==1||updSt==3||updSt==5)return;updMan=man;updDay=kk();updSt=1;HANDLE h=CreateThread(0,0,updT,0,0,0);if(h)CloseHandle(h);else updSt=4;ui_dirty();}
 static void updGet(){if(updSt!=2&&!(updSt==4&&!nV.empty()))return;if(nU.empty()){ShellExecuteW(0,L"open",L"https://github.com/bugrahnd/desk-hamlet/releases/latest",0,0,SW_SHOWNORMAL);return;}updSt=3;HANDLE h=CreateThread(0,0,updT,(void*)1,0,0);if(h)CloseHandle(h);else updSt=4;ui_dirty();}
 // calisan exe yeniden adlandirilir, yenisi yerine konur; bir adim olmazsa eskisi geri gelir
+#ifdef __APPLE__
+static bool updSwap(){return false;} // macOS surumu simdilik yalnizca haber verir
+#else
 static bool updSwap(){wchar_t b[MAX_PATH];GetModuleFileNameW(0,b,MAX_PATH);wstring me=b,old=me+L".old",t=me+L".new";DeleteFileW(old.c_str());if(!CopyFileW(updFile().c_str(),t.c_str(),FALSE))return false;if(!MoveFileExW(me.c_str(),old.c_str(),MOVEFILE_REPLACE_EXISTING)){DeleteFileW(t.c_str());return false;}if(!MoveFileExW(t.c_str(),me.c_str(),0)){MoveFileExW(old.c_str(),me.c_str(),0);DeleteFileW(t.c_str());return false;}
   DeleteFileW(updFile().c_str());save();STARTUPINFOW si={sizeof si};PROCESS_INFORMATION pi;wstring c=L"\""+me+L"\" --bg --yeni";vector<wchar_t> cl(c.begin(),c.end());cl.push_back(0);if(!CreateProcessW(me.c_str(),cl.data(),0,0,FALSE,0,0,0,&si,&pi)){DeleteFileW(me.c_str());MoveFileExW(old.c_str(),me.c_str(),0);return false;}CloseHandle(pi.hProcess);CloseHandle(pi.hThread);return true;}
+#endif
 static void onUpd(int r){updSt=r;if(r==2){updVer=nV;if(!updMan&&updSeen!=nV&&fState!=1){updSeen=nV;save();tray(NIM_MODIFY,(L"Desk Hamlet "+nV+T_(L" hazır",L" is ready")).c_str(),T_(L"Güncellemek için tıkla.",L"Click to update."));ballUpd=true;}}
   else if(r==5){if(updSwap()){DestroyWindow(hMain);return;}DeleteFileW(updFile().c_str());updSt=4;ShellExecuteW(0,L"open",L"https://github.com/bugrahnd/desk-hamlet/releases/latest",0,0,SW_SHOWNORMAL);}
   ui_dirty();}
 // onceki guncellemeden kalan eski exe
+#ifdef __APPLE__
+static void oldExe(){}
+#else
 static void oldExe(){wchar_t b[MAX_PATH];GetModuleFileNameW(0,b,MAX_PATH);DeleteFileW((wstring(b)+L".old").c_str());}
+#endif

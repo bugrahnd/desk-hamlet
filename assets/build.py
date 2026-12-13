@@ -1,5 +1,5 @@
 # assets/src -> build/atlas.bin (LZMS) + src/atlas.h + build/koy.ico   (python build.py)
-import os,json,ctypes,struct
+import os,json,ctypes,struct,lzma
 from collections import deque
 from PIL import Image
 import numpy as np
@@ -269,6 +269,7 @@ def main():
             if a==0: raw[q:q+4]=b'\0\0\0\0'
             elif a>=250: raw[q],raw[q+2]=b,r
             else: raw[q:q+4]=bytes((b*a//255,g_*a//255,r*a//255,a))
+        if os.name!='nt': d=lzma.compress(bytes(raw),check=lzma.CHECK_CRC32,preset=6); open(OUT+'/'+out+'.xz','wb').write(d); print(out,HH,len(d)//1024,'KB'); HS.append(HH); return HH # macOS
         c=ctypes.WinDLL('cabinet'); h=ctypes.c_void_p(); assert c.CreateCompressor(5,None,ctypes.byref(h))
         buf=ctypes.create_string_buffer(len(raw)+4096); n=ctypes.c_size_t(); assert c.Compress(h,bytes(raw),ctypes.c_size_t(len(raw)),buf,ctypes.c_size_t(len(buf)),ctypes.byref(n))
         open(OUT+'/'+out+'.bin','wb').write(buf.raw[:n.value]); print(out,W,HH,'sprite',hi-lo,'sikisik',n.value//1024,'KB'); HS.append(HH); return HH
@@ -288,5 +289,6 @@ def main():
     def fit(n):
         k=max(1,n//z); r=q.resize((z*k,z*k),0) if k>1 else q
         return r.resize((n,n),Image.LANCZOS)
+    fit(512).save(OUT+'/koy.png')
     fit(256).save(OUT+'/koy.ico',sizes=[(n,n) for n in (16,20,24,32,48,64,256)],append_images=[fit(n) for n in (16,20,24,32,48,64)])
 main()

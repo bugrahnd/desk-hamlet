@@ -297,20 +297,20 @@ static void draw(){
   else if(page==2){
     const wchar_t*M[]={T_(L"Otomatik",L"Automatic"),T_(L"Kış",L"Winter"),T_(L"İlkbahar",L"Spring"),T_(L"Yaz",L"Summer"),T_(L"Sonbahar",L"Autumn")},*K[]={T_(L"Solda",L"Left"),T_(L"Ortada",L"Center"),T_(L"Sağda",L"Right")},*Z[]={T_(L"Her zaman",L"Always"),T_(L"Yalnızca masaüstünde",L"Only on the desktop")};
     title(NT[2],T_(L"Köyün nerede, ne zaman ve nasıl görüneceğini seç.",L"Choose where, when and how your hamlet appears."));
-    struct{int ic;const wchar_t*t,*s,**l;int n,c,id;}Q[]={{I_EYE,T_(L"Ne zaman görünsün?",L"When to show"),T_(L"Masaüstü seçiliyse, önüne pencere gelince gizlenir",L"On the desktop, it hides behind windows"),Z,2,deskOnly,VIS},{I_PIN,T_(L"Konum",L"Position"),T_(L"Görev çubuğunun hangi tarafında dursun",L"Which side of the taskbar it sits on"),K,3,pos,POS},{season?I_SCAN+season:I_SNOW,T_(L"Mevsim",L"Season"),T_(L"Otomatik, takvime uyar",L"Automatic follows the calendar"),M,5,seasonOpt,SEASON}};
+    struct{int ic;const wchar_t*t,*s,**l;int n,c,id;}Q[]={{I_EYE,T_(L"Ne zaman görünsün?",L"When to show"),T_(L"Masaüstü seçiliyse, önüne pencere gelince gizlenir",L"On the desktop, it hides behind windows"),Z,2,deskOnly,VIS},{I_PIN,T_(L"Konum",L"Position"),T_(OS_(L"Görev çubuğunun hangi tarafında dursun",L"Ekranın hangi tarafında dursun"),OS_(L"Which side of the taskbar it sits on",L"Which side of the screen it sits on")),K,3,pos,POS},{season?I_SCAN+season:I_SNOW,T_(L"Mevsim",L"Season"),T_(L"Otomatik, takvime uyar",L"Automatic follows the calendar"),M,5,seasonOpt,SEASON}};
     if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,(nm>1?7:6)*H);
     for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
       if(q.id==POS&&nm>1){wstring N_[6];const wchar_t*L[6];for(int i=0;i<nm;i++){N_[i]=(nm<4?wstring(T_(L"Ekran ",L"Screen ")):wstring())+std::to_wstring(i+1)+(mons[i].prim?T_(L" (ana)",L" (main)"):L"");L[i]=N_[i].c_str();}
         int mw=segW(L,nm);rowT(I_SCREEN,T_(L"Monitör",L"Monitor"),monLost?T_(L"Seçtiğin ekran takılı değil, köy ana ekranda bekliyor",L"Your chosen screen is unplugged, so it waits on the main one"):T_(L"Köyün duracağı ekran, soldan sağa",L"The screen it lives on, from left to right"),H,mw);seg(L,nm,monNow,MON,R-pad-mw,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}}
-    {const wchar_t*F[]={T_(L"Küçük",L"Small"),T_(L"Orta",L"Medium"),T_(L"Büyük",L"Large")};int sw_=segW(F,3);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Büyük ekranlarda evler daha rahat seçilir",L"Makes villa easier to see on big screens"),H,sw_);seg(F,3,sizeOf(mons[monNow])-2,SIZE_,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
+    {const wchar_t*F[]={T_(L"Küçük",L"Small"),T_(L"Orta",L"Medium"),T_(L"Büyük",L"Large")};int sw_=segW(F,3);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Büyük ekranlarda evler daha rahat seçilir",L"Makes houses easier to see on big screens"),H,sw_);seg(F,3,sizeOf(mons[monNow])-2,SIZE_,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
-    rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the villa. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;}
+    rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;}
   else if(page==3){
     {int bw=button(T_(L"Repo ekle",L"Add repo"),R,y-P(1),B_ADD,true,false,I_COMMIT,true);button(T_(L"Yeniden tara",L"Rescan"),R-bw-P(10),y-P(1),B_SCAN,true,false,I_SCAN);}
     bool am=!addMsg.empty()&&GetTickCount64()-addT<9000;
-    if(am)text(addMsg,x,y+P(25),w,P(20),13,addBad?(u32)RED:(u32)GREEN);title(NT[3],am?L"":scanning?T_(L"Projeler taranıyor…",L"Scanning for projects…"):rank_.empty()?T_(L"Henüz proje bulunamadı. Kendin ekleyebilirsin.",L"No projects found yet. You can add your own."):oldCount?T_(L"En çok commit alan projeler evlere yerleşir.",L"Projects with the most commits move into the villa."):T_(L"Commit'ler Desk Hamlet kurulduğundan beri sayılır.",L"Commits are counted since Desk Hamlet was installed."));
+    if(am)text(addMsg,x,y+P(25),w,P(20),13,addBad?(u32)RED:(u32)GREEN);title(NT[3],am?L"":scanning?T_(L"Projeler taranıyor…",L"Scanning for projects…"):rank_.empty()?T_(L"Henüz proje bulunamadı. Kendin ekleyebilirsin.",L"No projects found yet. You can add your own."):oldCount?T_(L"En çok commit alan projeler evlere yerleşir.",L"Projects with the most commits move into the houses."):T_(L"Commit'ler Desk Hamlet kurulduğundan beri sayılır.",L"Commits are counted since Desk Hamlet was installed."));
     static const u32 F[PLOT_N]={0x8e3f33,0x596b2a,0x6b4524,0x2f5c98,0x2c6a4b,0x66568f,0x55555f,0x8a6220};
-    {if(ops.empty())findOps();vector<const wchar_t*> F;for(auto&o:ops)F.push_back(o.name.c_str());static int oh=0;int H=P(74),T0=P(64),hh=oh?oh:P(34),y0=y;panel(x,y,w,T0+hh+P(16)+H);{int H0=H;H=T0;rowT(I_DOOR,T_(L"Ctrl + tık ile ne açılsın?",L"What should Ctrl + click open?"),T_(L"Ctrl basılıyken eve tıklayınca proje burada açılır",L"Hold Ctrl and click a house to open its project here"),H,0);H=H0;}
+    {if(ops.empty())findOps();vector<const wchar_t*> F;for(auto&o:ops)F.push_back(o.name.c_str());static int oh=0;int H=P(74),T0=P(64),hh=oh?oh:P(34),y0=y;panel(x,y,w,T0+hh+P(16)+H);{int H0=H;H=T0;rowT(I_DOOR,T_(OS_(L"Ctrl + tık ile ne açılsın?",L"⌘ + tık ile ne açılsın?"),OS_(L"What should Ctrl + click open?",L"What should ⌘ + click open?")),T_(OS_(L"Ctrl basılıyken eve tıklayınca proje burada açılır",L"⌘ basılıyken eve tıklayınca proje burada açılır"),OS_(L"Hold Ctrl and click a house to open its project here",L"Hold ⌘ and click a house to open its project here")),H,0);H=H0;}
       int e=chips(F.data(),(int)F.size(),opNow(),OPEN_,x+pad+IW()+P(16),y0+T0,w-2*pad-IW()-P(16))-y0-T0;if(e!=oh){oh=e;moving=true;}y=y0+T0+e+P(16);stitch(x+pad,y,w-2*pad);
       rowT(I_COMMIT,T_(L"Unutulan işleri göster",L"Show forgotten work"),T_(L"Gönderilmemiş iş tabelada ünlem olur, 30 gün uğranmayan evi sarmaşık sarar",L"Unsent work puts a mark on the sign, 30 quiet days grow ivy on the house"),H,P(52));toggle(R-pad,y+(H-P(28))/2,markOn,W_MARK);y+=H+P(16);}
     int mx=rank_.empty()?1:(std::max)(1,repos[rank_[0]].commits);
@@ -362,11 +362,11 @@ static void draw(){
     const wchar_t*L[]={T_(L"Otomatik",L"Automatic"),L"Türkçe",L"English"};title(NT[5],T_(L"Köyün çalışma düzeni ve dili.",L"How the hamlet runs, and its language."));
     int H=P(78);panel(x,y,w,4*H);
     rowT(I_EYE,T_(L"Köyü göster",L"Show the hamlet"),T_(L"Kapatınca köy gizlenir, emek birikmeye devam eder",L"When off the hamlet hides but keeps collecting effort"),H,P(52));toggle(R-pad,y+(H-P(28))/2,!paused,W_SHOW);y+=H;stitch(x+pad,y,w-2*pad);
-    rowT(I_POWER,T_(L"Windows açılınca başlat",L"Start with Windows"),T_(L"Köy sessizce açılır, bu pencere açılmaz",L"The hamlet starts quietly, without this window"),H,P(52));toggle(R-pad,y+(H-P(28))/2,autoOn(),W_AUTO);y+=H;stitch(x+pad,y,w-2*pad);
+    rowT(I_POWER,T_(OS_(L"Windows açılınca başlat",L"Mac açılınca başlat"),OS_(L"Start with Windows",L"Open at login")),T_(L"Köy sessizce açılır, bu pencere açılmaz",L"The hamlet starts quietly, without this window"),H,P(52));toggle(R-pad,y+(H-P(28))/2,autoOn(),W_AUTO);y+=H;stitch(x+pad,y,w-2*pad);
     rowT(I_SPARK,T_(L"Yeni sürümü haber ver",L"Tell me about new versions"),T_(L"Günde bir kez GitHub'a sorar, senden hiçbir bilgi göndermez",L"Asks GitHub once a day and sends nothing about you"),H,P(52));toggle(R-pad,y+(H-P(28))/2,updOn,W_UPD);y+=H;stitch(x+pad,y,w-2*pad);
-    int lw=segW(L,3);rowT(I_GLOBE,T_(L"Dil",L"Language"),T_(L"Otomatik, Windows diline uyar",L"Automatic follows Windows"),H,lw);seg(L,3,langOpt,LANG_,R-pad-lw,y+(H-P(34))/2);y+=H+P(18);
+    int lw=segW(L,3);rowT(I_GLOBE,T_(L"Dil",L"Language"),T_(OS_(L"Otomatik, Windows diline uyar",L"Otomatik, Mac diline uyar"),OS_(L"Automatic follows Windows",L"Automatic follows your Mac")),H,lw);seg(L,3,langOpt,LANG_,R-pad-lw,y+(H-P(34))/2);y+=H+P(18);
     static int ab=0;int y0=y,aH=ab?ab:P(122);panel(x,y0,w,aH);y+=P(18);
-    ptext(L"Desk Hamlet",x+pad,y-P(2),0xffdc94,0x1a100b);{int vx=x+pad+ptw(L"Desk Hamlet")+P(10);text(VER,vx,y,P(50),P(22),13,0xa98a6e);const wstring us=updSt==1?T_(L"Bakılıyor…",L"Checking…"):updSt==3||updSt==5?T_(L"İndiriliyor, köy birazdan yeniden açılacak",L"Downloading, the hamlet will reopen in a moment"):updSt==4?T_(L"Ulaşılamadı, biraz sonra yeniden dene",L"Could not reach it, try again later"):updSt==0&&updMan?T_(L"En yeni sürümü kullanıyorsun",L"You have the latest version"):L"";text(us,vx+P(54),y,w-(vx-x)-P(54)-pad,P(22),13,updSt==4?(u32)RED:(u32)GREEN);}y+=P(32);
+    ptext(L"Desk Hamlet",x+pad,y-P(2),0xffdc94,0x1a100b);{int vx=x+pad+ptw(L"Desk Hamlet")+P(10);text(VER BETA,vx,y,P(OS_(50,90)),P(22),13,0xa98a6e);const wstring us=updSt==1?T_(L"Bakılıyor…",L"Checking…"):updSt==3||updSt==5?T_(L"İndiriliyor, köy birazdan yeniden açılacak",L"Downloading, the hamlet will reopen in a moment"):updSt==4?T_(L"Ulaşılamadı, biraz sonra yeniden dene",L"Could not reach it, try again later"):updSt==0&&updMan?T_(L"En yeni sürümü kullanıyorsun",L"You have the latest version"):L"";text(us,vx+P(OS_(54,94)),y,w-(vx-x)-P(OS_(54,94))-pad,P(22),13,updSt==4?(u32)RED:(u32)GREEN);}y+=P(32);
     y+=para(T_(L"Commit'lerinle büyüyen küçük bir köy. İnternete yalnızca yeni sürüm sormak için bağlanır. Kod MIT lisanslı, çizimler LPC sanatçılarına ait.",L"A tiny village that grows with your commits. It only goes online to check for new versions. MIT licensed code, art by LPC artists."),x+pad,y,w-2*pad,13,SUB)+P(14);
     int X=x+pad;X+=button(L"GitHub",X,y,B_GIT)+P(8);X+=button(T_(L"Hata bildir",L"Report a bug"),X,y,B_BUG,false,false,I_BUG)+P(8);button(T_(L"Kayıt klasörü",L"Data folder"),X,y,B_FOLDER);if(updSt!=1&&updSt!=3&&updSt!=5)button((updSt==2||(updSt==4&&!updVer.empty()))?updVer+T_(L" sürümüne güncelle",L": update now"):wstring(T_(L"Güncellemeye bak",L"Check for updates")),R-pad,y,B_UPD,true,false,I_SCAN,(updSt==2||(updSt==4&&!updVer.empty())));y+=P(36)+P(18);if(ab!=y-y0){ab=y-y0;moving=true;}
     y+=P(18);button(T_(L"Köyden çık",L"Quit Desk Hamlet"),x,y,B_EXIT,false,true,I_DOOR);y+=P(36);}
@@ -407,7 +407,11 @@ static const Hit* at(int x,int y){for(size_t i=hits.size();i-->0;)if(PtInRect(&h
 static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){
   switch(m){
   case WM_PAINT:{PAINTSTRUCT p;HDC d=BeginPaint(h,&p);RECT r;GetClientRect(h,&r);
-    if(r.right>0&&r.bottom>0&&hA){cw=r.right;ch=r.bottom;size(app,cw,ch);double t0=qms();lim=p.rcPaint;draw();lim={0,0,99999,99999};nP++;tP+=qms()-t0;if(moving)SetTimer(h,1,15,0);else KillTimer(h,1);setClip(0,0,cw,ch);BitBlt(d,p.rcPaint.left,p.rcPaint.top,p.rcPaint.right-p.rcPaint.left,p.rcPaint.bottom-p.rcPaint.top,app.dc,p.rcPaint.left,p.rcPaint.top,SRCCOPY);}EndPaint(h,&p);return 0;}
+    if(r.right>0&&r.bottom>0&&hA){
+#ifdef __APPLE__
+      dpi=GetDpiForWindow(h);
+#endif
+      cw=r.right;ch=r.bottom;size(app,cw,ch);double t0=qms();lim=p.rcPaint;draw();lim={0,0,99999,99999};nP++;tP+=qms()-t0;if(moving)SetTimer(h,1,15,0);else KillTimer(h,1);setClip(0,0,cw,ch);BitBlt(d,p.rcPaint.left,p.rcPaint.top,p.rcPaint.right-p.rcPaint.left,p.rcPaint.bottom-p.rcPaint.top,app.dc,p.rcPaint.left,p.rcPaint.top,SRCCOPY);}EndPaint(h,&p);return 0;}
   case WM_ERASEBKGND:return 1;
   case WM_TIMER:dirty_();return 0;
   case WM_SIZE:dirty_();return 0;
@@ -424,18 +428,24 @@ static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){
       if(q.id!=NAV){if(q.r.top<0)sy=(std::max)(0,sy+(int)q.r.top-P(20));else if(q.r.bottom>ch)sy=(std::min)(maxY,sy+(int)q.r.bottom-ch+P(20));}dirty_();return 0;}
     if((w==VK_SPACE||w==VK_RETURN)&&kf>=0&&kf<(int)hits.size()){Hit c=hits[kf];act(c.id,c.a);return 0;}break;
   case WM_COMMAND:if(LOWORD(w)>=500&&LOWORD(w)<503){if(HIWORD(w)==EN_KILLFOCUS)commit(LOWORD(w)-500);if(HIWORD(w)==EN_KILLFOCUS||HIWORD(w)==EN_SETFOCUS)dirty_();}return 0;
+#ifndef __APPLE__
   case WM_CTLCOLOREDIT:{static HBRUSH b=CreateSolidBrush(RGB(0x1f,0x14,0x0e));SetTextColor((HDC)w,RGB(0xfb,0xee,0xd3));SetBkColor((HDC)w,RGB(0x1f,0x14,0x0e));return (LRESULT)b;}
+#endif
   case WM_CLOSE:for(int i=0;i<3;i++)commit(i);DestroyWindow(h);return 0;
   case WM_DESTROY:hA=0;for(auto&q:regB)vector<u32>().swap(q);for(HWND&e:hE)e=0;size(app,0,0);vector<Hit>().swap(hits);vector<u32>().swap(base);vector<An>().swap(an);SetProcessWorkingSetSize(GetCurrentProcess(),(SIZE_T)-1,(SIZE_T)-1);return 0;}
   return DefWindowProcW(h,m,w,l);}
 static void show(int p=-1){
   if(p>=0)go(p);
   if(hA){if(IsIconic(hA))ShowWindow(hA,SW_RESTORE);SetForegroundWindow(hA);return;}
+#ifdef __APPLE__
+  sy=0;hotId=0;kf=-1;HWND n=w_make(2,aProc,0,0,L"Desk Hamlet",0,0,976,756);dpi=GetDpiForWindow(n);for(int i=0;i<3;i++)hE[i]=w_make(4,0,n,500+i,*NAMES[i],0,0,10,10);
+#else
   HDC s=GetDC(0);dpi=GetDeviceCaps(s,LOGPIXELSX);ReleaseDC(0,s);RECT r;SystemParametersInfoW(SPI_GETWORKAREA,0,&r,0);int aw=r.right-r.left,ah=r.bottom-r.top;
   int w=(std::min)(P(976),aw),h=(std::min)(P(784),ah),y=r.top+(std::max)(0,(ah-P(120)-h)/2);sy=0;hotId=0;kf=-1;
   HWND n=CreateWindowExW(0,L"KoyApp",L"Desk Hamlet",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,(r.left+r.right-w)/2,y,w,h,0,0,hI,0);if(!n)return;
   UINT d=GetDpiForWindow(n);if(d)dpi=d;BOOL on=TRUE;DwmSetWindowAttribute(n,20,&on,sizeof on);COLORREF c=RGB(0x22,0x16,0x0f);DwmSetWindowAttribute(n,35,&c,sizeof c);
   for(int i=0;i<3;i++){hE[i]=CreateWindowExW(0,L"EDIT",NAMES[i]->c_str(),WS_CHILD|ES_AUTOHSCROLL,0,0,10,10,n,(HMENU)(INT_PTR)(500+i),hI,0);SendMessageW(hE[i],EM_LIMITTEXT,24,0);SendMessageW(hE[i],WM_SETFONT,(WPARAM)font(14),0);}
+#endif
   hA=n;ShowWindow(hA,SW_SHOW);SetForegroundWindow(hA);}
 static bool live(){return hA&&(page<2||page==6)&&!IsIconic(hA);} // canli goruntu isteyen sayfalar
 static void tick(ULONGLONG now){static ULONGLONG t=0;static int wf=-1;if(!hA||IsIconic(hA))return; // canli alan her karede, gerisi arada bir
@@ -492,6 +502,11 @@ static LRESULT CALLBACK pProc(HWND h,UINT m,WPARAM w,LPARAM l){
   return DefWindowProcW(h,m,w,l);}
 static void popup(){
   if(hP){DestroyWindow(hP);return;}if(GetTickCount64()-popT<250)return;
+#ifdef __APPLE__
+  POINT p;GetCursorPos(&p);HWND n=w_make(3,pProc,0,0,L"Desk Hamlet",p.x,p.y,10,10);int o=dpi;dpi=GetDpiForWindow(n);fill();sel=-1;int w=P(284),h=itemY((int)items.size())+P(5),q=dpi;dpi=hA?o:dpi;
+  int lw=w*96/q,lh=h*96/q;RECT r=mons[0].all;for(auto&m:mons)if(PtInRect(&m.all,p))r=m.all;hP=n;SetWindowPos(n,0,(std::max)((int)r.left+4,(std::min)((int)p.x-10,(int)r.right-lw-4)),(std::max)((int)p.y+10,(int)r.top+28),lw,lh,SWP_SHOWWINDOW);InvalidateRect(n,0,FALSE);}
+static void reg(){}
+#else
   POINT p;GetCursorPos(&p);MONITORINFO mi={sizeof mi};GetMonitorInfoW(MonitorFromPoint(p,MONITOR_DEFAULTTONEAREST),&mi);
   HWND n=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,L"KoyMenu",L"Desk Hamlet",WS_POPUP,p.x,p.y,10,10,hMain,0,hI,0);if(!n)return;
   UINT d=GetDpiForWindow(n);if(d&&!hA)dpi=d;fill();sel=-1;int w=P(284),h=itemY((int)items.size())+P(5);RECT r=mi.rcWork;
@@ -501,6 +516,7 @@ static void popup(){
 static void reg(){
   WNDCLASSW c={};c.hInstance=hI;c.hCursor=LoadCursorW(0,IDC_ARROW);c.hIcon=LoadIconW(hI,MAKEINTRESOURCEW(1));
   c.lpfnWndProc=aProc;c.lpszClassName=L"KoyApp";RegisterClassW(&c);c.lpfnWndProc=pProc;c.lpszClassName=L"KoyMenu";c.style=CS_DROPSHADOW;RegisterClassW(&c);}
+#endif
 #ifdef KOYTEST
 static void shot(const wchar_t*f,int p,int w,int h,int d){
   dpi=d;cw=w;ch=h;if(p<9){size(app,w,h);page=p;draw();draw();}else{fill();sel=4;w=P(284);h=itemY((int)items.size())+P(5);drawPop(w,h);}

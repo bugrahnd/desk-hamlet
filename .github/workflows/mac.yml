@@ -1,0 +1,39 @@
+name: macOS
+on:
+  push: {branches: [mac]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pillow numpy
+      - name: Art
+        run: |
+          cp src/atlas.h /tmp/atlas.h
+          (cd assets && python build.py)
+          diff -q --strip-trailing-cr src/atlas.h /tmp/atlas.h
+      - name: Test build
+        run: zsh build.sh test
+      - name: Tests
+        run: python tests/mac_test.py
+      - name: App
+        if: always()
+        run: |
+          zsh build.sh
+          cd build && ditto -c -k --keepParent "Desk Hamlet.app" DeskHamlet-mac.zip
+      - name: Run the app
+        if: always()
+        run: python tests/mac_app.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: |
+            build/DeskHamlet-mac.zip
+            build/out/**
+          if-no-files-found: ignore
