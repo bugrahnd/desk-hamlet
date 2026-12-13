@@ -1,5 +1,5 @@
 name: perf
-on: {push: {branches: [hafif]}}
+on: workflow_dispatch
 permissions: {contents: read}
 jobs:
   perf:
