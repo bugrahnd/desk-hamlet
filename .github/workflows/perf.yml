@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install pillow numpy
+      # draw as if the screen were Retina: the runner has none
+      - run: sed -i '' 's/WIN(h).backingScaleFactor:1/2:1/' src/mac/mac.mm && grep -c '?2:1' src/mac/mac.mm
       - run: zsh build.sh && mkdir -p build/out
       - run: python -u tests/mac_perf.py
       - uses: actions/upload-artifact@v4

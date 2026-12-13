@@ -18,10 +18,18 @@ def sav(x=''):
 def cpu(p, s=20):
     f = lambda: sum(float(x) * 60 ** i for i, x in enumerate(reversed(sh(f'ps -o time= -p {p}').split(':')))); a = f(); t = time.time(); time.sleep(s); return (f() - a) / (time.time() - t) * 100
 mem = lambda p: (re.search(r'Footprint: ([\d.]+ \w+)', sh(f'footprint {p}')) or [0, '?'])[1]
+def prof(p):
+    L = sh(f'sample {p} 10 -mayDie').split('\n'); on = False
+    for l in L: # only our own functions and what they call directly
+        if 'Call graph' in l: on = True
+        if 'Sort by top of stack' in l or 'Total number in stack' in l: on = False
+        m = re.match(r'([ +!:|]*)(\d+) (.*)', l)
+        if on and m and int(m[2]) >= 12 and len(m[1]) <= 34: print(m[1] + m[2], m[3][:70])
+    i = next((i for i, l in enumerate(L) if 'Sort by top of stack' in l), 0); print('\n'.join(L[i:i + 30]))
 for name, x in (('always visible', ''), ('desktop only', 'desk 1\n')):
     sav(x); subprocess.run(['open', A, '--args', '--bg']); time.sleep(12); p = sh('pgrep -x DeskHamlet'); print(f'== {name}: village {mem(p)}, cpu %{cpu(p):.1f}', flush=True)
     if not x:
-        print(sh(f'footprint {p} | head -30')); print(sh(f'sample {p} 8 -mayDie | sed -n "/Call graph/,/Binary Images/p" | head -150'))
-        subprocess.run(['open', A]); time.sleep(6); print(f'== window open {mem(p)}, cpu %{cpu(p, 10):.1f}'); print(sh(f'footprint {p} | head -24'))
+        print(sh(f'footprint {p} | head -30')); prof(p)
+        subprocess.run(['open', A]); time.sleep(6); print(f'== window open {mem(p)}, cpu %{cpu(p, 10):.1f}'); sh(f'screencapture -x {R}/build/out/window.png'); print(sh(f'footprint {p} | head -24'))
         M = R + '/tests/mac_mouse.swift'; sh(f'swiftc -O {M} -o /tmp/mouse; osascript -e \'tell application "System Events" to keystroke "w" using command down\''); time.sleep(4); print(f'== window closed {mem(p)}'); print(sh(f'footprint {p} | head -24')); sh(f'screencapture -x {R}/build/out/perf.png')
     sh('osascript -e \'quit app "Desk Hamlet"\'; sleep 2; pkill -x DeskHamlet')
