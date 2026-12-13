@@ -183,7 +183,7 @@ static bool http(const wstring&url,std::string&o,size_t cap){URL_COMPONENTS u={s
   if(r)WinHttpCloseHandle(r);if(c)WinHttpCloseHandle(c);WinHttpCloseHandle(s);return ok;}
 static wstring sha256(const std::string&d){BCRYPT_ALG_HANDLE a;BYTE h[32];if(BCryptOpenAlgorithmProvider(&a,BCRYPT_SHA256_ALGORITHM,0,0))return L"";bool ok=!BCryptHash(a,0,0,(PUCHAR)d.data(),(ULONG)d.size(),h,32);BCryptCloseAlgorithmProvider(a,0);wstring o;if(ok)for(BYTE b:h){wchar_t t[3];swprintf(t,3,L"%02x",b);o+=t;}return o;}
 #endif
-static bool newer(const wstring&a,const wchar_t*b){int x[3]={},y[3]={};if(swscanf(a.c_str(),L"%d.%d.%d",x,x+1,x+2)<2)return false;swscanf(b,L"%d.%d.%d",y,y+1,y+2);for(int i=0;i<3;i++)if(x[i]!=y[i])return x[i]>y[i];return BETA[0]!=0;} // beta, ayni numarali asil surume gecer
+static bool newer(const wstring&a,const wchar_t*b){int x[3]={},y[3]={};if(swscanf(a.c_str(),L"%d.%d.%d",x,x+1,x+2)<2)return false;swscanf(b,L"%d.%d.%d",y,y+1,y+2);for(int i=0;i<3;i++)if(x[i]!=y[i])return x[i]>y[i];return false;}
 static wstring updFile(){return DIR+L"\\DeskHamlet.new.exe";}
 static wstring nV,nU,nS;
 static DWORD WINAPI updT(void*get){std::string s;LONG r=4;

@@ -17,7 +17,7 @@ void mac_cursor(int&x,int&y); void mac_toClient(HWND__*h,int&x,int&y); bool mac_
 void mac_hand(bool on);
 bool mac_wait(double sec); void mac_pump(); void mac_wake();
 void mac_post(HWND__*,unsigned,unsigned long,long); extern HWND__*macMain; extern std::vector<HWND__*> macWins;
-void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float alpha,int x,int y,int w,int hh,bool smooth); void mac_grab(HWND__*h,bool on);
+void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float alpha,int x,int y,int w,int hh,int pct); void mac_grab(HWND__*h,bool on);
 std::vector<MacMon> mac_mons(); bool mac_full(const MacRect&); bool mac_over(const MacRect&,double part);
 // yazi: kind 0 duz 1 kalin 2 simge 3 tabela, 10/11 piksel (kucuk/kalin, yumusatmasiz)
 struct MacFont{int px,kind;}; void mac_measure(const MacFont&,const std::string&,int&w,int&h);

@@ -209,7 +209,7 @@ static void ground(){ gnd.assign(W*HH,0); auto&bg=gnd; clip={0,0,W,HH}; int L=gr
   for(int k=0;k<W/9;k++){u32 h=hsh(k,777);static const int D[]={S_grass1,S_grass2,S_fl9,S_fl8,S_fern,S_fl1,S_fl3,S_fl4,S_fl5,S_grass1,S_grass2,S_mush1};if(!seaL||10+(int)(h%(W-20))<seaL-12)blit(bg,D[(h>>5)%12],10+h%(W-20),HH-12-(int)((h>>12)%12));}}
 static void bakeBack(); static void bakeObjs();
 static void buildWorld(){
-  EXT=W=extent(); fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear();feet.clear();villa.clear(); ground();
+  EXT=W=(extent()+3)&~3; fb.assign(W*HH,0);em.assign(W*HH,0); objs.clear();lights.clear();houses.clear();chop.clear();poi.clear();seatX.clear();chim.clear();lampX.clear();signX.clear();wins.clear();feet.clear();villa.clear(); ground();
   int cur[PLOT_N]; for(int&c:cur)c=-1; for(int s=0;s<G.built&&s<VN;s++)if(ST[s].plot>=0)cur[ST[s].plot]=s;
   for(int p=0;p<PLOT_N;p++)if(cur[p]>=0&&p!=P_TOWER)villa.push_back({p,ST[cur[p]].spr,cur[p],PX[p]});
   siteOn=G.built<STAGE_N&&G.built>=regStart(RG)&&regOf(G.built)==RG; int target=siteOn?ST[G.built].plot:-1; if(RG)regWorld();else{

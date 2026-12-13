@@ -1,0 +1,27 @@
+name: Windows
+on:
+  push: {branches: [main, win]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pillow numpy
+      - run: .\build.cmd
+      - run: .\build.cmd test
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: build/t/T.exe}
+  focus:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: windows, path: build/t}
+      - run: python tests\quiet_test.py real

@@ -2,9 +2,9 @@
 #pragma once
 namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
-enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,SIZE_,OPEN_,HOW,PROJ,HIDE_,REG_};
-enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD};
-enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD};
+enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,OPEN_,HOW,PROJ,HIDE_,REG_};
+enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET};
+enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD,B_QUIET};
 static HWND hA=0,hP=0,hE[3]={0};
 static int page=0,sy=0,maxY=0,dpi=96,cw=960,ch=744;
 static ULONGLONG popT=0;
@@ -192,13 +192,15 @@ static void preview(int x,int y,int w,int h){
     for(int i=i0;i<i1;i++)d[i]=row[i/q];
     if(ok&&v>=0){const u32*f=&fb[v*W];int l=(std::max)(i0,-sh),r=(std::min)(i1,W-sh);for(int i=l;i<r;i++){u32 c=f[i+sh];if(c>>24==255)d[i]=c&0xffffff;else if(c>>24)d[i]=over(c,0xff000000|d[i])&0xffffff;}}}}
 // dakika ayari: dugmeler odagi 5, molayi 1 dakika degistirir; fare tekerlegi hep 1
-static RECT stR[2]; static void dirty_();
+static RECT stR[3]; static void sizeBy(int); static void dirty_();
 static int stepW(){return P(178);}
+static int sizeNow(){return sizeOf(mons[monNow]);}
 static void step(int i,int x,int y,const wchar_t*l){int w=stepW(),h=P(40),b=P(34),u=U();text(l,x,y,P(44),h,13,SUB);int X=x+P(44),W_=w-P(44);stR[i]={X,y,X+W_,y+h};pbox(X,y,W_,h,WELL,EDGE,false);
-  for(int k=0;k<2;k++){int a=i*2+k,bx=k?X+W_-b-2*u:X+2*u,by=y+2*u,bh=h-4*u;bool end=k?fSet[i]>=(i?60:180):fSet[i]<=(i?1:5);float t=heat(FSTEP,a,hit(bx,by,b,bh,FSTEP,a));int d=down(FSTEP,a);fr(bx,by+d,b,bh-d,mix(WOODD,0xffd9a0,end?0:(int)(50*t)));
+  for(int k=0;k<2;k++){int a=i*2+k,bx=k?X+W_-b-2*u:X+2*u,by=y+2*u,bh=h-4*u;bool end=i==2?sizeNow()==SZ[k?SZ_N-1:0]:k?fSet[i]>=(i?60:180):fSet[i]<=(i?1:5);float t=heat(FSTEP,a,hit(bx,by,b,bh,FSTEP,a));int d=down(FSTEP,a);fr(bx,by+d,b,bh-d,mix(WOODD,0xffd9a0,end?0:(int)(50*t)));
     u32 c=end?0x6b5240:ACC;int cx=bx+b/2,cy=by+d+(bh-d)/2,n=P(5);fr(cx-n,cy-u/2,2*n+u,(std::max)(2,u),c);if(k)fr(cx-u/2+(u&1?0:u/2),cy-n,(std::max)(2,u),2*n+u,c);}
-  text(std::to_wstring(fSet[i])+T_(L" dk",L" min"),X+b+2*u,y,W_-2*b-4*u,h,15,TEXT,1,DT_CENTER);}
-static void stepBy(int i,int d){int o=fSet[i];fSet[i]=(std::max)(i?1:5,(std::min)(i?60:180,o+d));if(o!=fSet[i]){save();dirty_();}}
+  text(i==2?TR?L"%"+std::to_wstring(sizeNow()):std::to_wstring(sizeNow())+L"%":std::to_wstring(fSet[i])+T_(L" dk",L" min"),X+b+2*u,y,W_-2*b-4*u,h,15,TEXT,1,DT_CENTER);}
+static void sizeBy(int d){int k=0;while(k<SZ_N-1&&SZ[k]<sizeNow())k++;int n=(std::max)(0,(std::min)(SZ_N-1,k+d));if(n!=k){setSize(SZ[n]);save();dirty_();}}
+static void stepBy(int i,int d){if(i==2){sizeBy(d);return;}int o=fSet[i];fSet[i]=(std::max)(i?1:5,(std::min)(i?60:180,o+d));if(o!=fSet[i]){save();dirty_();}}
 // bugunun odunu: kabuk, isikli ust kenar, kesik yuzde halka
 static void log_(int x,int y,bool on){int u=U();u32 e=on?0x1c110b:0x2c1c14,b=on?0x8a5a30:0x48301f,l=on?0xb98254:0x533826,d=on?0x5f3c20:0x3f2a1c,c=on?0xe9c48c:0x5a3f2c,r=on?0xb5834c:0x48301f;
   fr(x+u,y,12*u,8*u,e);fr(x,y+u,14*u,6*u,e);fr(x+u,y+u,9*u,6*u,b);fr(x+u,y+u,9*u,u,l);fr(x+u,y+6*u,9*u,u,d);fr(x+3*u,y+3*u,3*u,u,d);fr(x+6*u,y+5*u,2*u,u,d);
@@ -302,7 +304,7 @@ static void draw(){
     for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
       if(q.id==POS&&nm>1){wstring N_[6];const wchar_t*L[6];for(int i=0;i<nm;i++){N_[i]=(nm<4?wstring(T_(L"Ekran ",L"Screen ")):wstring())+std::to_wstring(i+1)+(mons[i].prim?T_(L" (ana)",L" (main)"):L"");L[i]=N_[i].c_str();}
         int mw=segW(L,nm);rowT(I_SCREEN,T_(L"Monitör",L"Monitor"),monLost?T_(L"Seçtiğin ekran takılı değil, köy ana ekranda bekliyor",L"Your chosen screen is unplugged, so it waits on the main one"):T_(L"Köyün duracağı ekran, soldan sağa",L"The screen it lives on, from left to right"),H,mw);seg(L,nm,monNow,MON,R-pad-mw,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}}
-    {const wchar_t*F[]={T_(L"Küçük",L"Small"),T_(L"Orta",L"Medium"),T_(L"Büyük",L"Large")};int sw_=segW(F,3);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Büyük ekranlarda evler daha rahat seçilir",L"Makes houses easier to see on big screens"),H,sw_);seg(F,3,sizeOf(mons[monNow])-2,SIZE_,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
+    {int sw_=stepW()-P(44);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Küçültünce ekranda daha az yer kaplar",L"Smaller takes up less of your screen"),H,sw_);step(2,R-pad-stepW(),y+(H-P(40))/2,L"");y+=H;stitch(x+pad,y,w-2*pad);}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;}
   else if(page==3){
@@ -341,7 +343,7 @@ static void draw(){
     vector<const wchar_t*> u;int X=x;auto put=[&](const wchar_t*n){for(auto q:u)if(!wcscmp(q,n))return;u.push_back(n);int q=measure(n,13)+P(20);if(X+q>R){X=x;y+=P(34);}pbox(X,y,q,P(27),0x3a271d,EDGE,false);text(n,X,y,q,P(27),13,SUB,0,DT_CENTER);X+=q+P(7);};
     for(auto*q:watches)if(q->h!=INVALID_HANDLE_VALUE)for(int t:q->tools)put(TOOLS[t].name);for(auto&a:APPS)put(a.name);y+=P(27);}
   else if(page==6){
-    int b=P(10),h=(std::max)(P(170),(std::min)(P(250),ch-P(446)));y-=P(8);hearth_(x+b,y+b,w-2*b,h-2*b);frame_(x,y,w,h);y+=h+P(14);
+    int b=P(10),h=(std::max)(P(170),(std::min)(P(250),ch-P(OS_(508,446))));y-=P(8);hearth_(x+b,y+b,w-2*b,h-2*b);frame_(x,y,w,h);y+=h+P(14);
     int H=P(98);panel(x,y,w,H);wchar_t d0[16];swprintf(d0,16,L"%02d:00",fSet[0]);wstring c=fState?fClock():wstring(d0);ptext(c,x+pad,y+P(16),fState==1&&!fHold?0xffdc94:0xd3bb9b,0x1a100b,2);
     int X=x+pad+ptw(c)*2+P(22),bx=R-pad;
     if(!fState)bx-=button(T_(L"Ocağı yak",L"Light the fire"),bx,y+P(18),B_FSTART,true,false,I_SPARK,true);
@@ -351,9 +353,11 @@ static void draw(){
     text(fState==1?(fHold?T_(L"Duraklatıldı",L"Paused"):T_(L"Odak zamanı",L"Time to focus")):fState==2?T_(L"Mola zamanı",L"Break time"):T_(L"Ocak seni bekliyor",L"The hearth is ready"),X,y+P(15),tw,P(24),17,TEXT,1);
     wstring sb=fState==1?(em?T_(L"Bitince +",L"Finish for +")+std::to_wstring(em)+T_(L" emek",L" effort"):wstring(T_(L"Bugünkü odak emeği doldu",L"Daily focus effort is full"))):fState==2?wstring(T_(L"Kalk, esne, bir su iç",L"Stand up, stretch, have some water")):std::to_wstring(fSet[0])+T_(L" dk odak, ",L" min focus, ")+std::to_wstring(fSet[1])+T_(L" dk mola",L" min break");
     text(sb,X,y+P(38),tw,P(20),13,SUB);bar(x+pad,y+H-P(26),w-2*pad,P(14),fState==1?fProg:fState==2?(float)(1-fLeft/(fBrk*60.)):0);y+=H+P(14);
-    int h2=P(62);panel(x,y,w,2*h2);int s1=R-pad-stepW(),s0=s1-stepW()-P(16);
+    int h2=P(62);panel(x,y,w,OS_(3,2)*h2);int s1=R-pad-stepW(),s0=s1-stepW()-P(16);
     rowT(I_TIME,T_(L"Süreni kur",L"Set your time"),T_(L"Tekerlek 1 dk değiştirir",L"Scroll for 1 min steps"),h2,R-pad-s0);step(0,s0,y+(h2-P(40))/2,T_(L"Odak",L"Focus"));step(1,s1,y+(h2-P(40))/2,T_(L"Mola",L"Break"));y+=h2;stitch(x+pad,y,w-2*pad);
-    rowT(I_BELL,T_(L"Çan sesi",L"Bell"),T_(L"Tur ve mola bitince yumuşak bir çan çalar",L"A soft bell when a round or break ends"),h2,P(52));toggle(R-pad,y+(h2-P(28))/2,fBell,W_BELL);y+=h2+P(14);
+    rowT(I_BELL,T_(L"Çan sesi",L"Bell"),T_(L"Tur ve mola bitince yumuşak bir çan çalar",L"A soft bell when a round or break ends"),h2,P(52));toggle(R-pad,y+(h2-P(28))/2,fBell,W_BELL);y+=h2;
+    if(OS_(true,false)){stitch(x+pad,y,w-2*pad);int b_=P(62);if(qOpt)b_+=button(T_(L"İzinli uygulamalar",L"Allowed apps"),R-pad-P(62),y+P(13),B_QUIET,true)+P(10);
+      rowT(I_BELL,T_(L"Bildirimleri sustur",L"Silence notifications"),qErr?T_(L"Windows buna izin vermedi, odak normal sürer",L"Windows did not allow it, focus works as usual"):qOpt?T_(L"Turda yalnızca izinliler ulaşır",L"Only allowed apps get through"):T_(L"Odak turunda açılır, molada kapanır",L"On during a focus round, off for the break"),h2,b_);toggle(R-pad,y+(h2-P(28))/2,qOpt,W_QUIET);y+=h2;}y+=P(14);
     int n=fToday(),hh=P(70);panel(x,y,w,hh);text(T_(L"Bugünün odunları",L"Logs on the fire today"),x+pad,y+P(8),P(220),P(20),13,SUB);
     for(int i=0;i<8;i++)log_(x+pad+i*P(36),y+P(35),i<n);if(n>8)text(L"+"+std::to_wstring(n-8),x+pad+8*P(36),y+P(30),P(40),P(28),14,ACC,1);
     const wstring V[3]={std::to_wstring(fMinToday())+T_(L" dk",L" min"),std::to_wstring(fStreakNow())+T_(L" gün",fStreakNow()==1?L" day":L" days"),num(fTotal/60)+T_(L" sa ",L" h ")+std::to_wstring(fTotal%60)+T_(L" dk",L" min")};const wchar_t*VL[3]={T_(L"Bugün",L"Today"),T_(L"Üst üste",L"In a row"),T_(L"Toplam",L"Total")};
@@ -390,16 +394,16 @@ static void act(int id,int a){
     case SHIRT:look.shirt=a;redo=true;break;case PANTS:look.pants=a;redo=true;break;case PET:look.pet=a;redo=true;break;case SEASON:seasonOpt=a;redo=true;break;
     case POS:pos=a;place();break;
     case MON:moveMon(a);break;
-    case SIZE_:setSize(a+2);break;case OPEN_:openBy=ops[a].id;break;case HOW:ntHow=a;if(a==2)chime(true,true);break;case HIDE_:repoHide(a);break;case PROJ:if(a<(int)rank_.size())openDir(rdir(repos[rank_[a]]));break;
+    case OPEN_:openBy=ops[a].id;break;case HOW:ntHow=a;if(a==2)chime(true,true);break;case HIDE_:repoHide(a);break;case PROJ:if(a<(int)rank_.size())openDir(rdir(repos[rank_[a]]));break;
     case VIS:deskOnly=a!=0;if(!deskOnly)tucked=false;break;
     case FPS:fpsOpt=a;break;case REG_:setRegion(a);break;
-    case FSTEP:{int i=a/2,d=a&1?1:-1;if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
+    case FSTEP:{int i=a/2,d=a&1?1:-1;if(i==2){sizeBy(d);break;}if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
     case LANG_:langOpt=a;setLang();ops.clear();tray(NIM_MODIFY);break;
-    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else aiOn=!aiOn;break;
+    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else if(a==W_QUIET){qOpt=!qOpt;qErr=false;quietSync();}else aiOn=!aiOn;break;
     case BTN:if(a==B_RANDOM){look={ri(0,1),ri(0,HAIR_N-1),ri(0,11),ri(0,11),ri(0,11),ri(0,5),look.pet};redo=true;}
       else if(a>=1000){if(a-1000<(int)waits.size())waitGo(waits[a-1000].id);}else if(a==B_UPD){if(updSt==2||(updSt==4&&!updVer.empty()))updGet();else updCheck(true);}
       else if(a==B_FSTART)focusStart();else if(a==B_FSTOP)focusStop();else if(a==B_FHOLD)focusHold();
-      else if(a==B_SCAN)startScan();else if(a==B_ADD)repoPick(hA);else if(a==B_FOLDER)open(DIR.c_str());
+      else if(a==B_SCAN)startScan();else if(a==B_ADD)repoPick(hA);else if(a==B_FOLDER)open(DIR.c_str());else if(a==B_QUIET)open(L"ms-settings:notifications");
       else if(a==B_BUG)open(L"https://github.com/bugrahnd/desk-hamlet/issues/new");else if(a==B_GIT)open(L"https://github.com/bugrahnd/desk-hamlet");
       else if(a==B_EXIT){DestroyWindow(hMain);return;}}
   if(redo){applySelf();rebuild();}save();dirty_();}
@@ -421,7 +425,7 @@ static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_MOUSELEAVE:hotId=0;dirty_();return 0;
   case WM_SETCURSOR:if(LOWORD(l)==HTCLIENT&&(HWND)w==h){SetCursor(LoadCursorW(0,hotId?IDC_HAND:IDC_ARROW));return TRUE;}break;
   case WM_LBUTTONDOWN:{SetFocus(h);kf=-1;const Hit*q=at((short)LOWORD(l),(short)HIWORD(l));if(q){Hit c=*q;prId=c.id;prA=c.a;prT=GetTickCount64();act(c.id,c.a);}else dirty_();return 0;}
-  case WM_MOUSEWHEEL:{if(page==6){POINT q={(short)LOWORD(l),(short)HIWORD(l)};ScreenToClient(h,&q);for(int i=0;i<2;i++)if(PtInRect(&stR[i],q)){stepBy(i,GET_WHEEL_DELTA_WPARAM(w)>0?1:-1);return 0;}}int o=sy;sy=(std::max)(0,(std::min)(maxY,sy-GET_WHEEL_DELTA_WPARAM(w)*P(60)/120));if(o!=sy)dirty_();return 0;}
+  case WM_MOUSEWHEEL:{if(page==6||page==2){POINT q={(short)LOWORD(l),(short)HIWORD(l)};ScreenToClient(h,&q);for(int i=page==2?2:0,e=page==2?3:2;i<e;i++)if(PtInRect(&stR[i],q)){stepBy(i,GET_WHEEL_DELTA_WPARAM(w)>0?1:-1);return 0;}}int o=sy;sy=(std::max)(0,(std::min)(maxY,sy-GET_WHEEL_DELTA_WPARAM(w)*P(60)/120));if(o!=sy)dirty_();return 0;}
   case WM_KEYDOWN:
     if(w==VK_ESCAPE){PostMessageW(h,WM_CLOSE,0,0);return 0;}
     if(w==VK_TAB&&!hits.empty()){int n=(int)hits.size();kf=GetKeyState(VK_SHIFT)<0?(kf<=0?n-1:kf-1):(kf+1)%n;Hit&q=hits[kf];
