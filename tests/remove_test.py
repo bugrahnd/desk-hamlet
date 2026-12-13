@@ -25,7 +25,7 @@ def run(exe):
         if os.path.exists(f'{B}/cwd/{f}'): os.remove(f'{B}/cwd/{f}')
     q = subprocess.Popen([exe, '--bg'], cwd=B + '/cwd', env=env); until(lambda: os.path.exists(B + '/cwd/durum.txt')); return q
 def cmd(v): put(B + '/cwd/boy.txt', str(v)); until(lambda: not os.path.exists(B + '/cwd/boy.txt')); time.sleep(.5)
-def remove(q): cmd(45); q.wait(20)
+def remove(q): put(B + '/cwd/boy.txt', '45'); q.wait(20)
 
 os.makedirs(L); os.makedirs(B + '/home')
 try:

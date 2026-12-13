@@ -2,7 +2,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "world.h"
 #ifndef __APPLE__
-#include <filesystem>
 #include <shellapi.h>
 #include <psapi.h>
 #include <compressapi.h>
@@ -12,6 +11,7 @@
 #else
 #define OS_(w,m) m
 #endif
+#include <filesystem>
 #include <time.h>
 #include <stdio.h>
 #define VER L"3.1.0"
