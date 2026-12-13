@@ -41,15 +41,21 @@ time.sleep(1); shot('terminal'); sh('osascript -e \'quit app "Terminal"\'; pkill
 I = sorted((w for w in ([list(map(float, l.split('|')[2:])) for l in sh('/tmp/wins').split('\n') if '|25|' in l]) if w[2] < 60), key=lambda w: w[0]); print('menu bar items', I)
 sx = next((w for w in wins(25)), I[0] if I else [774, 0, 24, 24]); M('click', sx[0] + sx[2] / 2, 12, 'wait', 1); shot('menu'); ok('menu opens from the menu bar', wins(101), sh('/tmp/wins')[:900])
 M('key', 53, 'wait', 1); ok('Esc closes the menu', not wins(101))
-subprocess.run(['open', A]); time.sleep(3); shot('window'); w = wins(0); ok('second open shows the window, one copy', w and sh('pgrep -x DeskHamlet') == pid, w)
+subprocess.run(['open', A]); time.sleep(3); shot('window'); win = lambda: wins(0) + wins(4); w = win(); ok('second open shows the window, one copy', w and sh('pgrep -x DeskHamlet') == pid, w)
 if w:
-    x, y = w[0][0], w[0][1] + w[0][3] - 641 if False else w[0][1]; t = 28
+    x, y = w[0][0], w[0][1]; t = 28
     M('click', x + 100, y + t + 39 + 100, 'wait', 1); M('click', x + 620, y + t + 88, 'wait', .5, 'selectall', 'type', 'Pamukkale', 'wait', .5); shot('typing'); M('key', 36, 'wait', 1)
     ok('typing a village name', until(lambda: 'vname Pamukkale' in save(), 5), save()[:160])
     M('click', x + 100, y + t + 39 + 300, 'wait', 1); P = H + '/Library/LaunchAgents/io.github.bugrahnd.deskhamlet.plist'; M('click', x + w[0][2] - 72, y + t + 231, 'wait', 1); shot('settings')
     ok('open at login writes a valid plist', os.path.exists(P) and 'OK' in sh(f'plutil -lint "{P}"') and A in open(P).read(), sh('ls ~/Library/LaunchAgents'))
     M('click', x + w[0][2] - 72, y + t + 231, 'wait', 1); ok('and turning it off removes it', not os.path.exists(P))
-    M('click', x + 20, y + 14, 'wait', 1); ok('red button closes the window, village stays', not wins(0) and wins(3), sh('/tmp/wins')[:600])
+    M('click', x + 20, y + 14, 'wait', 1); ok('red button closes the window, village stays', not win() and wins(3), sh('/tmp/wins')[:600])
+# only on the desktop: a window in front hides the village, closing it brings the village back
+M('click', sx[0] + sx[2] / 2, 12, 'wait', 1); m = wins(101)
+if m: M('click', m[0][0] + 100, m[0][1] + 211, 'wait', 1)
+ok('desktop only: still there on an empty desktop', wins(3)); sh(f'open -a TextEdit {R}/README.md'); time.sleep(3); sh('osascript -e \'tell application "System Events" to tell process "TextEdit" to set {position, size} of window 1 to {{0, 100}, {1000, 600}}\''); ok('desktop only: hides behind a window', until(lambda: not wins(3)), sh('/tmp/wins')[:700]); shot('desktop-only')
+sh('pkill -x TextEdit'); ok('desktop only: comes back', until(lambda: wins(3)))
+sh(f'cd {G} && git -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m b'); ok('commit counts in the app', until(lambda: 'repo 6' in save(), 25), save()[-200:])
 print('rss, cpu', sh(f'ps -o rss=,%cpu= -p {pid}')); print(sh(f'footprint {pid} | head -3'))
 sh('osascript -e \'quit app "Desk Hamlet"\''); ok('quits when asked', until(lambda: not sh('pgrep -x DeskHamlet')), sh('pgrep -x DeskHamlet')); ok('village saved', 'built 30' in save())
 print(sh('cat ~/Library/Logs/DiagnosticReports/*DeskHamlet* 2>/dev/null | head -c 6000')); sys.exit(bad > 0)
