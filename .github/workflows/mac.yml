@@ -23,6 +23,8 @@ jobs:
         run: python tests/mac_test.py
       - name: Each project builds its house
         run: python -u tests/lots_test.py
+      - name: Uninstall
+        run: python -u tests/remove_test.py
       - name: App
         if: always()
         run: |

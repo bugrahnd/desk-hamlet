@@ -4,7 +4,7 @@ namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
 enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,OPEN_,HOW,PROJ,HIDE_,REG_};
 enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET};
-enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD,B_QUIET};
+enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD,B_QUIET,B_RM,B_RMYES,B_RMNO};
 static HWND hA=0,hP=0,hE[3]={0};
 static int page=0,sy=0,maxY=0,dpi=96,cw=960,ch=744;
 static ULONGLONG popT=0;
@@ -139,6 +139,7 @@ static void toggle(int right,int y,bool on,int a){ // acikken fener yanar
   pbox(x,y,w,h,mix(mix(WELL,0x3d2a1e,(int)(255*t)),0x8a5a24,O),EDGE,false);int X=x+2*u+(int)((w-k-4*u)*o+.5f);
   if(O>8){fl();int R=P(26),cx=X+k/2,cy=y+h/2;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){int A=cx+i,B=cy+j;if(A<cl.left||A>=cl.right||B<cl.top||B>=cl.bottom)continue;float d=sqrtf((float)(i*i+j*j))/R;if(d<1){u32&p=cv->px[B*cv->w+A];p=mix(p,0xffb04a,(int)(70*o*(1-d)));}}}
   fr(X,y+2*u,k,k,mix(0x8a6d55,t>.5f?0xffe2a0:(u32)ACC,O));fr(X,y+2*u,k,u,mix(0xa98a6e,0xfff3cf,O));fr(X,y+2*u+k-u,k,u,mix(0x6d533f,0xcc8f3a,O));}
+static bool rmAsk=false;static int rmH=0; // kaldirma onayi acik mi
 static int button(const wstring&s,int x,int y,int a,bool right=false,bool danger=false,int ic=-1,bool pri=false){
   int w=measure(s,14,1)+P(30)+(ic<0?0:IW()+P(9)),h=P(36);if(right)x-=w;float t=heat(BTN,a,hit(x,y,w,h,BTN,a));int d=down(BTN,a);
   u32 c=danger?0x7a3026:pri?(u32)ACC:(u32)WOODD;pbox(x,y+d,w,h-d,mix(c,0xffd9a0,(int)(40*t)));u32 tc=danger?0xffe3da:pri?(u32)INK:(u32)TEXT;int X=x;
@@ -373,12 +374,15 @@ static void draw(){
     ptext(L"Desk Hamlet",x+pad,y-P(2),0xffdc94,0x1a100b);{int vx=x+pad+ptw(L"Desk Hamlet")+P(10);text(VER BETA,vx,y,P(OS_(50,90)),P(22),13,0xa98a6e);const wstring us=updSt==1?T_(L"Bakılıyor…",L"Checking…"):updSt==3||updSt==5?T_(L"İndiriliyor, köy birazdan yeniden açılacak",L"Downloading, the hamlet will reopen in a moment"):updSt==4?T_(L"Ulaşılamadı, biraz sonra yeniden dene",L"Could not reach it, try again later"):updSt==0&&updMan?T_(L"En yeni sürümü kullanıyorsun",L"You have the latest version"):L"";text(us,vx+P(OS_(54,94)),y,w-(vx-x)-P(OS_(54,94))-pad,P(22),13,updSt==4?(u32)RED:(u32)GREEN);}y+=P(32);
     y+=para(T_(L"Commit'lerinle büyüyen küçük bir köy. İnternete yalnızca yeni sürüm sormak için bağlanır. Kod MIT lisanslı, çizimler LPC sanatçılarına ait.",L"A tiny village that grows with your commits. It only goes online to check for new versions. MIT licensed code, art by LPC artists."),x+pad,y,w-2*pad,13,SUB)+P(14);
     int X=x+pad;X+=button(L"GitHub",X,y,B_GIT)+P(8);X+=button(T_(L"Hata bildir",L"Report a bug"),X,y,B_BUG,false,false,I_BUG)+P(8);button(T_(L"Kayıt klasörü",L"Data folder"),X,y,B_FOLDER);if(updSt!=1&&updSt!=3&&updSt!=5)button((updSt==2||(updSt==4&&!updVer.empty()))?updVer+T_(L" sürümüne güncelle",L": update now"):wstring(T_(L"Güncellemeye bak",L"Check for updates")),R-pad,y,B_UPD,true,false,I_SCAN,(updSt==2||(updSt==4&&!updVer.empty())));y+=P(36)+P(18);if(ab!=y-y0){ab=y-y0;moving=true;}
-    y+=P(18);button(T_(L"Köyden çık",L"Quit Desk Hamlet"),x,y,B_EXIT,false,true,I_DOOR);y+=P(36);}
+    y+=P(18);button(T_(L"Köyden çık",L"Quit Desk Hamlet"),x,y,B_EXIT,false,true,I_DOOR);if(!rmAsk)button(T_(L"Desk Hamlet'i kaldır",L"Uninstall Desk Hamlet"),x+w,y,B_RM,true);y+=P(36);
+    if(rmAsk){y+=P(14);int y1=y,h1=rmH?rmH:P(150);panel(x,y1,w,h1);y+=P(18);text(T_(L"Her şey silinsin mi?",L"Remove everything?"),x+pad,y,w-2*pad,P(24),17,0xffdc94,1);y+=P(30);
+      y+=para(T_(OS_(L"Köyün, ilerlemen, ayarların, Windows ile açılma kaydı ve uygulamanın kendisi bu bilgisayardan kalıcı olarak silinir. Geri alınamaz. Projelerine dokunulmaz.",L"Köyün, ilerlemen, ayarların, açılışta başlama kaydı ve uygulamanın kendisi bu Mac'ten kalıcı olarak silinir. Geri alınamaz. Projelerine dokunulmaz."),OS_(L"Your village, progress, settings, the start with Windows entry and the app itself are permanently deleted from this PC. This cannot be undone. Your projects are not touched.",L"Your village, progress, settings, the open at login entry and the app itself are permanently deleted from this Mac. This cannot be undone. Your projects are not touched.")),x+pad,y,w-2*pad,14,SUB)+P(14);
+      int X=x+pad;X+=button(T_(L"Vazgeç",L"Keep it"),X,y,B_RMNO,false,false,-1,true)+P(8);button(T_(L"Evet, hepsini sil",L"Yes, remove everything"),X,y,B_RMYES,false,true);y+=P(36)+P(18);if(rmH!=y-y1){rmH=y-y1;moving=true;}}}
   maxY=(std::max)(0,y+sy+P(24)-ch);if(sy>maxY){sy=maxY;dirty_();}
   if(maxY>0){int bh=(std::max)(P(30),ch*ch/(ch+maxY));fr(cw-P(9),(ch-bh)*sy/maxY,P(5),bh,WOOD);}
   if(adt>0){ULONGLONG e=GetTickCount64()-pageT;if(e<150){fl();int k=255-(int)(e*255/150);for(int j=cl.top;j<cl.bottom;j++)for(int i=(std::max)(sw,(int)cl.left);i<cl.right;i++){u32&p=cv->px[j*cw+i];p=mix(p,base[j*cw+i],k);}moving=true;}}}
 
-static void go(int p){if(p==3)ops.clear();if(p!=page){page=p;sy=0;pageT=GetTickCount64();}kf=-1;if(hA)SetFocus(hA);dirty_();}
+static void go(int p){rmAsk=false;if(p==3)ops.clear();if(p!=page){page=p;sy=0;pageT=GetTickCount64();}kf=-1;if(hA)SetFocus(hA);dirty_();}
 static void commit(int i){
   if(!hE[i])return;wchar_t b[32];GetWindowTextW(hE[i],b,32);wstring t=b;size_t a=t.find_first_not_of(L' ');
   t=a==wstring::npos?L"":t.substr(a,t.find_last_not_of(L' ')-a+1);
@@ -405,7 +409,7 @@ static void act(int id,int a){
       else if(a==B_FSTART)focusStart();else if(a==B_FSTOP)focusStop();else if(a==B_FHOLD)focusHold();
       else if(a==B_SCAN)startScan();else if(a==B_ADD)repoPick(hA);else if(a==B_FOLDER)open(DIR.c_str());else if(a==B_QUIET)open(L"ms-settings:notifications");
       else if(a==B_BUG)open(L"https://github.com/bugrahnd/desk-hamlet/issues/new");else if(a==B_GIT)open(L"https://github.com/bugrahnd/desk-hamlet");
-      else if(a==B_EXIT){DestroyWindow(hMain);return;}}
+      else if(a==B_EXIT){DestroyWindow(hMain);return;}else if(a==B_RMYES){wipe();return;}else if(a==B_RM||a==B_RMNO){rmAsk=a==B_RM;if(rmAsk)sy=99999;dirty_();return;}}
   if(redo){applySelf();rebuild();}save();dirty_();}
 static const Hit* at(int x,int y){for(size_t i=hits.size();i-->0;)if(PtInRect(&hits[i].r,{x,y})&&(hits[i].id==NAV||x>=P(206)))return &hits[i];return 0;}
 static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){

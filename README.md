@@ -122,6 +122,10 @@ Claude Code, Codex and Antigravity were checked against real session files. The 
 
 To add a tool, add a line to the table in [src/agents.h](src/agents.h).
 
+## Uninstall
+
+Open **Settings** and choose **Uninstall Desk Hamlet**. After you confirm, it deletes your village, its settings, the entry that starts it with Windows (or at login on a Mac) and the app itself. It cannot be undone. Your projects are not touched, and if you keep other files in the app's folder, those stay too. The zip you downloaded is yours to delete.
+
 ## Privacy
 
 Everything stays on your computer. The only network connection is to GitHub: once a day the app asks for the latest version number, and it downloads an update only when you click. Nothing about you or your projects is sent, and you can turn the check off in Settings.
@@ -130,7 +134,7 @@ Everything stays on your computer. The only network connection is to GitHub: onc
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored. For the flags it also reads each session's status and project folder.
 - For unsent work it runs `git status` and `git rev-list` on the projects that have a house, at low priority and without changing anything. To count changed lines, it runs `git show --numstat` once for each new commit you make. These need Git to be installed.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
-- Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav` (on a Mac, `~/Library/Application Support/DeskHamlet/koy.sav`), so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
+- Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav` (on a Mac, `~/Library/Application Support/DeskHamlet/koy.sav`), so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe). To remove everything, see [Uninstall](#uninstall).
 
 ## Build
 
