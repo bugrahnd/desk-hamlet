@@ -1,6 +1,6 @@
 name: Windows
 on:
-  push: {branches: [main, win, insaat]}
+  push: {branches: [main, win]}
   workflow_dispatch:
 permissions: {contents: read}
 jobs:

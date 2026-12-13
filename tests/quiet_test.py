@@ -43,7 +43,7 @@ cmd(40); ok('round turns it on', until(lambda: mode() == '1') and 'sus=110' in s
 cmd(42); ok('pause turns it off', until(lambda: mode() == '0')); cmd(42); ok('resume turns it on', until(lambda: mode() == '1'))
 cmd(41); ok('giving up turns it off', until(lambda: mode() == '0') and 'odak=0 sus=100' in st() and saved() == 'sus 1 0')
 setmode('1'); cmd(40); ok('already on by the user', 'sus=100' in st()); cmd(41); ok('stays on afterwards', mode() == '1'); setmode('0')
-cmd(40); setmode('0'); cmd(41); ok('turned off by the user mid round', mode() == '0' and 'sus=100' in st())
+cmd(40); setmode('0'); cmd(41); ok('turned off by the user mid round', until(lambda: 'sus=100' in st()) and mode() == '0')
 cmd(40); cmd(43); ok('switching the option off mid round', until(lambda: mode() == '0')); cmd(43); ok('and on again', until(lambda: mode() == '1'))
 p.kill(); p.wait(); ok('a crash leaves it on', mode() == '1' and saved() == 'sus 1 1')
 p = run(); ok('next start puts it back', until(lambda: mode() == '0') and saved() == 'sus 1 0')
