@@ -126,7 +126,7 @@ Everything stays on your computer. The only network connection is to GitHub: onc
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored. For the flags it also reads each session's status and project folder.
 - For unsent work it runs `git status` and `git rev-list` on the projects that have a house, at low priority and without changing anything. This needs Git to be installed.
 - To match the lighting, it averages the colour of the strip of screen just above the village. Only that one colour is kept, in memory.
-- Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav`, so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
+- Progress, the names you choose and repository paths are saved in `%LOCALAPPDATA%\DeskHamlet\koy.sav` (on a Mac, `~/Library/Application Support/DeskHamlet/koy.sav`), so your village stays when you move or update the exe. To start over, quit the app and delete that file (and any older `koy.sav` next to the exe).
 
 ## Build
 
