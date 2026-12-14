@@ -60,6 +60,9 @@ ok('desktop only: still there on an empty desktop', wins(3)); sh(f'open -a TextE
 sh('pkill -x TextEdit'); ok('desktop only: comes back', until(lambda: wins(3)))
 # sticky notes: right-click the desktop, click the sign, type, finish
 nr = lambda: [l.split('\t') for l in open(D + '/notlar.sav', encoding='utf8').read().split('\n') if l.startswith('not ')] if os.path.exists(D + '/notlar.sav') else []
+n = 0
+for k in range(6): M('rclick', 300 + 40 * k, 120 + 20 * k, 'wait', 1); n += bool(wins(102)); M('key', 53, 'wait', .3, 'click', 200, 400, 'wait', .5)
+ok('the sign shows every time', n == 6, n)
 M('rclick', 420, 150, 'wait', 1); s = wins(102); shot('note-sign'); ok('right-click on the desktop shows the sign', s, sh('/tmp/wins')[:1500])
 if s:
     M('click', s[0][0] + 60, s[0][1] + 20, 'wait', 1.5, 'type', 'callAlex', 'wait', 1.5); shot('note'); ok('the note opens there and takes text', nr() and nr()[0][2] == 'callAlex' and nr()[0][0].split()[1:3] == ['420', '150'], nr())
