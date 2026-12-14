@@ -127,12 +127,16 @@ static inline HICON LoadImageW(HINSTANCE,const wchar_t*,int,int,int,int){return 
 
 // --- pencere ve mesajlar ---
 enum{WM_DESTROY=2,WM_SIZE=5,WM_ACTIVATE=6,WM_PAINT=15,WM_CLOSE=16,WM_QUIT=18,WM_ERASEBKGND=20,WM_ENDSESSION=22,WM_SETTINGCHANGE=26,WM_SETCURSOR=32,WM_MOUSEACTIVATE=33,WM_GETMINMAXINFO=36,WM_SETFONT=48,WM_DISPLAYCHANGE=126,WM_NCHITTEST=132,WM_KEYDOWN=256,WM_COMMAND=273,WM_TIMER=275,WM_MOUSEMOVE=512,WM_LBUTTONDOWN=513,WM_LBUTTONUP=514,WM_RBUTTONUP=517,WM_MOUSEWHEEL=522,WM_MOUSELEAVE=675,WM_DPICHANGED=736,WM_USER=1024,WM_APP=0x8000,
-  WA_INACTIVE=0,EN_SETFOCUS=256,EN_KILLFOCUS=512,EM_LIMITTEXT=197,VK_TAB=9,VK_RETURN=13,VK_SHIFT=16,VK_CONTROL=17,VK_ESCAPE=27,VK_SPACE=32,VK_UP=38,VK_DOWN=40,
+  WA_INACTIVE=0,EN_SETFOCUS=256,EN_CHANGE=768,EN_KILLFOCUS=512,EM_LIMITTEXT=197,VK_TAB=9,VK_RETURN=13,VK_SHIFT=16,VK_CONTROL=17,VK_ESCAPE=27,VK_SPACE=32,VK_UP=38,VK_DOWN=40,
   SW_HIDE=0,SW_SHOWNORMAL=1,SW_SHOWNOACTIVATE=4,SW_SHOW=5,SW_SHOWNA=8,SW_RESTORE=9,WS_CHILD=0x40000000,WS_OVERLAPPEDWINDOW=0xcf0000,WS_CLIPCHILDREN=0x2000000,ES_AUTOHSCROLL=128,WS_EX_TOPMOST=8,WS_EX_TOOLWINDOW=128,SWP_NOSIZE=1,SWP_NOMOVE=2,SWP_NOZORDER=4,SWP_NOACTIVATE=16,SWP_SHOWWINDOW=64,SPI_GETWORKAREA=48,HTCLIENT=1,NIM_ADD=0,NIM_MODIFY=1,NIM_DELETE=2,PM_REMOVE=1,SND_MEMORY=4,SND_ASYNC=1,SND_NODEFAULT=2};
 #define WS_POPUP 0x80000000u
 #define HWND_TOPMOST ((HWND)-1)
 #define IDC_ARROW ((const wchar_t*)1)
 #define IDC_HAND ((const wchar_t*)2)
+#define IDC_IBEAM IDC_ARROW
+#define IDC_SIZENWSE IDC_ARROW
+#define IDC_SIZEWE IDC_ARROW
+#define IDC_SIZENS IDC_ARROW
 typedef LRESULT(*WNDPROC)(HWND,UINT,WPARAM,LPARAM); struct MSG{HWND hwnd;UINT message;WPARAM wParam;LPARAM lParam;}; struct MINMAXINFO{POINT ptMinTrackSize;}; struct PAINTSTRUCT{RECT rcPaint;HDC dc;};
 static inline LRESULT DefWindowProcW(HWND,UINT,WPARAM,LPARAM){return 0;}
 static inline LRESULT SendMessageW(HWND h,UINT m,WPARAM w,LPARAM l){return h&&h->proc?h->proc(h,m,w,l):0;} static inline BOOL PostMessageW(HWND h,UINT m,WPARAM w,LPARAM l){mac_post(h,m,w,l);return TRUE;}
@@ -151,6 +155,7 @@ static inline void EndPaint(HWND,PAINTSTRUCT*p){DeleteDC(p->dc);} static inline 
 static inline void SetTimer(HWND h,int,UINT ms,void*){if(!h->timer){h->timer=true;h->tNext=mac_now()+ms/1000.;}} static inline void KillTimer(HWND h,int){h->timer=false;}
 static inline void SetFocus(HWND h){mac_focus(h);} static inline HWND GetFocus(){return mac_focused();}
 static inline void SetWindowTextW(HWND h,const wchar_t*s){mac_setText(h,w_u8(s));} static inline int GetWindowTextW(HWND h,wchar_t*b,int n){std::wstring s=w_u16(mac_getText(h));if((int)s.size()>n-1)s.resize(n-1);wcscpy(b,s.c_str());return (int)s.size();}
+static inline int GetWindowTextLengthW(HWND h){return (int)w_u16(mac_getText(h)).size();} static inline void SetCapture(HWND){} static inline void ReleaseCapture(){}
 static inline void GetCursorPos(POINT*p){int x=0,y=0;mac_cursor(x,y);p->x=x;p->y=y;} static inline void ScreenToClient(HWND h,POINT*p){int x=p->x,y=p->y;mac_toClient(h,x,y);p->x=x;p->y=y;}
 static inline int GetKeyState(int k){return mac_mod(k==VK_SHIFT?1:0)?-1:0;} static inline UINT GetDpiForWindow(HWND h){return (UINT)(96*mac_scale(h)+.5);}
 static inline HCURSOR LoadCursorW(HINSTANCE,const wchar_t*c){return (HCURSOR)c;} static inline void SetCursor(HCURSOR c){mac_hand(c==(HCURSOR)IDC_HAND);}

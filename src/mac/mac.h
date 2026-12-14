@@ -4,7 +4,7 @@
 #include <vector>
 struct HWND__; typedef long (*MacProc)(HWND__*,unsigned,unsigned long,long);
 struct MacRect{int l,t,r,b;};
-// pencere: kind 0 yalnizca mesaj, 1 koy seridi, 2 uygulama, 3 menu, 4 yazi kutusu
+// pencere: kind 0 yalnizca mesaj, 1 koy seridi, 2 uygulama, 3 menu, 4 yazi kutusu, 5 masaustu notu, 6 notun yazisi, 7 sag tik tabelasi
 struct HWND__{int kind=0;MacProc proc=0;HWND__*parent=0;int id=0;void*win=0,*view=0;bool vis=false,dirty=false,timer=false,dead=false;MacRect dr={0,0,0,0},rc={0,0,0,0};double tNext=0;};
 struct MacMon{MacRect all,work;bool prim;std::string id;};
 void mac_init(bool ui); double mac_now(); std::string mac_res(const char*name);
@@ -14,7 +14,7 @@ void mac_move(HWND__*h,int x,int y,int w,int hh); MacRect mac_client(HWND__*h); 
 void mac_focus(HWND__*h); HWND__*mac_focused(); HWND__*mac_front(); void mac_blit(HWND__*h,const unsigned*px,int w,int hh,int top,int bottom);
 void mac_setText(HWND__*h,const std::string&); std::string mac_getText(HWND__*h);
 void mac_cursor(int&x,int&y); void mac_toClient(HWND__*h,int&x,int&y); bool mac_mod(int k/*0 komut 1 shift*/);
-void mac_hand(bool on);
+void mac_hand(bool on); bool mac_rdesk(int&x,int&y); bool mac_btn(); MacRect mac_frame(HWND__*h); // masaustune sag tik, sol dugme, pencerenin yeri
 bool mac_wait(double sec); void mac_pump(); void mac_wake();
 void mac_post(HWND__*,unsigned,unsigned long,long); extern HWND__*macMain; extern std::vector<HWND__*> macWins;
 void mac_village(HWND__*h,const unsigned*px,int W,int H,int vx,int vw,float alpha,int x,int y,int w,int hh,int pct,const MacRect*dirty,int n); void mac_grab(HWND__*h,bool on);

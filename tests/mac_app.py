@@ -55,9 +55,18 @@ if w:
     M('click', x + 20, y + 14, 'wait', 1); ok('red button closes the window, village stays', not win() and wins(3), sh('/tmp/wins')[:600])
 # only on the desktop: a window in front hides the village, closing it brings the village back
 M('click', sx[0] + sx[2] / 2, 12, 'wait', 1); m = wins(101)
-if m: M('click', m[0][0] + 100, m[0][1] + 211, 'wait', 1)
+if m: M('click', m[0][0] + 100, m[0][1] + 247, 'wait', 1)
 ok('desktop only: still there on an empty desktop', wins(3)); sh(f'open -a TextEdit {R}/README.md'); time.sleep(3); tw = [list(map(float, l.split('|')[2:])) for l in sh('/tmp/wins').split('\n') if l.startswith('TextEdit|0|')][0]; M('drag', tw[0] + tw[2] / 2 + 90, tw[1] + 14, tw[0] + tw[2] / 2 + 90, Y + 60, 'wait', 1); ok('desktop only: hides behind a window', until(lambda: not wins(3)), sh('/tmp/wins')[:700]); shot('desktop-only')
 sh('pkill -x TextEdit'); ok('desktop only: comes back', until(lambda: wins(3)))
+# sticky notes: right-click the desktop, click the sign, type, finish
+nr = lambda: [l.split('\t') for l in open(D + '/notlar.sav', encoding='utf8').read().split('\n') if l.startswith('not ')] if os.path.exists(D + '/notlar.sav') else []
+M('rclick', 420, 150, 'wait', 1); s = wins(102); shot('note-sign'); ok('right-click on the desktop shows the sign', s, sh('/tmp/wins')[:1500])
+if s:
+    M('click', s[0][0] + 60, s[0][1] + 20, 'wait', 1.5, 'type', 'call Alex', 'wait', 1.5); shot('note'); ok('the note opens there and takes text', nr() and nr()[0][2] == 'call Alex' and nr()[0][0].split()[1:3] == ['420', '150'], nr())
+    M('drag', 460, 162, 560, 222, 'wait', 1.5); ok('it moves by its top', nr() and nr()[0][0].split()[1:3] == ['520', '210'], nr())
+    M('drag', 520 + 236, 210 + 196, 520 + 296, 210 + 236, 'wait', 1.5); ok('it resizes by its corner', nr() and nr()[0][0].split()[3:5] == ['300', '240'], nr())
+    M('click', 200, 500, 'wait', 1); shot('note-idle'); N = [l for l in sh('/tmp/wins').split('\n') if l.startswith('Desk Hamlet|-')]; ok('it rests on the desktop, below windows', N, sh('/tmp/wins')[:1500])
+    T0 = int(save().split('total ')[1].split()[0]); M('click', 520 + 50, 210 + 240 - 22, 'wait', 1); shot('note-done'); ok('finishing it pays 20 effort', until(lambda: int(save().split('total ')[1].split()[0]) == T0 + 20, 12) and not nr(), (T0, save()[:80], nr()))
 sh(f'cd {G} && git -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m b'); ok('commit counts in the app', until(lambda: 'repo 6' in save(), 25), save()[-200:])
 print('rss, cpu', sh(f'ps -o rss=,%cpu= -p {pid}')); print(sh(f'footprint {pid} | head -3'))
 sh('osascript -e \'quit app "Desk Hamlet"\''); ok('quits when asked', until(lambda: not sh('pgrep -x DeskHamlet')), sh('pgrep -x DeskHamlet')); ok('village saved', 'built 30' in save())

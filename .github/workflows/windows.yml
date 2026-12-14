@@ -16,6 +16,7 @@ jobs:
       - run: .\build.cmd test
       - run: python -u tests\lots_test.py
       - run: python -u tests\remove_test.py
+      - run: python -u tests\notes_test.py
       - uses: actions/upload-artifact@v4
         with: {name: windows, path: build/t/T.exe}
   focus:
@@ -27,3 +28,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: windows, path: build/t}
       - run: python -u tests\quiet_test.py real
+      - run: pip install pillow
+        if: always()
+      - run: python -u tests\desk_test.py
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: desk, path: build/out}

@@ -25,6 +25,8 @@ jobs:
         run: python -u tests/lots_test.py
       - name: Uninstall
         run: python -u tests/remove_test.py
+      - name: Sticky notes
+        run: python -u tests/notes_test.py
       - name: App
         if: always()
         run: |
