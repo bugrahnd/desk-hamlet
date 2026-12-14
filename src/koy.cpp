@@ -14,9 +14,9 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.1.1"
+#define VER L"3.2.0"
 #ifdef __APPLE__
-#define BETA L" beta 5"
+#define BETA L" beta 6"
 #else
 #define BETA L""
 #endif

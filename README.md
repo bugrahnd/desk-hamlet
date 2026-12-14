@@ -77,6 +77,12 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 
 ![The Focus page, with the timer, focus and break times and today's rounds](docs/focus-page.png)
 
+### Notes on the desktop
+
+Right-click an empty spot on the desktop and a small **Stick a note** sign appears next to the usual menu. Click it and a paper note is pinned right there. Type on it, drag it by its top, resize it by its folded corner, and change its color with the small square. Notes stay on the desktop, under your windows, and come back after a restart.
+
+Choose **Done** when you finish one: the village gets 20 effort. Click the label next to the button to send that effort to one of your projects, so its building grows too. You have 5 seconds to undo. You can also add a note from the tray menu, and turn the sign off in Settings. Notes are saved only on your computer.
+
 ### The app
 
 ![The app window, showing the village, progress to the next building and totals](docs/app.png)
@@ -96,6 +102,7 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 | Commit | 25 (5 each after the first 12 picked up at once) |
 | Merge | 15 |
 | Focus round | 1 per minute when you finish it, up to 200 a day |
+| Finished note | 20, for up to 10 notes a day |
 | AI tools | 1 per 4 responses, up to 200 a day for all tools together |
 
 ## Supported AI tools
