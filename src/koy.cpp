@@ -14,9 +14,9 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.2.0"
+#define VER L"3.3.0"
 #ifdef __APPLE__
-#define BETA L" beta 6"
+#define BETA L" beta 7"
 #else
 #define BETA L""
 #endif
@@ -30,7 +30,7 @@ static bool aiOn=true; static int langOpt=0; /* 0 otomatik 1 tr 2 en */ static v
   PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_TURKISH;}
 #endif
 static int fpsOpt=OS_(2,1); static const int FPS_[3]={15,30,60}; static double qms(){static LARGE_INTEGER f={};LARGE_INTEGER n;if(!f.QuadPart)QueryPerformanceFrequency(&f);QueryPerformanceCounter(&n);return n.QuadPart*1000.0/f.QuadPart;}
-static int noteOpen_(); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
+static int noteOpen_(); static void phoFile(int,const wstring&); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
 
 // --- metin ----------------------------------------------------------------
 static Txt mkText(const wstring&s,bool tiny=false){Txt t;HDC dc=CreateCompatibleDC(0);static HFONT fs=CreateFontW(-10,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma"),fb_=CreateFontW(-11,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma");
@@ -290,6 +290,7 @@ static vector<std::string> lsDir(const fs::path&d){vector<std::string> o;std::er
 static bool pre(const std::string&s,const char*p){return !s.compare(0,strlen(p),p);}
 static void wipe(){wiped=true;DestroyWindow(hMain);autoSet(false);std::error_code e;fs::path d=fsp(DIR);
   for(auto&n:lsDir(d))if(pre(n,"koy.sav")||pre(n,"notlar.sav")||n=="kilit"||n=="ac.command"||n=="DeskHamlet.new.exe")fs::remove(d/fs::u8path(n),e);
+  for(auto&n:lsDir(d/"resimler"))if(pre(n,"r")&&n.size()>5&&n.find_first_not_of("0123456789",1)==n.size()-4&&!n.compare(n.size()-4,4,".png"))fs::remove(d/"resimler"/fs::u8path(n),e);fs::remove(d/"resimler",e);
   bool own=d.filename()=="DeskHamlet";
 #ifdef __APPLE__
   if(own)fs::remove(d,e); std::string h=w_path(envS(L"USERPROFILE"))+"/Library/",id="io.github.bugrahnd.deskhamlet",x=w_path(exePath);
@@ -345,11 +346,18 @@ static void focusTick(double s){if(!fState||fHold)return;
   );if(fState==1)fProg=(float)(std::max)(0.,(std::min)(1.,1-fLeft/(fLen*60.)));
   if(fLeft<=0){if(fState==1)focusDone();else{fState=0;fScene();chime(false);tray(NIM_MODIFY,T_(L"Mola bitti",L"Break is over"),T_(L"Hazırsan ocağı yeniden yakabilirsin.",L"Light the fire again when you are ready."));}}else fLabel();}
 #include "app.h"
+#ifndef __APPLE__
+#include <richedit.h>
+#include <richole.h>
+#include <tom.h>
+#include <wincodec.h>
+#endif
+#include "photo.h"
 #include "notes.h"
 static void ui_dirty(){ui::dirty_();}
 static void balloon(){if(ballUpd){ballUpd=false;updGet();ui::show(5);}else if(ballId){ULONGLONG i=ballId;ballId=0;waitGo(i);}else ui::show();}
 static float clockHour(){if(hourForce>=0)return hourForce;SYSTEMTIME s;GetLocalTime(&s);return s.wHour+s.wMinute/60.f;}
-static LRESULT CALLBACK mProc(HWND h,UINT m,WPARAM w,LPARAM l){if(WM_TBC&&m==WM_TBC){tray(NIM_ADD);place();return 0;}switch(m){case WM_APP+1:if(LOWORD(l)==WM_RBUTTONUP||LOWORD(l)==WM_LBUTTONUP)ui::popup();else if(LOWORD(l)==WM_USER+5/*bildirime tiklandi*/)balloon();return 0;case WM_APP+4:onGit();return 0;case WM_APP+8:onCode();return 0;case WM_APP+5:onUpd((int)w);return 0;case WM_APP+6:{wstring*d=(wstring*)l;repoAdd(*d);delete d;return 0;}case WM_APP+7:onNet();return 0;case WM_APP+3:ui::show();return 0;case WM_APP+2:onScan();return 0;case WM_DISPLAYCHANGE:case WM_SETTINGCHANGE:place();ui::dirty_();noteFix();return 0;case WM_ENDSESSION:if(w){quietOff();noteEnd();}save();return 0;case WM_DESTROY:quietOff();noteEnd();save();tray(NIM_DELETE);PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
+static LRESULT CALLBACK mProc(HWND h,UINT m,WPARAM w,LPARAM l){if(WM_TBC&&m==WM_TBC){tray(NIM_ADD);place();return 0;}switch(m){case WM_APP+1:if(LOWORD(l)==WM_RBUTTONUP||LOWORD(l)==WM_LBUTTONUP)ui::popup();else if(LOWORD(l)==WM_USER+5/*bildirime tiklandi*/)balloon();return 0;case WM_APP+4:onGit();return 0;case WM_APP+8:onCode();return 0;case WM_APP+5:onUpd((int)w);return 0;case WM_APP+6:{wstring*d=(wstring*)l;repoAdd(*d);delete d;return 0;}case WM_APP+7:onNet();return 0;case WM_APP+9:{wstring*f=(wstring*)l;phoFile((int)w,*f);delete f;return 0;}case WM_APP+3:ui::show();return 0;case WM_APP+2:onScan();return 0;case WM_DISPLAYCHANGE:case WM_SETTINGCHANGE:place();ui::dirty_();noteFix();return 0;case WM_ENDSESSION:if(w){quietOff();noteEnd();}save();return 0;case WM_DESTROY:quietOff();noteEnd();save();tray(NIM_DELETE);PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
 static void bmp(const wstring&p){BITMAPFILEHEADER f={0x4d42,(DWORD)(54+W*HH*4),0,0,54};BITMAPINFOHEADER b={40,W,-HH,1,32};HANDLE h=CreateFileW(p.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,&f,14,&n,0);WriteFile(h,&b,40,&n,0);WriteFile(h,fb.data(),W*HH*4,&n,0);CloseHandle(h);}
 
 // kayit %LOCALAPPDATA%\\DeskHamlet icinde durur: exe nereye konursa konsun (zip ici, Program Files, yeni surum klasoru) koy kaybolmaz.
@@ -458,7 +466,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
     ui::tick(now);if((covered||paused||!hV||away)&&!lv)continue;
     sim(dt);cleanTick(dt);hover(dt);frame();if(!away)present();
 #ifdef KOYTEST
-    if(getenv("KOYDURUM")){static ULONGLONG t=0;if(now-t>100){t=now;if(FILE*q=fopen("boy.txt","r")){int z=0;if(fscanf(q,"%d",&z)==1){if(z==9)updCheck(true);else if(z==8)updGet();else if(z==7)startScan();else if(z==6){std::string p;readFrom(L"ekle.txt",0,p);repoAdd(u16(p));}else if(z==5)repoHide(rank_[0]);else if(z>=50&&z<60){if(z-50<(int)rank_.size()){give(repos[rank_[z-50]],100);rankRepos();award(0);}}else if(z>=20&&z<25)setRegion(z-20);else if(z>99)award(z);else if(z==40)focusStart();else if(z==41)focusStop();else if(z==42)focusHold();else if(z==43){qOpt=!qOpt;quietSync();}else if(z==44)DestroyWindow(hMain);else if(z==45)wipe();else if(z==46)autoSet(true);else if(z==47){std::string p;readFrom(L"not.txt",0,p);if(auto*n=noteAdd({200,200},false)){n->text=u16(p);SetWindowTextW(n->he,crlf(n->text).c_str());ui::noteRepaint(n);}}else if((z==48||z==49)&&!notes.empty())noteDone(notes[0],z-47);else if(z==36&&!notes.empty()){notes[0]->st=0;ui::noteRepaint(notes[0]);}else if(z==37&&!notes.empty()&&!rank_.empty()){notes[0]->repo=repos[rank_[0]].path;ui::noteRepaint(notes[0]);}else if(z==38)signShow({300,300});else if(z==39&&!notes.empty()){notes[0]->pick=!notes[0]->pick;ui::noteRepaint(notes[0]);}else if(z<0)setSize(-z);}fclose(q);DeleteFileW(L"boy.txt");}if(FILE*f=fopen("durum.tmp","w")){std::string v,m;for(int p=0;p<PLOT_N;p++)if(lots[p].repo>=0&&p<(int)vineH.size()){v+=vineH[p]?'1':'0';m+=markH[p]?'1':'0';}int a=rank_.empty()?0:rank_[0];fprintf(f,"gunc=%d bekleyen=%d tur=%d ev=%d sarmasik=%s isaret=%s ileri=%d temizlik=%d boy=%d ev0=%d,%d hwnd=%d pen=%dx%d",(int)updSt,(int)waits.size(),waits.empty()?0:waits[0].kind,waits.empty()?-9:houseOf(repoOf(waits[0].dir)),v.c_str(),m.c_str(),repos.empty()?0:repos[a].ahead,cleanT>0,z2,(int)wp.x+SX((houses.empty()?0:houses[0].x)-vX)+10,(int)wp.y+SX(HH-60),(int)(INT_PTR)hV,SX(vW),SX(HH));fprintf(f," odak=%d sus=%d%d%d",fState,qOpt,qOn,qErr);fprintf(f," not=%d/%d/%d",noteOpen_(),noteDoneToday(),nTotal);fprintf(f," bolge=%d sus=%d,%d,%d,%d,%d asama=%d puan=%d toplam=%d mesaj=%s",RG,G.dc[0],G.dc[1],G.dc[2],G.dc[3],G.dc[4],G.built,G.pts,G.total,u8s(addMsg).c_str());for(auto&r:repos)if(r.plot>=0)fprintf(f," {%s %d %d %d}",u8s(r.name).c_str(),r.plot,r.emek,lvOf(r.emek));for(int i:rank_)fprintf(f," [%s %d/%d m%d]",u8s(repos[i].name).c_str(),repos[i].commits,repos[i].hist,repos[i].man);fclose(f);MoveFileExW(L"durum.tmp",L"durum.txt",MOVEFILE_REPLACE_EXISTING);}}}
+    if(getenv("KOYDURUM")){static ULONGLONG t=0;if(now-t>100){t=now;if(FILE*q=fopen("boy.txt","r")){int z=0;if(fscanf(q,"%d",&z)==1){if(z==9)updCheck(true);else if(z==8)updGet();else if(z==7)startScan();else if(z==6){std::string p;readFrom(L"ekle.txt",0,p);repoAdd(u16(p));}else if(z==5)repoHide(rank_[0]);else if(z>=50&&z<60){if(z-50<(int)rank_.size()){give(repos[rank_[z-50]],100);rankRepos();award(0);}}else if(z>=20&&z<25)setRegion(z-20);else if(z>99)award(z);else if(z==40)focusStart();else if(z==41)focusStop();else if(z==42)focusHold();else if(z==43){qOpt=!qOpt;quietSync();}else if(z==44)DestroyWindow(hMain);else if(z==45)wipe();else if(z==46)autoSet(true);else if(z==47){std::string p;readFrom(L"not.txt",0,p);if(auto*n=noteAdd({200,200},false)){n->text=u16(p);SetWindowTextW(n->he,crlf(n->text).c_str());if(n->text.size()>6){edFormat(n->he,{{2,1},{2,2},{1,12}});noteSync(n);}ui::noteRepaint(n);}}else if((z==48||z==49)&&!notes.empty())noteDone(notes[0],z-47);else if(z==36&&!notes.empty()){notes[0]->st=0;ui::noteRepaint(notes[0]);}else if(z==37&&!notes.empty()&&!rank_.empty()){notes[0]->repo=repos[rank_[0]].path;ui::noteRepaint(notes[0]);}else if(z>=30&&z<35&&!notes.empty()){edSet(notes[0]->he,0,2);if(z==34)edList(notes[0]->he);else edToggle(notes[0]->he,1<<(z-30));noteTouch();}else if(z==35&&!notes.empty()){auto*q=notes[0];q->act=!q->act;ui::noteRepaint(q);}else if(z==29&&!notes.empty()){std::string p;readFrom(L"not.txt",0,p);phoFile(notes[0]->id,u16(p));if(!notes[0]->ph.empty()){notes[0]->ph.back().cap=T_(L"Tatil",L"Holiday");noteTouch();}}else if(z==28&&!notes.empty())bigShow(notes[0],0);else if(z==27&&hG)DestroyWindow(hG);else if(z==26&&!notes.empty())phoDrop(notes[0],0);else if(z==38)signShow({300,300});else if(z==39&&!notes.empty()){notes[0]->pick=!notes[0]->pick;ui::noteRepaint(notes[0]);}else if(z<0)setSize(-z);}fclose(q);DeleteFileW(L"boy.txt");}if(FILE*f=fopen("durum.tmp","w")){std::string v,m;for(int p=0;p<PLOT_N;p++)if(lots[p].repo>=0&&p<(int)vineH.size()){v+=vineH[p]?'1':'0';m+=markH[p]?'1':'0';}int a=rank_.empty()?0:rank_[0];fprintf(f,"gunc=%d bekleyen=%d tur=%d ev=%d sarmasik=%s isaret=%s ileri=%d temizlik=%d boy=%d ev0=%d,%d hwnd=%d pen=%dx%d",(int)updSt,(int)waits.size(),waits.empty()?0:waits[0].kind,waits.empty()?-9:houseOf(repoOf(waits[0].dir)),v.c_str(),m.c_str(),repos.empty()?0:repos[a].ahead,cleanT>0,z2,(int)wp.x+SX((houses.empty()?0:houses[0].x)-vX)+10,(int)wp.y+SX(HH-60),(int)(INT_PTR)hV,SX(vW),SX(HH));fprintf(f," odak=%d sus=%d%d%d",fState,qOpt,qOn,qErr);fprintf(f," not=%d/%d/%d",noteOpen_(),noteDoneToday(),nTotal);fprintf(f," bolge=%d sus=%d,%d,%d,%d,%d asama=%d puan=%d toplam=%d mesaj=%s",RG,G.dc[0],G.dc[1],G.dc[2],G.dc[3],G.dc[4],G.built,G.pts,G.total,u8s(addMsg).c_str());for(auto&r:repos)if(r.plot>=0)fprintf(f," {%s %d %d %d}",u8s(r.name).c_str(),r.plot,r.emek,lvOf(r.emek));for(int i:rank_)fprintf(f," [%s %d/%d m%d]",u8s(repos[i].name).c_str(),repos[i].commits,repos[i].hist,repos[i].man);fclose(f);MoveFileExW(L"durum.tmp",L"durum.txt",MOVEFILE_REPLACE_EXISTING);}}}
     {static int n=0,np=0;static double t0=qms(),mx=0,wk=0;n++;mx=(std::max)(mx,(double)dt);wk+=qms()-nf;if(qms()-t0>5000){if(FILE*f=fopen("fps.txt","a")){fprintf(f,"koy %.1f fps, en uzun ara %.0f ms, kare isi %.2f ms | pencere %.1f fps, cizim %.2f ms\n",n*1000/(qms()-t0),mx*1000,wk/n,(ui::nP-np)*1000/(qms()-t0),ui::nP>np?ui::tP/(ui::nP-np):0);fclose(f);}np=ui::nP;ui::tP=0;n=0;mx=wk=0;t0=qms();}}
 #endif
     if(tucked&&fade<.02f){away=true;ShowWindow(hV,SW_HIDE);}}

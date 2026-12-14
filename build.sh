@@ -6,7 +6,7 @@ set -e
 cd "${0:A:h}"
 [[ -f build/atlas.xz ]] || (cd assets && python3 build.py)
 F=(-std=c++17 -O2 -mmacosx-version-min=11.0 -Wno-everything)
-L=(-framework Cocoa -framework QuartzCore -framework CoreText -framework CoreServices -framework IOSurface -framework UserNotifications -lcompression)
+L=(-framework Cocoa -framework QuartzCore -framework CoreText -framework CoreServices -framework IOSurface -framework ImageIO -framework UserNotifications -lcompression)
 make() { # arch, extra flag, output
   clang++ $F -arch $1 ${=2} -Isrc/mac -c src/koy.cpp -o build/koy.$1.o
   clang++ $F -arch $1 -fobjc-arc -c src/mac/mac.mm -o build/mac.$1.o

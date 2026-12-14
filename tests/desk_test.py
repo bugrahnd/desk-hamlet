@@ -37,7 +37,10 @@ def note(): l = [q.split('\t') for q in rd('notlar.sav').split('\n') if q.starts
 for f in ('koy.sav', 'notlar.sav', 'durum.txt'):
     if os.path.exists(f): os.remove(f)
 open('koy.sav', 'w').write(f'koy 1\nbuilt 12\ntotal 1000\nseeded 1\nkur {int(time.time()) - 60} 0\ninsa 12\nlang 2\n')
-SW, SH = u.GetSystemMetrics(0), u.GetSystemMetrics(1); key(0x5B, 0x44); time.sleep(2); print('screen', SW, SH, 'desktop', at(SW * .5, SH * .3))
+SW, SH = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+for n in ('WWAHost', 'CloudExperienceHostBroker', 'UserOOBEBroker', 'WebExperienceHostApp', 'WebViewHost'): subprocess.run(['taskkill', '/f', '/im', n + '.exe'], capture_output=True)  # the runner's first-run screen hides the desktop
+time.sleep(4); shot('desk-start'); print(subprocess.run(['tasklist'], capture_output=True, text=True).stdout[-1800:] if at(SW * .5, SH * .3) not in ('Progman', 'WorkerW') else 'desktop is clear')
+key(0x5B, 0x44); time.sleep(2); print('screen', SW, SH, 'desktop', at(SW * .5, SH * .3))
 p = subprocess.Popen([os.getcwd() + '/T.exe', '--bg'], env=dict(os.environ, KOYDURUM='1', KOYACIK='1')); until(lambda: 'mesaj=' in rd('durum.txt'), 20); time.sleep(1)
 try:
     X, Y = SW * .45, SH * .25; click(X, Y, 1); time.sleep(1); shot('desk-menu'); ok('right-click on an empty spot shows the sign', sign())

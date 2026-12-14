@@ -81,7 +81,9 @@ Click the tray icon and choose **Focus**, or open the Focus page to set your own
 
 Right-click an empty spot on the desktop and a small **Stick a note** sign appears next to the usual menu. Click it and a paper note is pinned right there. Type on it, drag it by its top, resize it by its folded corner, and change its color with the small square. Notes stay on the desktop, under your windows, and come back after a restart.
 
-Choose **Done** when you finish one: the village gets 20 effort. Click the label next to the button to send that effort to one of your projects, so its building grows too. You have 5 seconds to undo. You can also add a note from the tray menu, and turn the sign off in Settings. Notes are saved only on your computer.
+While you write, a small bar gives you **bold**, *italic*, underline, strikethrough and bullets. Paste a picture, or pick one with the last button, and it is taped to the note as a polaroid. Click a polaroid to see it large and write a line under it.
+
+Choose **Done** when you finish one: the village gets 20 effort. Click the label next to the button to send that effort to one of your projects, so its building grows too. You have 5 seconds to undo. You can also add a note from the tray menu, and turn the sign off in Settings. Notes and their pictures are saved only on your computer.
 
 ### The app
 

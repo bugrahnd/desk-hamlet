@@ -2,6 +2,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <utility>
 struct HWND__; typedef long (*MacProc)(HWND__*,unsigned,unsigned long,long);
 struct MacRect{int l,t,r,b;};
 // pencere: kind 0 yalnizca mesaj, 1 koy seridi, 2 uygulama, 3 menu, 4 yazi kutusu, 5 masaustu notu, 6 notun yazisi, 7 sag tik tabelasi
@@ -13,6 +14,11 @@ void mac_create(HWND__*h,const std::string&title,int x,int y,int w,int hh); void
 void mac_move(HWND__*h,int x,int y,int w,int hh); MacRect mac_client(HWND__*h); double mac_scale(HWND__*h); bool mac_icon_(HWND__*h);
 void mac_focus(HWND__*h); HWND__*mac_focused(); HWND__*mac_front(); void mac_blit(HWND__*h,const unsigned*px,int w,int hh,int top,int bottom);
 void mac_setText(HWND__*h,const std::string&); std::string mac_getText(HWND__*h);
+// notun bicimli yazisi; konumlar UTF-16 birimi, bitler 1 kalin 2 italik 4 alti 8 ustu cizili
+std::vector<std::pair<int,int>> mac_edRuns(HWND__*h); void mac_edFormat(HWND__*h,const std::vector<std::pair<int,int>>&); int mac_edStyle(HWND__*h); void mac_edToggle(HWND__*h,int b);
+std::u16string mac_edText(HWND__*h); void mac_edSel(HWND__*h,int&a,int&b); void mac_edSet(HWND__*h,int a,int b); void mac_edPut(HWND__*h,int a,int b,const std::u16string&);
+// resimler: uzun kenar m'ye kucultulur, pikseller 0xRRGGBB
+bool mac_picRead(const std::string&f,int m,int&w,int&h,std::vector<unsigned>&px); bool mac_picClip(int m,int&w,int&h,std::vector<unsigned>&px); bool mac_picWrite(const std::string&f,int w,int h,const unsigned*px); void mac_pickPic(void(*done)(const std::string&));
 void mac_cursor(int&x,int&y); void mac_toClient(HWND__*h,int&x,int&y); bool mac_mod(int k/*0 komut 1 shift*/);
 void mac_hand(bool on); bool mac_rdesk(int&x,int&y); bool mac_btn(); MacRect mac_frame(HWND__*h); // masaustune sag tik, sol dugme, pencerenin yeri
 bool mac_wait(double sec); void mac_pump(); void mac_wake();
