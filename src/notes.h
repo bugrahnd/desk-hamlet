@@ -330,7 +330,8 @@ static void bigShow(Note*n,int i){if(hG)DestroyWindow(hG);if(i<0||i>=(int)n->ph.
   {int W_=(int)(gIm.bottom-gIm.top)*gP.w/gP.h,d=((int)(gIm.right-gIm.left)-W_)/2;if(d>1){gIm.left+=d;gIm.right-=d;}}
   SetWindowPos(hGe,0,gCap.left,gCap.top,gCap.right-gCap.left,gCap.bottom-gCap.top,SWP_NOZORDER|SWP_NOACTIVATE);ShowWindow(hGe,gEdit()?SW_SHOWNA:SW_HIDE);ShowWindow(h,SW_SHOW);SetForegroundWindow(h);InvalidateRect(h,0,FALSE);}
 
-static void noteTick(ULONGLONG now){signPoll();static ULONGLONG t=0;if(now-t<100)return;t=now;POINT p;GetCursorPos(&p);
+static void noteTick(ULONGLONG now){signPoll();now=GetTickCount64(); // tabela simdi acilmis olabilir: eski saatle fark eksiye duser, tabela hemen kapanirdi
+  static ULONGLONG t=0;if(now-t<100)return;t=now;POINT p;GetCursorPos(&p);
   if(hT){if(now-tT0>8000&&!tHot)signHide();else if(tHot){RECT q;
 #ifdef __APPLE__
     MacRect r=mac_frame(hT);q={r.l,r.t,r.r,r.b};
