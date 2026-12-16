@@ -498,13 +498,13 @@ static void fill(){
   const Item sep={0,0,L"",0,false};
   items={{I_HOME,ACC,vName,M_OPEN,false},sep,
     {I_TIME,ACC,fState==0?T_(L"Odaklan · ",L"Focus · ")+std::to_wstring(fSet[0])+T_(L" dk",L" min"):fState==1?T_(L"Odağı bırak · ",L"Stop focus · ")+fShort():T_(L"Molayı bitir · ",L"End break · ")+fShort(),M_FOCUS,false},
-    {I_NOTE,SUB,T_(L"Masaüstüne not yapıştır",L"Stick a note on the desktop"),M_NOTE,false},{I_BOOK,SUB,T_(L"Bugünün gazetesi",L"Today's gazette"),M_NEWS,false},{I_SCREEN,SUB,T_(L"Köyün GIF'ini kaydet",L"Save a GIF of the hamlet"),M_GIF,false},
+    {I_NOTE,SUB,T_(L"Masaüstüne not yapıştır",L"Stick a note on the desktop"),M_NOTE,false},
     {I_EYE,SUB,paused?T_(L"Köyü göster",L"Show the hamlet"):T_(L"Köyü gizle",L"Hide the hamlet"),M_PAUSE,false},
     {I_SCREEN,SUB,T_(L"Yalnızca masaüstünde göster",L"Only show on the desktop"),M_DESK,deskOnly},
-    {I_SELF,SUB,T_(L"Köyü kişiselleştir",L"Personalize"),M_SELF,false},{I_BOOK,SUB,T_(L"Projeler",L"Projects"),M_PROJ,false},{I_GEAR,SUB,T_(L"Ayarlar",L"Settings"),M_SET,false},sep,
+    {I_SELF,SUB,T_(L"Köyü kişiselleştir",L"Personalize"),M_SELF,false},{I_BOOK,SUB,T_(L"Projeler",L"Projects"),M_PROJ,false},{I_GEAR,SUB,T_(L"Ayarlar",L"Settings"),M_SET,false},sep,{I_BOOK,SUB,T_(L"Bugünün gazetesi",L"Today's gazette"),M_NEWS,false},{I_SCREEN,SUB,T_(L"Köyün GIF'ini kaydet",L"Save a GIF of the hamlet"),M_GIF,false},sep,
     {I_BUG,SUB,T_(L"Hata bildir",L"Report a bug"),M_BUG,false},{I_DOOR,RED,T_(L"Çıkış",L"Exit"),M_EXIT,false}};
-  findMon();if(mons.size()>1)items.insert(items.begin()+7,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});
-  if(opened(1)){int r=RG+1;if(r>4||!opened(r))r=0;items.insert(items.begin()+6,{I_HOME,SUB,wstring(T_(L"Göster: ",L"Show: "))+rgName(r),M_REG,false});}
+  findMon();if(mons.size()>1)items.insert(items.begin()+5,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});
+  if(opened(1)){int r=RG+1;if(r>4||!opened(r))r=0;items.insert(items.begin()+4,{I_HOME,SUB,wstring(T_(L"Göster: ",L"Show: "))+rgName(r),M_REG,false});}
   if(updSt==2)items.insert(items.begin()+2,{I_SCAN,GREEN,updVer+T_(L" sürümüne güncelle",L": update now"),M_UPD,false});
   if(!waits.empty()){auto&q=waits.back();wstring n=q.name.size()>12?q.name.substr(0,11)+L"\u2026":q.name;items.insert(items.begin()+2,{I_BELL,q.kind==2?0xf08a2cu:(u32)GREEN,n+(q.kind==2?T_(L" onay bekliyor",L" needs approval"):T_(L" seni bekliyor",L" is ready")),M_WAIT,false});}}
 static void drawPop(int w,int h){
