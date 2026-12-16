@@ -51,8 +51,13 @@ The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd
 - **Shares the rest.** All your effort together builds the well, roads, lamps, pool, market and clock tower, and four more regions follow with 12 stages each: a farm with animals and seasonal crops, a harbour with ships and a lighthouse, a castle, and an old town. After that, every 1,000 effort adds a decoration. Everyone starts with a tent: effort and commit counts begin the day you install it.
 - **Feels alive.** Villagers chop wood, carry logs, hammer, chat, sit on benches and go home at night. While an AI tool is working, more builders show up and work faster.
 - **Follows the seasons.** Trees, grass, flowers, string lights and clothes change with the calendar, or you can pick a season yourself. Spring brings blossoms and butterflies, summer fireflies and apples, autumn falling leaves and pumpkins that glow at night, winter snow, colored lights and a snowman.
-- **Has weather.** Now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
-- **Keeps the time.** Windows light up in the evening and go dark as the night goes on.
+- **Has weather.** If you enter your city, it follows the real weather: rain, snow, fog and storms. Otherwise, now and then it rains, puddles form and the villagers open umbrellas. A rainbow may follow in spring and summer, and northern lights can show up on winter nights.
+- **Keeps the time.** Windows light up in the evening and go dark as the night goes on. Behind the village the sky follows the hour: pink at dawn, blue at noon, orange at dusk and full of stars at night, with the sun, the moon and its phases, and slow pixel clouds. You can turn the painted sky off.
+- **Has a horizon.** Hills rise behind the houses, with a castle on the far one and a windmill on the near one. A vendor pushes a cart through now and then, and a cat naps on a roof.
+- **Answers your clicks.** Rest the mouse on something and click: villagers say hello, the pet gets a cuddle (and food once a day, then it follows you for a while), the cat on the roof wakes up and jumps down, the fire roars when you add a log, trees shake down leaves, snow or apples, birds take off from the roofs, a cloud rains, the moon sets off fireworks at night, the mill speeds up and the castle waves its flag and blows its horn.
+- **Lets AI agents live there.** While Claude Code or Codex works, a villager with its badge appears at the project's house. It reads with a book while the agent reads files, hammers at an anvil while it runs commands and builds at the house otherwise. Sub-agents come along as apprentices. When the agent needs you, an exclamation mark and a bell show over its head; when it is done, a pigeon lands on the roof with a letter. Click the agent to open its project.
+- **Can be decorated.** Effort earns decoration tokens. Spend them in the shop on benches, lamps, flags, fountains, a gazebo and more, then place each one along the road. The travelling vendor sells one item a day for a token less.
+- **Writes you a newspaper.** At the end of the day a small gazette sums up your commits, AI work and focus time. You can also save a short GIF of the village from the tray menu.
 - **Is yours.** Name your village, design your own villager (body, skin, hair, clothes) and pick a cat or dog that follows them around. Your villager helps with the building while you work with an AI tool.
 - **Keeps you company while you focus.** Set your own focus and break times, then light the big fire in the middle of the village. Idle villagers sit around it on logs, and you join them with a book. While you commit or your AI tools are busy, you and the builders go to work instead. The fire grows as time passes and the village stops sending you messages. On Windows it can also silence notifications during the round, so only the apps you allow get through. When the bell rings you earn effort and the break starts. Giving up costs nothing.
 - **Celebrates with you.** Villagers jump for joy when you commit.
@@ -62,7 +67,7 @@ The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd
 - **Reminds you of forgotten work.** A small mark on the sign means commits you have not pushed, or changes left uncommitted for a couple of hours. After 30 quiet days ivy grows on the house and its lights go out. Commit again and the villagers clean it up.
 - **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Set its size from 75% to 300%; each screen remembers its own.
 - **Updates in one click.** It tells you when a new version is out and installs it when you say so.
-- **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house, the village fades when the mouse crosses it, and it hides when another app is full screen.
+- **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house or rest the mouse on something you can click, the village fades when the mouse crosses it, and it hides when another app is full screen.
 - **Tiny.** Plain C++ and Win32, one exe of about 2 MB, roughly 10-20 MB of RAM. Only the region on screen is loaded.
 
 Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
@@ -137,7 +142,7 @@ Open **Settings** and choose **Uninstall Desk Hamlet**. After you confirm, it de
 
 ## Privacy
 
-Everything stays on your computer. The only network connection is to GitHub: once a day the app asks for the latest version number, and it downloads an update only when you click. Nothing about you or your projects is sent, and you can turn the check off in Settings.
+Everything stays on your computer. If you turn on real weather, the city name you type is sent to [Open-Meteo](https://open-meteo.com) to look up its weather every 30 minutes; nothing else is sent. The only other network connection is to GitHub: once a day the app asks for the latest version number, and it downloads an update only when you click. Nothing about you or your projects is sent, and you can turn the check off in Settings.
 
 - Commits are read from local git reflogs (`.git/logs`).
 - AI activity is read from each tool's local session files. Responses and file changes are only counted; the text is never stored. For the flags it also reads each session's status and project folder.

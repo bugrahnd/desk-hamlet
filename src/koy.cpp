@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.3.1"
+#define VER L"3.4.0"
 #ifdef __APPLE__
 #define BETA L" beta 8"
 #else
@@ -275,7 +275,7 @@ static void hover(float dt){static POINT lp={-1,-1};static float still=0;static 
     cancel=cancel||GetAsyncKeyState(VK_ESCAPE)<0||GetAsyncKeyState(VK_RBUTTON)<0;
 #endif
     ghostX=in?(std::max)(20,(std::min)(W-20,x)):-1;key=-1;hit=false;if(cancel)placeStop();else setGrab(in?-4:-1);}
-  else if(petDrag)setGrab(-1);else{if(ct&&gh==-1)key=-1;setGrab(ct?gh:it);}
+  else if(petDrag)setGrab(-1);else{if(ct&&gh==-1)key=-1;setGrab(ct?gh:(still>.45f?it:-1));}
   if(key>=0&&(key!=lk||t!=lt)){tip=mkText(t);lt=t;full=true;}tipOn=key>=0;lk=key;if(tipOn){tipX=(std::max)(vX+8,(std::min)(vX+vW-tip.w-10,x-tip.w/2));tipY=(std::max)(6,y-tip.h-18);}
   fadeTo=tucked?0.f:tipOn||!hit?1.f:.35f;float d=fadeTo-fade,m=dt*5;fade+=d>m?m:d<-m?-m:d;}
 // "Aşama 12/17", "Çiftlik 3/12" ya da "Süsleme 4"
