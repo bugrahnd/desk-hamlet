@@ -169,7 +169,7 @@ static void xSim(float dt){travTick(dt);xInter(dt);{static size_t hc=0;static in
   for(auto&a:agents)if(a.ring>0)a.ring-=dt;
   if(sayLeft>0)sayLeft-=dt;if(paperLeft>0){paperLeft-=dt;if(paperLeft<=0)full=true;}if(petFollowT>0)petFollowT-=dt;
   if(petAir&&!petDrag){Npc*p=petNpc();if(!p)petAir=false;else{petVy+=620*dt;p->y+=petVy*dt;if(p->y>=HH-.5f){p->y=HH-.5f;if(petVy>140){petVy=-petVy*.38f;for(int k=0;k<3;k++)part(5,p->x+ri(-6,6),p->y-2,rf()*30-15,-20-rf()*20,.5f,0xc8a070);}else{petAir=false;petVy=0;p->act=A_IDLE;p->t=.6f;part(7,p->x,p->y-20,0,-8,1.6f,0xff6f8e);}}}}}
-static void xMark(){xInterMark();{static int ck=-1;int k=(int)(simT*4);if(catX>=0&&k!=ck)mark(catX-14,catY-24,30,28);ck=k;}for(auto&n:npc)if(n.own==5)mark((int)n.x-4,(int)n.y-36,50,40);for(auto&n:npc)if(n.own>=3&&n.act!=A_HOME)mark((int)n.x-16,(int)n.y-66,40,32),mark((int)n.x-10,(int)n.y-30,36,32);if(sayLeft>0||sayT.w){for(auto&n:npc)if(n.own==1)mark((int)n.x-sayT.w/2-10,(int)n.y-90,sayT.w+20,44);if(sayLeft<=0)sayT=Txt();}
+static void xMark(){{static int lv=-1,lw=-1;if(edL!=lv||edW!=lw){lv=edL;lw=edW;full=true;}}xInterMark();{static int ck=-1;int k=(int)(simT*4);if(catX>=0&&k!=ck)mark(catX-14,catY-24,30,28);ck=k;}for(auto&n:npc)if(n.own==5)mark((int)n.x-4,(int)n.y-36,50,40);for(auto&n:npc)if(n.own>=3&&n.act!=A_HOME)mark((int)n.x-16,(int)n.y-66,40,32),mark((int)n.x-10,(int)n.y-30,36,32);if(sayLeft>0||sayT.w){for(auto&n:npc)if(n.own==1)mark((int)n.x-sayT.w/2-10,(int)n.y-90,sayT.w+20,44);if(sayLeft<=0)sayT=Txt();}
   if(paperLeft>0)mark(paperX-6,HH-176,(std::max)(paperH.w,paperB.w)+40,(paperH.h+paperB.h)+40);for(auto&p:parts)if(p.type==14)mark((int)p.x-14,(int)p.y-4,30,30);if(ghostX>=0&&placing>=0){static int lg=-1;if(lg>=0)mark(lg-50,HH-120,100,120);mark(ghostX-50,HH-120,100,120);lg=ghostX;}
   if(flashT>0)mark(0,HH-256,W,256);
   for(auto&c:clouds){int x=(int)c.x;if(x!=c.lx){if(c.lx!=-9999)mark(c.lx-1,c.y-14,c.w+4,28);mark(x-1,c.y-14,c.w+4,28);c.lx=x;}}
@@ -201,4 +201,8 @@ static void millDraw(const Rc&r){if(wmX<0||!hillOn||RG)return;if(wmX+34<r.l||wmX
   float a0=floorf(wmA*8)/8;for(int k=0;k<4;k++){float a=a0+k*1.5707963f,ca=cosf(a),sa=sinf(a);for(int d=2;d<30;d++){int x=wmX+(int)lroundf(ca*d),y=wmY+(int)lroundf(sa*d);rect(x,y,1,1,c,255);if(d>8){int px=x+(int)lroundf(-sa*2),py=y+(int)lroundf(ca*2);rect(px,py,1,1,(d&1)?s:c,220);int qx=x+(int)lroundf(-sa*3),qy=y+(int)lroundf(ca*3);rect(qx,qy,1,1,c,200);}}}
   rect(wmX-1,wmY-1,3,3,0x3a2a1c,255);}
 static void castleFlag(const Rc&r){if(castT<=0||cbX<0||cbX+16<r.l||cbX>r.r)return;int y0=cbY-72;for(int k=0;k<9;k++){int w=9-k/2,dy=(int)(sinf(simT*12+k*.8f)*1.5f);rect(cbX+1+k,y0+dy+k/3,1,(std::max)(1,6-k/2),0xd84a3a,255,true);}(void)0;}
-static void xSky(const Rc&r){moonDraw(r);millDraw(r);castleFlag(r);skyPaint(r);}
+// pencere kenarinda arka plan (gok, tepeler, kale, uzak orman) yumusakca saydamlasir; evler ve agaclar net kalir
+static void edgeFade(const Rc&r){const int F=96;int L=edL,R=edW>0?edL+edW:W;if(r.l>=L+F&&r.r<=R-F)return;int yb=HH-12;
+  for(int x=(std::max)(r.l,L);x<(std::min)(r.r,R);x++){int d=(std::min)(x-L,R-1-x);if(d>=F)continue;float q=(d+.5f)/F;q=q*q*(3-2*q);
+    for(int y=r.t;y<(std::min)(r.b,yb);y++){float v=y<HH-40?q:q+(1-q)*(y-(HH-40))/28.f;int k=(int)(v*256);u32 c=fb[y*W+x];fb[y*W+x]=((((c>>24)&255)*k>>8)<<24)|((((c>>16)&255)*k>>8)<<16)|((((c>>8)&255)*k>>8)<<8)|((c&255)*k>>8);}}}
+static void xSky(const Rc&r){moonDraw(r);millDraw(r);castleFlag(r);skyPaint(r);edgeFade(r);}

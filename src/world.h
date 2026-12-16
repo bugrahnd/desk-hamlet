@@ -128,7 +128,7 @@ static float progress(){return (std::min)(1.f,G.pts/(float)nextCost());}
 // --- mevsim ve kisisellestirme ----------------------------------------------
 static bool hillOn=true; static bool skyOn=true; static int moonX=0; static float moonP=-1; static float fogA=0,fogTo=0,flashT=0,stormA=0; static int wxReal=-1; // wxReal: -1 kapali 0 acik 1 yagmur 2 firtina 3 sis 4 kar 5 bulutlu
 static void hills(std::vector<u32>&); static void userDeco();
-static void roofCat(); static float cloudRain[16]={0}; static int itN=0,petFed=0,logDay=0,logN=0,vendDay=0; static bool vendDisc=false;
+static void roofCat(); static int edL=0,edW=0; static float cloudRain[16]={0}; static int itN=0,petFed=0,logDay=0,logN=0,vendDay=0; static bool vendDisc=false;
 static int season=2,month=7; static bool xmas=false; // 0 kis 1 ilkbahar 2 yaz 3 sonbahar
 static void setSeason(int m,int force){month=m;season=force>0?force-1:(m%12)/3;xmas=season==0&&(m==12||m==1||force==1);}
 struct Look{int body=0,hair=0,hairC=2,shirt=3,pants=6,skin=0,pet=0;} look; // pet: 0-1 kedi 2-3 kopek 4 yok

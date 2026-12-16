@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.4.0"
+#define VER L"3.4.1"
 #ifdef __APPLE__
 #define BETA L" beta 8"
 #else
@@ -188,7 +188,7 @@ static void place(){ if(!hV)return;findMon();z2=sizeOf(mons[monNow]);RECT r=mons
 #endif
   int rw=r.right-r.left;
   // koy ekrandan genisse yan monitore tasmasin: sigan kismi gosterilir, odakta ates ortalanir
-  vW=(std::min)(W,rw*100/z2&~3);vX=vW==W?0:(std::max)(0,(std::min)(W-vW,fState?hearthX-vW/2:pos==0?0:pos==2?W-vW:(W-vW)/2))&~3;
+  vW=(std::min)(W,rw*100/z2&~3);vX=vW==W?0:(std::max)(0,(std::min)(W-vW,fState?hearthX-vW/2:pos==0?0:pos==2?W-vW:(W-vW)/2))&~3;edL=vX;edW=vW;
   int pw=SX(vW),bw=pw,bh=SX(HH);wp.x=pw>rw-16?r.left+(rw-pw)/2:pos==0?r.left+8:pos==2?r.right-pw-8:(r.left+r.right-pw)/2;wp.y=edgeOpt?r.top:r.bottom-bh;
 #ifndef __APPLE__
   if(!hM)hM=CreateCompatibleDC(0);if(dW!=bw||dH!=bh){if(hB){DeleteDC(hM);DeleteObject(hB);hM=CreateCompatibleDC(0);}BITMAPINFO b={};b.bmiHeader={sizeof(BITMAPINFOHEADER),bw,-bh,1,32};hB=CreateDIBSection(hM,&b,0,(void**)&dib,0,0);SelectObject(hM,hB);dW=bw;dH=bh;}
