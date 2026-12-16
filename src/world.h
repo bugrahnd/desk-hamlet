@@ -126,6 +126,8 @@ static bool doneS(int spr){for(int i=0;i<STAGE_N;i++)if(ST[i].spr==spr)return do
 static float progress(){return (std::min)(1.f,G.pts/(float)nextCost());}
 
 // --- mevsim ve kisisellestirme ----------------------------------------------
+static bool hillOn=true; static int moonX=0; static float moonP=-1; static float fogA=0,fogTo=0,flashT=0,stormA=0; static int wxReal=-1; // wxReal: -1 kapali 0 acik 1 yagmur 2 firtina 3 sis 4 kar 5 bulutlu
+static void hills(std::vector<u32>&); static void userDeco();
 static int season=2,month=7; static bool xmas=false; // 0 kis 1 ilkbahar 2 yaz 3 sonbahar
 static void setSeason(int m,int force){month=m;season=force>0?force-1:(m%12)/3;xmas=season==0&&(m==12||m==1||force==1);}
 struct Look{int body=0,hair=0,hairC=2,shirt=3,pants=6,skin=0,pet=0;} look; // pet: 0-1 kedi 2-3 kopek 4 yok
@@ -246,6 +248,7 @@ static void buildWorld(){
   if(doneS(S_topi))for(int x:{78,148,372,590,800,1020,1200,1300,1600,1790,1970,2150})if(x<EXT-30)add(x%3?S_topi:S_pottree,x,9);
   // sicak koseler: kucuk ates, kisin suslu cam ve kardan adam
   if(doneS(S_pool)&&EXT>960){add(S_fire0,904,6,1);lights.push_back({904,HH-14,60,1.f});poi.push_back(888);poi.push_back(922);}
+  userDeco();
   }if(season==0&&!RG&&done(6)){int tx=doneS(S_mfount)?302:170;if(xmas){add(S_p_b,tx,9,6,1,5);lights.push_back({tx,HH-40,50,.8f});poi.push_back(tx);}add(S_snowman,doneS(S_pool)?262:330,9);}
   if(season){auto deco=[&](int id,int x,int dy){if(x>24&&x<EXT-40&&(!seaL||x<seaL-30)&&(RG!=1||dy<12)){add(S_fl1,x,dy,8,1,(u32)id);}};
     for(size_t i=0;i<houses.size();i++){auto&h=houses[i];int w=SPR[h.spr].w/2,sd=h.plot==P_TAN?1:-1,x=h.x+sd*(w-6);
@@ -284,7 +287,7 @@ static void buildWorld(){
 
 // --- derinlik: uzak orman, kontur + yumusak hale, duser golgeler, gece parlamasi (bg icine pisirilir) ---
 static bool flat(const Obj&o){return o.kind==1||o.kind==5||o.kind==7||o.kind==8||(o.kind>8&&o.kind<12)||o.kind==14||o.kind==15||o.kind==17;}
-static void bakeBack(){ if(gnd.size()!=(size_t)W*(HH-gndY))return; int N=W*HH;auto gAt=[&](int i)->u32{return i<gndY*W?0:gnd[i-gndY*W];}; bg.assign(N,0);bgEm.assign(N,0); clip={0,0,W,HH};
+static void bakeBack(){ if(gnd.size()!=(size_t)W*(HH-gndY))return; int N=W*HH;auto gAt=[&](int i)->u32{return i<gndY*W?0:gnd[i-gndY*W];}; bg.assign(N,0);bgEm.assign(N,0); clip={0,0,W,HH};hills(bg);
   static const int FT[]={S_p_a,S_t_round,S_p_b,S_t_big,S_t_oak,S_p_a,S_t_bush,S_p_b,S_t_tall,S_p_c};
   auto ends=[&](int x,float w){float q=(std::min)(x,W-1-x)/w;return q<0?0.f:q>1?1.f:q*q*(3-2*q);};
   // 1) uzak orman: iki kat, uzaktaki daha soluk ve yuksek; ucta kaybolur
@@ -343,10 +346,11 @@ static u32 litC(u32 c,int x,int y){if(dayFlat()||x<0||y<0||x>=W||y>=HH)return c;
 static int swP=0,swD=0; static bool swMark=false; static bool isSway(int id); // ruzgar
 // --- canlilar -------------------------------------------------------------
 enum {A_IDLE,A_WALK,A_CHOP,A_HAMMER,A_SIT,A_HOME,A_SLEEP};
-struct Npc{int kind,v;float x,y;int dir=2,act=A_IDLE;float t=0,spd=30,an=0;int next=A_IDLE;bool carry=false,busy=false;int seat=-1,fs=-1;float tx=0,ty=0;int face=2;int own=0;int step=0;int x0=0,x1=0;}; // own 1: sen, 2: evcil hayvanin
+struct Npc{int kind,v;float x,y;int dir=2,act=A_IDLE;float t=0,spd=30,an=0;int next=A_IDLE;bool carry=false,busy=false;int seat=-1,fs=-1;float tx=0,ty=0;int face=2;int own=0;int step=0;int x0=0,x1=0;unsigned long long aid=0;}; // own 3 ajan, 4 ajanin ciragi // own 1: sen, 2: evcil hayvanin
 static float cheerT=0;
 static std::vector<Npc> npc; struct Part{float x,y,vx,vy,t,life;int type;u32 c;int lx=-9999,ly=0,lk=0;};static std::vector<std::pair<int,int>> gone; static std::vector<Part> parts; // 0 duman 1 yaprak 2 kivilcim 3 atesbocegi 4 kus 5 yonga
 struct Float{Txt t;float x,y,life;u32 c;}; static std::vector<Float> floats;
+static void agentThink(Npc&); static bool petThink(Npc&); static void hills(std::vector<u32>&); static void userDeco();
 static bool working=false; static float hourNow=12;
 static int villagers(){int n=0;for(auto&l:lots)n+=l.repo>=0;return (std::min)(NPC_N-3,1+G.built/3+n/2);}
 static float seatY(int k){return fsBack(k)?HH-11.f:HH-.8f;}
@@ -358,12 +362,13 @@ static void syncNpc(){ std::vector<Npc> n; int wk=RG?(siteOn?3:1):(std::min)(3,(
   else for(int i=0;i<pt;i++)keep(i&1?1:2,2+i);
   auto mine=[&](int own,int kind,int v){for(auto&q:npc)if(q.own==own){n.push_back(q);n.back().kind=kind;n.back().v=v;return;}Npc q;q.own=own;q.kind=kind;q.v=v;q.x=(float)(poi[rnd()%poi.size()]);q.y=HH-3.f;q.spd=kind?33.f:30.f;n.push_back(q);};
   if(look.pet<4){int k=look.pet<2?1:2,v=look.pet&1;for(size_t i=0;i<n.size();i++)if(n[i].kind==k&&n[i].v==v){n.erase(n.begin()+i);break;}mine(1,0,0);mine(2,k,v);}else mine(1,0,0);
+  for(auto&q:npc)if(q.own>=3)n.push_back(q);
   npc.swap(n); seats.assign(seatX.size(),0); for(auto&q:npc){q.seat=-1;if(!fState)q.fs=-1;if(fState&&q.fs>=0&&q.act==A_SIT)q.t=.1f;else if(q.act!=A_IDLE){q.act=A_IDLE;q.t=.2f+rf();}q.x=(std::min)(q.x,W-16.f);}}
 static void go(Npc&n,float x,float y,int next,int face){n.tx=(std::max)(14.f,(std::min)(W-14.f,x));n.ty=y;n.act=A_WALK;n.next=next;n.face=face;}
 static void part(int type,float x,float y,float vx,float vy,float life,u32 c=0);
 // kalabalik olmasin, tabelalarin onunde durulmasin
 static float spot(const Npc&me,int p,int range){float best=(float)p;int bs=-999;for(int k=0;k<14;k++){int x=(std::max)(16,(std::min)(W-16,p+ri(-range,range)));int sc=60;if(fState&&abs(x-hearthX)<118)sc-=80;for(auto&g:signX){int o=g.second+12-abs(x-g.first);if(o>0)sc-=o*2;}for(auto&q:npc)if(&q!=&me&&!q.kind&&q.act!=A_HOME){int d=abs(x-(int)(q.act==A_WALK?q.tx:q.x));if(d<26)sc-=(26-d)*2;}if(sc>bs){bs=sc;best=(float)x;}if(bs>=60)break;}return best;}
-static void think(Npc&n){ 
+static void think(Npc&n){ if(n.own>=3){agentThink(n);return;}if(n.own==2&&petThink(n))return;
   if(n.kind>2){if(rnd()%5<2){n.act=A_SLEEP;n.t=3+rf()*6;n.an=0;return;}if(rnd()%3==0){n.act=A_IDLE;n.t=1+rf()*4;return;}float x=(float)ri(n.x0,n.x1);go(n,x,n.y,A_IDLE,x>n.x?3:1);return;} // ciftlik hayvanlari: gezer, otlar, bakinir
   bool code=fState?coding:working;
   // odak ve mola: isi olan calisir, bos gezen atesin cevresine oturur
@@ -390,7 +395,7 @@ static float rain=0,wet=0,bow=0,auro=0,gust=0,wxT=0;static int wxForce=-1;static
 static void weather(float dt){static int ls=-1;static float tr=0,tk=0,tg2=6,tbf=1,tst=8;if(ls!=season){ls=season;wxT=0;rain=0;bow=0;auro=0;wet=0;skyMark=true;}wxT+=dt;
   auto to=[&](float&v,float t,float sp){float d=sp*dt;v=v<t?(std::min)(t,v+d):(std::max)(t,v-d);};
   float c=fmodf(wxT,season==3?520.f:640.f);bool rn=season==1?c>150&&c<225:season==3?c>210&&c<300:season==2?c>430&&c<470:false,bw=season&&season<3&&!night&&(season==1?c>215&&c<320:c>462&&c<540);
-  bool au=season==0&&night&&fmodf(simT,600.f)>430&&fmodf(simT,600.f)<590;if(wxForce==1)rn=true;if(wxForce==2)bw=!night&&season&&season<3;if(wxForce==3)au=season==0&&night;
+  bool au=season==0&&night&&fmodf(simT,600.f)>430&&fmodf(simT,600.f)<590;if(wxReal>=0){rn=wxReal==1||wxReal==2;bw=false;}if(wxForce==1)rn=true;if(wxForce==4)wxReal=3;if(wxForce==5)wxReal=2;if(wxForce==6)wxReal=4;fogTo=wxReal==3?.75f:wxReal==5?.2f:0.f;if(wxForce==4)fogA=fogTo;stormA=wxReal==2?1.f:0.f;if(stormA>0)rn=true;if(wxForce==2)bw=!night&&season&&season<3;if(wxForce==3)au=season==0&&night;
   to(rain,rn?1.f:0.f,.25f);to(wet,rn?1.f:0.f,rn?.08f:.02f);float b0=bow,a0=auro;to(bow,bw?1.f:0.f,.12f);to(auro,au?1.f:0.f,.12f);
   static float st=0;st+=dt;if(st>.4f){st=0;if(b0!=bow||auro>0||a0>0)skyMark=true;}
   if(rain>0){tr-=dt;while(tr<0){tr+=9.f/W/(.2f+rain);float g=(float)(HH-ri(2,16)),h=(float)ri(110,150);part(10,(float)ri(-10,W+30),g-h,-40,330,h/330,0x9fc4e8);}}
@@ -398,7 +403,7 @@ static void weather(float dt){static int ls=-1;static float tr=0,tk=0,tg2=6,tbf=
   if((season==1||season==2)&&!night&&rain<.1f){tbf-=dt;if(tbf<0){tbf=1500.f/W;static const u32 C[5]={0xffffff,0xffd24a,0xff9a4a,0x8ac4ff,0xf49ac0};part(12,(float)ri(30,W-30),(float)(HH-ri(14,44)),rf()*16-8,rf()*4-2,9,C[rnd()%5]);}}
   if(season==2&&night){tst-=dt;if(tst<0){tst=14+rf()*22;part(13,(float)ri(20,(std::max)(40,W-160)),(float)(HH-ri(200,250)),190,60,.8f,0xfff6d8);}}
   if(season==0&&!night&&rnd()%(int)(.35f/(std::max)(dt,.005f)+1)==0)part(8,(float)ri(20,W-20),(float)(HH-ri(5,24)),0,0,.7f,0xffffff);}
-static void sim(float dt){ weather(dt);simT+=dt; if(cheerT>0){cheerT-=dt;if(rf()<3.8f*dt&&!npc.empty()){auto&q=npc[rnd()%npc.size()];if(q.act!=A_HOME&&!q.kind)part(7,q.x+ri(-4,4),q.y-38,0,-9,1.6f,rnd()%2?0xff6f8e:0xffd166);}}
+static void xSim(float); static void sim(float dt){ weather(dt);xSim(dt);simT+=dt; if(cheerT>0){cheerT-=dt;if(rf()<3.8f*dt&&!npc.empty()){auto&q=npc[rnd()%npc.size()];if(q.act!=A_HOME&&!q.kind)part(7,q.x+ri(-4,4),q.y-38,0,-9,1.6f,rnd()%2?0xff6f8e:0xffd166);}}
   for(auto&n:npc){ n.an+=dt; switch(n.act){
     case A_WALK:{if(season==0&&prints.size()<110){int st=(int)(n.an*n.spd/(n.kind?9.f:11.f));if(st!=n.step){n.step=st;prints.push_back({n.x+((st&1)?2:-2),n.y-1+(st&1),22});printMark.push_back({(int)n.x,(int)n.y});}}float s=n.spd*dt*(n.busy&&working?1.5f:fState&&(n.own||n.fs>=0)?2.f:1.f),dx=n.tx-n.x,dy=n.ty-n.y;if(fabsf(dy)>.1f){float m=(std::min)(s*.5f,fabsf(dy));n.y+=dy>0?m:-m;}if(fabsf(dx)>s){n.x+=dx>0?s:-s;n.dir=dx>0?3:1;}else{n.x=n.tx;if(fabsf(n.ty-n.y)<.2f){n.y=n.ty;arrive(n);}else n.dir=dy>0?2:0;}break;}
     case A_CHOP:{float a=fmodf(n.an,.9f);if(a<dt){float sx=n.x+(n.dir==3?17:-17);for(int k=0;k<2;k++)part(5,sx,n.y-13,rf()*20-10,-15-rf()*10,.6f,0xc89b5a);part(1,sx+ri(-12,12),n.y-35-ri(0,15),rf()*6-3,9,2.2f,rnd()%2?0x6a9a2a:0x86b83a);}n.t-=dt;if(n.t<=0){n.carry=true;think(n);}break;}
@@ -416,7 +421,7 @@ static void sim(float dt){ weather(dt);simT+=dt; if(cheerT>0){cheerT-=dt;if(rf()
   if(whoW>=(int)wins.size())whoW=-1; if(whoW<0){if(night&&!wins.empty()&&rnd()%(int)(6/(std::max)(dt,.01f))==0){int k=rnd()%wins.size();if(wins[k].r.r-wins[k].r.l>7){whoW=k;whoT=0;whoD=(rnd()&1)!=0;}}}else{whoT+=dt/2.6f;winMark.push_back(whoW);if(whoT>1)whoW=-1;}
   for(size_t i=0;i<prints.size();){prints[i].t-=dt;if(prints[i].t<=0){prints[i].t=0;printMark.push_back({(int)prints[i].x,(int)prints[i].y});prints[i]=prints.back();prints.pop_back();}else i++;}
   if(tl<0){tl=season==3?.5f:season==1?.4f:season==2?6.f:99.f;if(season)part(1,(float)ri(10,W-20),(float)(HH-ri(40,80)),3+rf()*4,10,6,season==1?(rnd()%2?0xf7b6cc:0xffd9e4):season==3?(rnd()%3?0xe0722c:0xd9a520):0x9cbf3c);}
-  static float tw=0,snowT=0;snowT+=dt;if(season==0&&fmodf(snowT,600.f)<420){tw-=dt;while(tw<0){tw+=42.f/W;float l=5+rf()*3;part(6,(float)ri(-10,W),(float)(HH-ri(90,190)),3+rf()*5,17+rf()*7,l,rnd()%5<2?1:rnd()%4==0?2:0);}}
+  static float tw=0,snowT=0;snowT+=dt;if((season==0&&wxReal<0&&fmodf(snowT,600.f)<420)||wxReal==4){tw-=dt;while(tw<0){tw+=42.f/W;float l=5+rf()*3;part(6,(float)ri(-10,W),(float)(HH-ri(90,190)),3+rf()*5,17+rf()*7,l,rnd()%5<2?1:rnd()%4==0?2:0);}}
   if(tb<0){tb=20+rf()*40;if(!night){float y=(float)(HH-ri(130,180));if(season==3){y-=20;for(int k=0;k<7;k++){int q=(k+1)/2;part(4,-8.f-q*13,y+(k&1?q:-q)*7.f,34,0,(W+110)/34.f);}}else for(int k=0;k<ri(1,3);k++)part(4,-8.f-k*16,y+ri(-7,7),38,rf()*3-1.5f,(W+60)/38.f);}}
   if(tf<0&&night&&season&&season<3&&rain<.1f){tf=(season==2?130.f:600.f)/W;part(3,(float)ri(0,W),(float)(HH-ri(8,64)),rf()*8-4,rf()*5-3,5,0xd8ff70);}
   for(size_t i=0;i<parts.size();){auto&p=parts[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.type==5)p.vy+=90*dt;if(p.type==0){p.x+=sinf(p.t*1.6f+p.vx*3)*6*dt*p.t;p.vy*=1-.12f*dt;}if(p.type==1||p.type==6)p.x+=sinf(p.t*(p.type==6?1.7f:4)+p.vy)*3*dt;if(p.type==10&&p.t>p.life){p.type=11;p.t=0;p.vx=p.vy=0;p.life=.28f;i++;continue;}if(p.type==12){p.vx+=sinf(p.t*2.3f+p.life+p.c%7)*22*dt;p.vy=sinf(p.t*3.1f+p.c%5)*9;}if(p.t>p.life||((p.type==1||p.type==6)&&p.y>HH-5)){if(p.lx!=-9999)gone.push_back({p.lx,p.ly});parts[i]=parts.back();parts.pop_back();}else i++;}
@@ -510,6 +515,7 @@ static void sky(const Rc&r){if(bow<.02f&&auro<.02f)return;auto put=[&](int x,int
   if(auro>=.02f){float dk=env[0]*.3f+env[1]*.59f+env[2]*.11f;dk=(std::max)(.25f,1-dk);float t=simT;for(int x=r.l;x<r.r;x++){float ed=(std::min)(1.f,(std::min)(x,W-x)/90.f);for(int k=0;k<2;k++){float y0=HH-(k?176.f:150.f)+16*sinf(x*.012f+t*.21f+k*2)+7*sinf(x*.033f-t*.33f),I=(.45f+.55f*sinf(x*.019f-t*.27f+k*3))*(.8f+.2f*sinf(x*.22f+t*.9f));if(I<=.05f)continue;float H=(k?58:72)*(.7f+.3f*sinf(x*.05f+t*.4f));
       for(int y=(std::max)(r.t,(int)(y0-H));y<(std::min)((float)r.b,y0+8);y++){float q=(y0-y)/H,a=q<0?1+q*H/8:(1-q)*(1-q);if(a<=0)continue;float m=(std::max)(0.f,(std::min)(1.f,q*1.5f));put(x,y,(int)(175*auro*dk*I*a*ed),(int)(80+90*m),(int)(245-120*m),(int)(170+60*m));}}}}}
 static void umbrella(int x,int y,int v){static const u32 C[6]={0xd8504a,0xe8b53a,0x4a8ad0,0x5aa860,0x9a6ac0,0xe88a4a};u32 c=C[v%6];rect(x+6,y-40,1,16,0x3a2a20);static const int H_[7]={3,7,9,10,11,11,11};for(int j=0;j<7;j++){rect(x+6-H_[j]-1,y-50+j,H_[j]*2+3,1,0x2a1a18);rect(x+6-H_[j],y-50+j,H_[j]*2+1,1,j<2?mul(0xff000000|c,310)&0xffffff:c);rect(x+6-H_[j]/3,y-50+j,1,1,mul(0xff000000|c,190)&0xffffff);rect(x+6+H_[j]/3,y-50+j,1,1,mul(0xff000000|c,190)&0xffffff);}for(int k=-9;k<=9;k+=6)rect(x+6+k,y-43,3,1,0x2a1a18);rect(x+6,y-52,1,2,0x2a1a18);}
+#include "xworld.h"
 struct Was{int x,y,s,k;};static std::vector<Was> seenN;static std::vector<u8> dX;
 static void frame(){
   BW=(W+31)/32;BH=(HH+31)/32; dNow.assign(BW*BH,0); if(dPrev.size()!=dNow.size()){dPrev.assign(BW*BH,1);}
@@ -532,12 +538,12 @@ static void frame(){
   static float slow=0;bool step=full||simT-slow>.028f||simT<slow;if(step)slow=simT;
   for(auto&p:parts)if((p.type==6||p.type==1)&&(step||p.lx==-9999)){int x=(int)p.x,y=(int)p.y,k=p.type==1?(int)(p.t*5+p.vy)&3:(int)((std::min)(1.f,p.t*.8f)*8);if(x==p.lx&&y==p.ly&&k==p.lk)continue;if(p.lx!=-9999)mark(p.lx-4,p.ly-4,8,8);mark(x-4,y-4,8,8);p.lx=x;p.ly=y;p.lk=k;}
   dNow.swap(dX);
-  for(auto&p:parts)if(p.type!=6&&p.type!=1){int r=p.type==13?22:p.type==10?11:p.type==12?5:p.type==4?9:p.type==0?9:p.type==7?5:p.type==9?5:4;mark((int)p.x-r,(int)p.y-r,r*2,r*2);} for(auto&q:floats)mark((int)q.x-2,(int)q.y-2,q.t.w+4,q.t.h+4); if(tipOn)mark(tipX-8,tipY-6,tip.w+16,tip.h+12);
+  for(auto&p:parts)if(p.type!=6&&p.type!=1){int r=p.type==13?22:p.type==15?9:p.type==10?11:p.type==12?5:p.type==4?9:p.type==0?9:p.type==7?5:p.type==9?5:4;mark((int)p.x-r,(int)p.y-r,r*2,r*2);} for(auto&q:floats)mark((int)q.x-2,(int)q.y-2,q.t.w+4,q.t.h+4); if(tipOn)mark(tipX-8,tipY-6,tip.w+16,tip.h+12);xMark();
   std::sort(ds.begin(),ds.end(),[](const D&a,const D&b){return a.y<b.y;});
   for(size_t i=0;i<dX.size();i++)dPrev[i]|=dX[i];
   dirty.clear(); if(full)dirty.push_back({0,0,W,HH}); else for(int j=0;j<BH;j++)for(int i=0;i<BW;i++)if(dNow[j*BW+i]||dPrev[j*BW+i]){int k=i;while(k<BW&&(dNow[j*BW+k]||dPrev[j*BW+k]))k++;Rc r={i*32,j*32,(std::min)(W,k*32),(std::min)(HH,j*32+32)};if(!dirty.empty()&&dirty.back().l==r.l&&dirty.back().r==r.r&&dirty.back().b==r.t)dirty.back().b=r.b;else dirty.push_back(r);i=k;}
   for(auto&r:dirty){clip=r;for(int y=r.t;y<r.b;y++){int q=y-(HH-SH);bool sv=q>=0&&!sw[swP].empty();memcpy(&fb[y*W+r.l],sv?&sw[swP][q*W+r.l]:&bg[y*W+r.l],(r.r-r.l)*4);memcpy(&em[y*W+r.l],sv?&swE[swP][q*W+r.l]:&bgEm[y*W+r.l],r.r-r.l);}
-    sky(r);candle(r);if(wet>.02f)for(auto&q:pud){for(int j=-2;j<=2;j++){int w=(int)(12*sqrtf(1-j*j/6.5f)*(.5f+.5f*wet));rect(q.first-w,q.second+j,w*2,1,night?0x5a6a94:0x9cc0de,(int)(110*wet));}rect(q.first-5,q.second-1,6,1,0xf0f8ff,(int)(130*wet));}
+    sky(r);xSky(r);candle(r);if(wet>.02f)for(auto&q:pud){for(int j=-2;j<=2;j++){int w=(int)(12*sqrtf(1-j*j/6.5f)*(.5f+.5f*wet));rect(q.first-w,q.second+j,w*2,1,night?0x5a6a94:0x9cc0de,(int)(110*wet));}rect(q.first-5,q.second-1,6,1,0xf0f8ff,(int)(130*wet));}
     for(auto&q:prints){rect((int)q.x-1,(int)q.y,2,1,0x5f7396,(int)(120*(std::min)(1.f,q.t/6)));}
     size_t a=0; bool sc=false; auto dyn=[&](const D&d){auto&n=npc[d.i];int x=(int)n.x,y=(int)n.y;if(x+40<r.l||x-40>r.r||y+8<r.t||y-70>r.b)return;if(cheerT>0&&n.kind<3&&n.act!=A_SIT&&n.act!=A_SLEEP)y-=(int)(fabsf(sinf(simT*9+n.v))*5);if(n.own==1){bool f=fState==1&&n.act==A_SIT;drawHero(d.s,x,y);if(f)book(x,y);}else blit(fb,d.s,x,y,1,false,(u32)n.v);if(fState&&n.act==A_SIT&&n.fs>0&&n.fs<4)stick(x,y);if(um&&!n.kind&&n.act!=A_HAMMER&&n.act!=A_CHOP&&!n.carry)umbrella(x,y-(n.act==A_SIT?-4:0),n.own?2:n.v);if(n.carry&&n.act!=A_HAMMER)blit(fb,S_log,x,y-25);};
     for(auto&o:objs){if(isStatic(o))continue;const Spr&s=SPR[o.spr]; if(siteOn&&!sc&&o.y>site.b+1){scaffold();sc=true;} while(a<ds.size()&&ds[a].y<o.y)dyn(ds[a++]); if(o.kind==5||(o.kind>8&&o.kind!=13)||(fState&&o.kind==1)||(o.x-s.ax<r.r&&o.x-s.ax+s.w>r.l&&o.y-s.ay-34<r.b&&o.y-s.ay+s.h+2>r.t))drawObj(o);}
@@ -547,6 +553,6 @@ static void frame(){
       case 10:{u32 c=night?0x8fb4e0:0xe4f2ff;rect(x+1,y-9,1,4,c,(int)(120*rain+30),true);rect(x,y-5,1,6,c,(int)(170*rain+50),true);}break;case 11:{int w=1+(int)(q*3);rect(x-w,y,1,1,litC(0xd8ecff,x,y),(int)(200*(1-q)));rect(x+w,y,1,1,litC(0xd8ecff,x,y),(int)(200*(1-q)));if(q<.5f)rect(x,y-2,1,1,litC(0xd8ecff,x,y),180);break;}
       case 12:{u32 c=litC(p.c,x,y);int A=(int)(255*(std::min)(1.f,(std::min)(p.t,p.life-p.t)*2));if((int)(p.t*9)&1){rect(x-2,y-1,2,2,c,A);rect(x+1,y-1,2,2,c,A);rect(x-1,y+1,1,1,c,A);rect(x+1,y+1,1,1,c,A);}else{rect(x-1,y-2,1,3,c,A);rect(x+1,y-2,1,3,c,A);}rect(x,y-1,1,3,0x33221a,A);break;}
       case 13:{float a=1-fabsf(q*2-1);for(int k=0;k<20;k++)rect(x-k,y-(int)(k*.316f),k<2?2:1,1,p.c,(int)(255*a*(1-k/20.f)),true);break;}case 2:rect(x,y,1,1,p.c,255,true);break;case 3:{float a=(std::min)(1.f,(std::min)(p.t,p.life-p.t)*2)*(.6f+.4f*sinf(p.t*3.4f));if(a>.1f){rect(x-1,y,3,1,p.c,(int)(90*a),true);rect(x,y-1,1,3,p.c,(int)(90*a),true);rect(x-2,y-2,5,5,p.c,(int)(60*a),true);rect(x-1,y-3,3,7,p.c,(int)(38*a),true);rect(x,y,1,1,0xfdffd0,(int)(255*a),true);if(a>.5f){rect(x+1,y,1,1,0xf0ff90,(int)(255*a),true);}}break;}case 4:blit(fb,S_bird1_0+(int)(p.t*9+p.y)%3,x,y);break;case 5:rect(x,y,1,1,p.c);break;case 6:{int A=235*p.lk/8;if(p.c==2){u32 c=litC(0xffffff,x,y);rect(x-1,y,3,1,c,A);rect(x,y-1,1,3,c,A);rect(x,y,2,2,c,A*3/4);}else if(p.c){rect(x,y,2,2,litC(0xffffff,x,y),A);}else rect(x,y,1,1,litC(0xf2f7ff,x,y),A);break;}case 8:{int z=q<.3f||q>.7f?0:1;rect(x,y,1,1,p.c,255,true);if(z){rect(x-1,y,3,1,p.c,150,true);rect(x,y-1,1,3,p.c,150,true);}break;}case 9:{int s=1+(int)(q*3);rect(x-s/2,y-s/2,s+1,s,litC(p.c,x,y),(int)(125*(1-q)));break;}case 7:{int A=(int)(255*(std::min)(1.f,(1-q)*2));static const u8 HT[5]={0x0a,0x1f,0x1f,0x0e,0x04};for(int j=0;j<5;j++)for(int i=0;i<5;i++)if(HT[j]>>(4-i)&1)rect(x-2+i,y-2+j,1,1,p.c,A,true);}}}
-    lightRect(r); for(auto&g:flagV)if(g.x+24>r.l&&g.x-2<r.r&&g.y+2>r.t&&g.y-30<r.b)drawFlag(g); if(fState&&focT.w)drawText(focT,hearthX-focT.w/2,HH-114,0x3a2414,true); for(auto&q:floats)drawText(q.t,(int)q.x,(int)q.y,q.c,false); if(tipOn)drawText(tip,tipX,tipY,0x3a2414,true);}
+    lightRect(r); for(auto&g:flagV)if(g.x+24>r.l&&g.x-2<r.r&&g.y+2>r.t&&g.y-30<r.b)drawFlag(g); xDraw(r);if(fState&&focT.w)drawText(focT,hearthX-focT.w/2,HH-114,0x3a2414,true); for(auto&q:floats)drawText(q.t,(int)q.x,(int)q.y,q.c,false); if(tipOn)drawText(tip,tipX,tipY,0x3a2414,true);}
   dPrev.swap(dNow); full=false;
 }

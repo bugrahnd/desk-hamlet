@@ -56,6 +56,9 @@ bool mac_wait(double s){double n=mac_now();for(auto*h:macWins)if(h->timer&&!h->d
 -(void)paste:(id)s{NSPasteboard*p=NSPasteboard.generalPasteboard;bool url=[p canReadObjectForClasses:@[NSURL.class] options:@{NSPasteboardURLReadingFileURLsOnlyKey:@YES,NSPasteboardURLReadingContentsConformToTypesKey:@[@"public.image"]}];
   if((url||![p availableTypeFromArray:@[NSPasteboardTypeString]])&&[p canReadObjectForClasses:@[NSURL.class,NSImage.class] options:nil]){KoyWin*w=(KoyWin*)self.window;if([w isKindOfClass:KoyWin.class]&&w.h&&!w.h->dead&&w.h->proc)w.h->proc(w.h,M_COMMAND,((unsigned long)773<<16)|600,0);return;}[self pasteAsPlainText:s];}
 -(BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)i{return i.action==@selector(paste:)?YES:[super validateUserInterfaceItem:i];}
+-(void)mouseDown:(NSEvent*)e{NSPoint p=[self convertPoint:e.locationInWindow fromView:nil];NSInteger i=(NSInteger)[self characterIndexForInsertionAtPoint:p];NSString*s=self.string;
+  for(NSInteger k=i;k>=i-1;k--)if(k>=0&&k+1<(NSInteger)s.length&&(k==0||[s characterAtIndex:k-1]=='\n')){unichar c=[s characterAtIndex:k];if((c==0x2610||c==0x2611)&&[s characterAtIndex:k+1]==' '){unichar u=c==0x2610?0x2611:0x2610;NSString*r=[NSString stringWithCharacters:&u length:1];if([self shouldChangeTextInRange:NSMakeRange(k,1) replacementString:r]){[self.textStorage replaceCharactersInRange:NSMakeRange(k,1) withString:r];[self didChangeText];}return;}}
+  [super mouseDown:e];}
 -(NSArray<NSPasteboardType>*)readablePasteboardTypes{return @[NSPasteboardTypeString];}
 @end
 @interface KoyView:NSView<NSTextFieldDelegate,NSTextViewDelegate>

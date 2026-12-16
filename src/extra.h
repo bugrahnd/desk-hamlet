@@ -1,0 +1,140 @@
+// 3.4: koyun yeni isleri. Ajanlari izlemek, mola, gazete, GIF, gercek hava, not alarmi, susleri yerlestirmek.
+#pragma once
+// --- ayarlar
+static int dDay=0,dCommits=0,dStart=0,dShown=0; static wstring dNews;
+static float clockHour();
+// --- ajanlar -------------------------------------------------------------------------------
+static vector<std::pair<unsigned long long,ULONGLONG>> sideT;
+static void sideSeen(unsigned long long id){ULONGLONG n=GetTickCount64();for(auto&s:sideT)if(s.first==id){s.second=n;return;}if(sideT.size()>40)sideT.erase(sideT.begin());sideT.push_back({id,n});}
+static void sideCheck(const wstring&p,const std::string&s,unsigned long long id){size_t k=p.find(L"\\subagents\\");if(k!=wstring::npos&&k>0){size_t a=p.rfind(L'\\',k-1);if(a!=wstring::npos)sideSeen(hs(p.substr(a+1,k-a-1)));return;}if(s.find("\"isSidechain\":true")!=std::string::npos)sideSeen(id);}
+static int agX(const wstring&dir){int h=houseOf(repoOf(dir));if(h>=0)return houses[h].x;for(auto&o:objs)if(o.spr==S_board)return o.x;return siteOn?siteX:hearthX;}
+static void agentPoll(){if(!agentsOn||RG){if(!agents.empty()){agents.clear();agentSync();}return;}vector<Ag> v;ULONGLONG now=GetTickCount64();
+  auto put=[&](unsigned long long id,const wstring&dir,int st,int tool,const wstring&who){if(v.size()>=6)return;for(auto&q:v)if(q.id==id)return;Ag a;a.id=id;a.x=dir.empty()?(siteOn?siteX:hearthX):agX(dir);a.st=st;a.tool=tool;a.who=who;int r=dir.empty()?-1:repoOf(dir);a.proj=r>=0?repos[r].name:dir.empty()?L"":dir.substr(dir.find_last_of(L"\\/")+1);a.side=false;a.ring=0;v.push_back(a);};
+  for(auto&s:sess){if(!s.id||s.dir.empty())continue;const Wait*w=0;for(auto&q:waits)if(q.id==s.id)w=&q;int st=s.st==1?1:s.st==3?2:w?3:0;if(st)put(s.id,s.dir,st,0,L"Claude Code");}
+  for(auto&w:waits)put(w.id,w.dir,w.kind==2?2:3,!wcscmp(w.tool,L"Codex")?1:0,w.tool);
+  for(auto&s:seen)if(s.last&&now-s.last<75000){bool cc=!wcscmp(s.name,L"Claude Code");if(cc&&!sess.empty())continue;bool have=false;for(auto&q:v)if(q.who==s.name)have=true;if(!have)put(hs(s.name)|1,L"",1,cc?0:!wcscmp(s.name,L"Codex")?1:2,s.name);}
+  size_t n=v.size();for(size_t i=0;i<n;i++)if(v[i].st==1)for(auto&q:sideT)if(q.first==v[i].id&&now-q.second<45000&&v.size()<9){Ag a=v[i];a.id^=0x5151;a.side=true;a.who=T_(L"Çırak",L"Apprentice");v.push_back(a);}
+  bool ch=v.size()!=agents.size();for(auto&a:v){Ag*o=agOf(a.id);if(!o){ch=true;continue;}a.ring=o->ring;if(o->st!=a.st){ch=true;if(a.st>=2)a.ring=3.5f;}if(o->x!=a.x)ch=true;}
+  if(!ch)return;vector<unsigned long long> moved;for(auto&a:v){Ag*o=agOf(a.id);if(o&&(o->st!=a.st||o->x!=a.x))moved.push_back(a.id);}agents.swap(v);agentSync();for(auto&q:npc)if(q.own>=3&&std::find(moved.begin(),moved.end(),q.aid)!=moved.end())q.t=(std::min)(q.t,.2f);}
+static wstring agText(const Ag&a){wstring s=a.who+(a.proj.empty()?L"":L" · "+a.proj)+L"\n";if(a.side)return s+T_(L"Ustasına yardım ediyor",L"Helping out");return s+(a.st==1?T_(L"Çalışıyor",L"Working"):a.st==2?T_(L"Onayını bekliyor",L"Needs your approval"):T_(L"İşini bitirdi",L"Finished"));}
+// --- evcil hayvan ve sus yerlestirme: ikisi de fareyi kisa sure koye alir -----------------------
+static bool lbDown(){
+#ifdef __APPLE__
+  return mac_btn();
+#else
+  return GetAsyncKeyState(VK_LBUTTON)<0;
+#endif
+}
+static void placeStop(){placing=-1;ghostX=-1;full=true;setGrab(-1);
+#ifndef __APPLE__
+  if(ui::hA&&IsIconic(ui::hA))ShowWindow(ui::hA,SW_RESTORE);
+#endif
+}
+static void startPlace(int k){if(k<0||k>=DI_N||decoTokens()<DIS[k].cost||udeco.size()>=40)return;placing=k;placeT=GetTickCount64();
+#ifndef __APPLE__
+  if(ui::hA)ShowWindow(ui::hA,SW_MINIMIZE);
+#endif
+  floatMsg(T_(L"Koymak istediğin yere tıkla",L"Click where it should go"),0xffe27a);}
+static void placeDrop(){if(placing<0||ghostX<0)return;udeco.push_back({placing,ghostX});placeStop();rebuild();save();floatMsg(T_(L"Süs yerleşti!",L"Placed!"),0xbff08a);ui::dirty_();}
+static void decoRemove(int k){for(size_t i=udeco.size();i-->0;)if(udeco[i].k==k){udeco.erase(udeco.begin()+i);rebuild();save();return;}}
+static void viewClick(int q){if(q==-3){if(petNpc()){petDrag=true;petAir=false;}return;}if(q==-4){placeDrop();return;}houseGo(q);}
+static void petTick(){if(!petDrag)return;Npc*p=petNpc();if(!p||!lbDown()){petDrag=false;if(p){petAir=true;petVy=0;}return;}POINT c;GetCursorPos(&c);float x=(c.x-wp.x)*100.f/z2+vX,y=(c.y-wp.y)*100.f/z2+16;p->x=(std::max)(14.f,(std::min)(W-14.f,x));p->y=(std::max)(30.f,(std::min)(HH-.5f,y));p->act=A_IDLE;p->dir=2;p->t=1;}
+// --- mola balonu --------------------------------------------------------------------------
+static double idleSec(){
+#ifdef __APPLE__
+  return mac_idle();
+#else
+  LASTINPUTINFO l={sizeof l};GetLastInputInfo(&l);return (GetTickCount()-l.dwTime)/1000.0;
+#endif
+}
+static bool quietNow(){if(!qhOn)return false;float h=clockHour();return h>=22||h<8;}
+static void sayNow(int k){static const wchar_t*M[][2]={{L"Bir bardak su iç, köy burada",L"Have a glass of water, the hamlet will wait"},{L"Gözlerini dinlendir: 20 saniye uzağa bak",L"Rest your eyes: look far away for 20 seconds"},{L"Kalk biraz esne, omuzlarını gevşet",L"Stand up, stretch your shoulders"},{L"Derin bir nefes al, sonra devam",L"Take a deep breath, then carry on"}};
+  sayT=mkText(T_(M[k%4][0],M[k%4][1]));sayLeft=14;for(auto&n:npc)if(n.own==1&&n.act==A_HOME){n.act=A_IDLE;n.t=14;n.y=HH-3.f;}full=true;}
+static void breakTick(){double id=idleSec();if(id>300){useMin=0;return;}if(id<120)useMin++;if(!brkMin||useMin<brkMin||fState==1||quietNow()||paused||covered)return;useMin=0;static int k=0;sayNow(k++);}
+// --- gunun gazetesi ----------------------------------------------------------------------
+static void dayRoll(){int t=today();if(dDay!=t){dDay=t;dCommits=0;dStart=G.total;dShown=0;dNews.clear();}}
+static void dayCount(int n){dayRoll();dCommits+=n;}
+static void dayNews(const wstring&s){dayRoll();dNews=s;}
+static void showPaper(){dayRoll();SYSTEMTIME s;GetLocalTime(&s);static const wchar_t*AY[]={L"Ocak",L"Şubat",L"Mart",L"Nisan",L"Mayıs",L"Haziran",L"Temmuz",L"Ağustos",L"Eylül",L"Ekim",L"Kasım",L"Aralık"},*MO[]={L"January",L"February",L"March",L"April",L"May",L"June",L"July",L"August",L"September",L"October",L"November",L"December"};
+  wstring h=T_(L"KÖY GAZETESİ · ",L"THE HAMLET GAZETTE · ")+(TR?std::to_wstring(s.wDay)+L" "+AY[s.wMonth-1]:wstring(MO[s.wMonth-1])+L" "+std::to_wstring(s.wDay));
+  int nd=nDay==today()?nToday:0,fm=fMinToday(),ef=(std::max)(0,G.total-dStart);wstring f=fm>=60?std::to_wstring(fm/60)+T_(L" sa ",L" h ")+std::to_wstring(fm%60)+T_(L" dk",L" min"):std::to_wstring(fm)+T_(L" dk",L" min");
+  wstring b=T_(L"Bugün: ",L"Today: ")+std::to_wstring(dCommits)+L" commit · "+std::to_wstring(nd)+T_(L" not · ",nd==1?L" note · ":L" notes · ")+f+T_(L" odak",L" of focus")+L"\n"+T_(L"Köy ",L"The hamlet earned ")+std::to_wstring(ef)+T_(L" emek kazandı · yapay zekâ ",L" effort · AI ")+std::to_wstring(dayKey==today()?dayAI:0)+L"\n";
+  b+=!dNews.empty()?T_(L"Manşet: ",L"Headline: ")+dNews:dCommits+nd+fm?wstring(T_(L"Manşet: Sessiz ama verimli bir gün",L"Headline: A quiet, productive day")):wstring(T_(L"Manşet: Köyde sakin bir gün, ocak yanıyor",L"Headline: A calm day, the fire is lit"));
+  paperH=mkText(h);paperB=mkText(b,true);int w=(std::max)(paperH.w,paperB.w)+28;paperX=(std::max)(vX+8,(std::min)(vX+vW-w-8,vX+vW/2-w/2));paperLeft=25;full=true;}
+// --- GIF: 4 saniyelik kayit, koyun gorunen kismi, iki kat buyutulur ---------------------------
+static int gifN=-1,gifW=0,gifH=0,gifX0=0,gifY0=0; static ULONGLONG gifT=0; static vector<vector<u32>> gifF;
+struct GifJob{vector<vector<u32>> f;int w,h;wstring path;};
+static void gifStart(){if(gifN>=0||!hV||paused)return;int w=(std::min)(vW,800);gifX0=vX+(vW-w)/2;gifW=w;gifH=176;gifY0=HH-gifH;gifF.clear();gifN=0;gifT=0;}
+static DWORD WINAPI gifThread(void*q){GifJob*j=(GifJob*)q;int W2=j->w*2,H2=j->h*2;
+  // renk paleti: 15 bitlik renk sayimi, ortanca kesme
+  vector<int> cnt(32768,0);for(auto&f:j->f)for(size_t i=0;i<f.size();i+=2){u32 c=f[i];cnt[(c>>19&31)<<10|(c>>11&31)<<5|(c>>3&31)]++;}
+  struct Bx{vector<int> c;};vector<Bx> bx(1);for(int i=0;i<32768;i++)if(cnt[i])bx[0].c.push_back(i);
+  while(bx.size()<254){int bi=-1;long long bs=-1;int ch=0;for(size_t k=0;k<bx.size();k++){if(bx[k].c.size()<2)continue;int lo[3]={31,31,31},hi[3]={0,0,0};long long n=0;for(int c:bx[k].c){int v[3]={c>>10,(c>>5)&31,c&31};for(int z=0;z<3;z++){lo[z]=(std::min)(lo[z],v[z]);hi[z]=(std::max)(hi[z],v[z]);}n+=cnt[c];}int r=0,cz=0;for(int z=0;z<3;z++)if(hi[z]-lo[z]>r){r=hi[z]-lo[z];cz=z;}long long s=(long long)r*r*(long long)(std::min)(n,(long long)100000);if(s>bs){bs=s;bi=(int)k;ch=cz;}}
+    if(bi<0||bs<=0)break;auto&v=bx[bi].c;int sh=ch==0?10:ch==1?5:0;std::sort(v.begin(),v.end(),[&](int a,int b){return (a>>sh&31)<(b>>sh&31);});long long tot=0,acc=0;for(int c:v)tot+=cnt[c];size_t m=1;for(;m<v.size()-1;m++){acc+=cnt[v[m-1]];if(acc*2>=tot)break;}Bx nb;nb.c.assign(v.begin()+m,v.end());v.resize(m);bx.push_back(nb);}
+  vector<u32> pal;for(auto&b:bx){long long r=0,g=0,bl=0,n=0;for(int c:b.c){long long k=cnt[c];r+=(c>>10)*k;g+=((c>>5)&31)*k;bl+=(c&31)*k;n+=k;}if(!n)n=1;pal.push_back((u32)((r*255/31/n)<<16|(g*255/31/n)<<8|(bl*255/31/n)));}while(pal.size()<256)pal.push_back(0);
+  vector<u8> map(32768);for(int i=0;i<32768;i++){if(!cnt[i])continue;int r=(i>>10)*255/31,g=((i>>5)&31)*255/31,b=(i&31)*255/31,best=0,bd=1<<30;for(int k=0;k<(int)bx.size();k++){u32 p=pal[k];int d=(int)((p>>16&255)-r)*((p>>16&255)-r)+(int)((p>>8&255)-g)*((p>>8&255)-g)+(int)((p&255)-b)*((p&255)-b);if(d<bd){bd=d;best=k;}}map[i]=(u8)best;}
+  std::string o="GIF89a";auto w16=[&](int v){o+=(char)(v&255);o+=(char)(v>>8&255);};w16(W2);w16(H2);o+=(char)0xf7;o+=(char)0;o+=(char)0;for(u32 p:pal){o+=(char)(p>>16&255);o+=(char)(p>>8&255);o+=(char)(p&255);}
+  o+="\x21\xff\x0bNETSCAPE2.0\x03\x01";w16(0);o+=(char)0;
+  vector<u8> idx((size_t)W2*H2),prev((size_t)j->w*j->h,255);bool first=true;for(auto&f:j->f){for(int y=0;y<H2;y++)for(int x=0;x<W2;x++){u32 c=f[(size_t)(y/2)*j->w+x/2];u8 v=map[(c>>19&31)<<10|(c>>11&31)<<5|(c>>3&31)];u8&pv=prev[(size_t)(y/2)*j->w+x/2];idx[(size_t)y*W2+x]=!first&&pv==v?(u8)255:v;if((x&1)&&(y&1))pv=v;}first=false;
+    o+="\x21\xf9\x04";o+=(char)5;w16(7);o+=(char)255;o+=(char)0;o+=(char)0x2c;w16(0);w16(0);w16(W2);w16(H2);o+=(char)0;o+=(char)8;
+    // LZW
+    std::string d;unsigned acc=0;int nb=0,cs=9,next=258;vector<short> dict((size_t)4096*256,-1);auto emit=[&](int c){acc|=(unsigned)c<<nb;nb+=cs;while(nb>=8){d+=(char)(acc&255);acc>>=8;nb-=8;}};
+    emit(256);int pre=idx[0];for(size_t i=1;i<idx.size();i++){int k=pre<<8|idx[i];if(dict[k]>=0){pre=dict[k];continue;}emit(pre);if(next<4096){dict[k]=(short)next++;if(next>(1<<cs)&&cs<12)cs++;}else{emit(256);std::fill(dict.begin(),dict.end(),(short)-1);next=258;cs=9;}pre=idx[i];}
+    emit(pre);emit(257);if(nb)d+=(char)(acc&255);for(size_t i=0;i<d.size();i+=255){size_t n=(std::min)((size_t)255,d.size()-i);o+=(char)n;o.append(d,i,n);}o+=(char)0;}
+  o+=(char)0x3b;HANDLE h=CreateFileW(j->path.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);bool ok=h!=INVALID_HANDLE_VALUE;if(ok){DWORD n;ok=WriteFile(h,o.data(),(DWORD)o.size(),&n,0)&&n==o.size();CloseHandle(h);}
+  PostMessageW(hMain,WM_APP+10,ok,(LPARAM)new wstring(j->path));delete j;return 0;}
+static wstring picDir(){wchar_t b[MAX_PATH];DWORD n=GetEnvironmentVariableW(OS_(L"USERPROFILE",L"HOME"),b,MAX_PATH);if(!n||n>=MAX_PATH)return DIR;wstring d=wstring(b)+L"\\Pictures";CreateDirectoryW(d.c_str(),0);d+=L"\\Desk Hamlet";CreateDirectoryW(d.c_str(),0);return d;}
+static void gifTick(ULONGLONG now){if(gifN<0||now-gifT<66)return;gifT=now;vector<u32> f((size_t)gifW*gifH);u32 a=night?0x141a2c:sunW>0?0x7d6a94:season==0?0x86a9c4:0x7fb2dc,b=night?0x35405f:sunW>0?0xf0b183:season==0?0xdce8f0:0xd9edf5;
+  for(int y=0;y<gifH;y++){int k=y*255/gifH;u32 s=0xff000000|((a>>16&255)*(255-k)+(b>>16&255)*k)/255<<16|((a>>8&255)*(255-k)+(b>>8&255)*k)/255<<8|((a&255)*(255-k)+(b&255)*k)/255;for(int x=0;x<gifW;x++){int X=gifX0+x;u32 c=X>=0&&X<W?fb[(size_t)(gifY0+y)*W+X]:0;f[(size_t)y*gifW+x]=over(c,s)&0xffffff;}}
+  gifF.push_back(std::move(f));if(++gifN<60)return;gifN=-1;SYSTEMTIME s;GetLocalTime(&s);wchar_t n[64];swprintf(n,64,L"\\koy-%04d%02d%02d-%02d%02d%02d.gif",s.wYear,s.wMonth,s.wDay,s.wHour,s.wMinute,s.wSecond);
+  auto*j=new GifJob{std::move(gifF),gifW,gifH,picDir()+n};gifF.clear();HANDLE h=CreateThread(0,0,gifThread,j,0,0);if(h)CloseHandle(h);else delete j;}
+static void gifDone(bool ok,const wstring&p){if(!ok){floatMsg(T_(L"GIF kaydedilemedi",L"Could not save the GIF"),0xff9480);return;}floatMsg(T_(L"GIF Resimler klasörüne kaydedildi",L"GIF saved to Pictures"),0xbff08a);
+#ifdef __APPLE__
+  ShellExecuteW(0,L"explore",p.substr(0,p.rfind(L'\\')).c_str(),0,0,SW_SHOWNORMAL);
+#else
+  ShellExecuteW(0,L"open",L"explorer.exe",(L"/select,\""+p+L"\"").c_str(),0,SW_SHOWNORMAL);
+#endif
+}
+// --- gercek hava: yalnizca sehir adi ve koordinat Open-Meteo'ya gider -------------------------
+static DWORD WINAPI wxThread(void*c_){wstring*c=(wstring*)c_;std::string s;int code=-1;
+  if(wxGeo!=*c){if(http(L"https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name="+urlEnc(*c),s,1<<16)){size_t i=s.find("\"latitude\":"),j=s.find("\"longitude\":");if(i!=std::string::npos&&j!=std::string::npos){wxLat=atof(s.c_str()+i+11);wxLon=atof(s.c_str()+j+12);wxGeo=*c;}else code=-2;}}
+  if(wxGeo==*c){wchar_t u[300];swprintf(u,300,L"https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=weather_code",wxLat,wxLon);if(http(u,s,1<<16)){size_t i=s.find("\"current\":{");if(i!=std::string::npos){size_t k=s.find("\"weather_code\":",i);if(k!=std::string::npos)code=atoi(s.c_str()+k+15);}}}
+  delete c;PostMessageW(hMain,WM_APP+11,(WPARAM)(code+2),0);InterlockedExchange(&wxBusy,0);return 0;}
+static void wxFetch(){if(!wxOn||wxCity.empty()){wxReal=-1;return;}if(InterlockedExchange(&wxBusy,1))return;wxNext=GetTickCount64()+1800000;HANDLE h=CreateThread(0,0,wxThread,new wstring(wxCity),0,0);if(h)CloseHandle(h);else InterlockedExchange(&wxBusy,0);}
+static void wxGot(int c){if(c==-2){wxSt=2;wxReal=-1;}else if(c<0)wxSt=3;else{wxSt=1;wxReal=c<=1?0:c<=3?5:c==45||c==48?3:(c>=51&&c<=67)||(c>=80&&c<=82)?1:(c>=71&&c<=77)||c==85||c==86?4:c>=95?2:0;}full=true;ui::dirty_();}
+static void wxChanged(){wxGeo.clear();wxSt=0;wxReal=-1;wxFetch();}
+// --- ay, kayan yildiz geceleri, bayramlar --------------------------------------------------
+static void skyTick(){SYSTEMTIME s;GetLocalTime(&s);double d=(time(0)-947182440)/86400.0;double p=fmod(d/29.530588853,1.0);if(p<0)p+=1;moonP=(float)p;moonX=vX+vW*3/4;
+  int md=s.wMonth*100+s.wDay;float h=s.wHour+s.wMinute/60.f;meteorN=(md>=811&&md<=813)||(md>=1212&&md<=1215)||(md>=103&&md<=104);fireN=(md==1231&&h>=20)||(md==101&&h<3)||(TR&&md==1029&&h>=19);
+  int ymd=s.wYear*10000+md;static const int B[][2]={{20260320,20260322},{20260527,20260530},{20270309,20270311},{20270516,20270519},{20280226,20280228},{20280504,20280507},{20290214,20290216},{20290423,20290426}};
+  bool bay=false;for(auto&b:B)if(ymd>=b[0]&&ymd<=b[1])bay=true;bool cum=md==1029||md==423||md==519||md==830;bool nb=TR&&(bay||cum);if(nb!=bunting||redWhite!=cum){bunting=nb;redWhite=cum;full=true;}}
+// --- not alarmi: yazida "15:00" ya da "15.00" varsa o saatte not sallanir ve can calar -----------
+static int noteTimes(const wstring&t,int*o,int mx){int k=0;size_t n=t.size();for(size_t i=0;i<n&&k<mx;i++){if(!iswdigit(t[i])||(i&&(iswdigit(t[i-1])||t[i-1]=='.'||t[i-1]==':')))continue;size_t j=i;int h=0;while(j<n&&iswdigit(t[j])&&j-i<2)h=h*10+(t[j++]-'0');
+    if(j+2>=n||(t[j]!=':'&&t[j]!='.')||!iswdigit(t[j+1])||!iswdigit(t[j+2]))continue;if(j+3<n&&(iswdigit(t[j+3])||((t[j+3]=='.'||t[j+3]==':')&&j+4<n&&iswdigit(t[j+4]))))continue;
+    int m=(t[j+1]-'0')*10+(t[j+2]-'0');if(h>23||m>59)continue;o[k++]=h*100+m;i=j+2;}return k;}
+static void noteRing(Note*n,ULONGLONG now){n->ring=now;
+#ifndef __APPLE__
+  SetWindowPos(n->hw,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+#endif
+  chime(true,true);wstring l=n->text.substr(0,n->text.find(L'\n'));if(l.size()>60)l=l.substr(0,59)+L"\u2026";tray(NIM_MODIFY,T_(L"Not hatırlatması",L"Note reminder"),l.c_str());InvalidateRect(n->hw,0,FALSE);}
+static void noteAlarmTick(ULONGLONG now){static int lastM=-1;SYSTEMTIME s;GetLocalTime(&s);int hm=s.wHour*100+s.wMinute,key=today()%100000*10000+hm;
+  if(hm!=lastM){lastM=hm;for(auto*n:notes){if(n->st)continue;int t[8];int k=noteTimes(n->text,t,8);for(int i=0;i<k;i++)if(t[i]==hm&&n->alarm!=key){n->alarm=key;noteRing(n,now);}}}
+  for(auto*n:notes){if(!n->ring)continue;ULONGLONG e=now-n->ring;if(n->st||n->act||e>180000){n->ring=0;notePlace(n);
+#ifndef __APPLE__
+      SetWindowPos(n->hw,HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+#endif
+      InvalidateRect(n->hw,0,FALSE);continue;}
+    ULONGLONG q=e%20000;if(q<1600){int dx=(int)(sinf(q*.045f)*6*(1-q/1600.f));SetWindowPos(n->hw,0,n->x+dx,n->y,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);}else if(q<1700)SetWindowPos(n->hw,0,n->x,n->y,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);}}
+// --- her saniye ve her dakika -----------------------------------------------------------
+static void xTick(ULONGLONG now){static ULONGLONG s1=0,s60=0;if(now-s1<250)return;s1=now;noteAlarmTick(now);
+  if(now-s60>=60000||!s60){bool first=!s60;s60=now;skyTick();dayRoll();if(!first)breakTick();
+    if(!dShown&&clockHour()>=18&&!covered&&!paused&&hV&&fState!=1&&!tucked){dShown=1;showPaper();save();}}
+  if(wxOn&&!wxCity.empty()&&now>=wxNext)wxFetch();}
+// --- kayit ------------------------------------------------------------------------------
+static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
+  for(auto&d:udeco)o+="sus "+std::to_string(d.k)+" "+std::to_string(d.x)+"\n";return o;}
+static bool xLoad(const std::string&l){int v[6];if(!l.compare(0,5,"ek34 ")){if(sscanf(l.c_str()+5,"%d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5)==6){agentsOn=v[0]!=0;hillOn=v[1]!=0;edgeOpt=v[2]==1;brkMin=v[3]==30||v[3]==45||v[3]==60||v[3]==90?v[3]:0;qhOn=v[4]!=0;wxOn=v[5]!=0;}return true;}
+  if(!l.compare(0,5,"hava ")){wxCity=u16(l.substr(5));if(wxCity.size()>40)wxCity.resize(40);return true;}
+  if(!l.compare(0,7,"gunluk ")){if(sscanf(l.c_str()+7,"%d %d %d %d",v,v+1,v+2,v+3)==4){dDay=v[0];dCommits=(std::max)(0,v[1]);dStart=(std::max)(0,v[2]);dShown=v[3]!=0;}return true;}
+  if(!l.compare(0,4,"sus ")){if(sscanf(l.c_str()+4,"%d %d",v,v+1)==2&&v[0]>=0&&v[0]<DI_N&&v[1]>0&&v[1]<8000&&udeco.size()<40)udeco.push_back({v[0],v[1]});return true;}
+  return false;}

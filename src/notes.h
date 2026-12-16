@@ -3,7 +3,7 @@
 // Notlar yalnizca bu bilgisayarda, koy.sav'in yanindaki notlar.sav dosyasinda durur
 #pragma once
 struct Pho{int id,w,h;wstring cap;Pic th;bool bad=false;RECT r={},im={};};
-struct Note{int id=0;vector<Pho> ph;int x=0,y=0,w=240,h=200,col=0,st=0/*1 tamamlandi 2 silindi (geri alinabilir) 3 gitti*/,hot=0,top=0;wstring text,repo;std::string fmt/*bicim: uzunluk:bit,...*/;HWND hw=0,he=0;bool pick=false,hov=false,act=false;ULONGLONG t0=0;RECT rOk={},rTag={},rCol={},rDel={},rBody={},rBar={},rPh={};};
+struct Note{int id=0;vector<Pho> ph;int x=0,y=0,w=240,h=200,col=0,st=0/*1 tamamlandi 2 silindi (geri alinabilir) 3 gitti*/,hot=0,top=0;wstring text,repo;std::string fmt/*bicim: uzunluk:bit,...*/;HWND hw=0,he=0;bool pick=false,hov=false,act=false;int alarm=0;ULONGLONG ring=0;ULONGLONG t0=0;RECT rOk={},rTag={},rCol={},rDel={},rBody={},rBar={},rPh={};};
 static vector<Note*> notes; static ULONGLONG nT=0; static int nDay=0,nToday=0,nTotal=0; static bool nBad=false,nUp=false;
 static const int PHO_N=6,PHO_MAX=1600; static int nId=0,pId=0; static HWND hG=0,hGe=0;
 static const int N_PTS=20,N_CAP=10; static const ULONGLONG N_UNDO=5000;
@@ -61,9 +61,14 @@ static const std::u16string DOT={0x2022,' '};
 static void edList(HWND h){auto s=edText(h);int a,b;edSel(h,a,b);b=(std::min)(b,(int)s.size());a=(std::min)(a,b);int i=a;while(i>0&&s[i-1]!='\n')i--;vector<int> L={i};for(int k=i;k<b-(b>a);k++)if(s[k]=='\n')L.push_back(k+1);
   bool all=true;for(int k:L)all&=!s.compare(k,2,DOT);int e=b;for(int q=(int)L.size()-1;q>=0;q--){int k=L[q];bool has=!s.compare(k,2,DOT);if(all){edPut(h,k,k+2,u"");e-=2;if(!q)a=(std::max)(k,a-2);}else if(!has){edPut(h,k,k,DOT);e+=2;if(!q)a+=2;}}edSet(h,(std::max)(0,a),(std::max)((std::max)(0,a),e));}
 // Enter maddeyi surdurur, bos maddede listeyi bitirir
-static bool edEnter(HWND h){auto s=edText(h);int a,b;edSel(h,a,b);if(a!=b||a>(int)s.size())return false;int i=a;while(i>0&&s[i-1]!='\n')i--;if(s.compare(i,2,DOT)||a<i+2)return false;int e=i;while(e<(int)s.size()&&s[e]!='\n')e++;if(e==i+2)edPut(h,i,e,u"");else edPut(h,a,a,u"\n"+DOT);return true;}
+// tik kutusu da duz yazidir: tiklayinca isaretlenir
+static const std::u16string BOX={0x2610,' '};
+static bool isBox(const std::u16string&s,int k){return k>=0&&k+1<(int)s.size()&&(s[k]==0x2610||s[k]==0x2611)&&s[k+1]==' ';}
+static void edBox(HWND h){auto s=edText(h);int a,b;edSel(h,a,b);b=(std::min)(b,(int)s.size());a=(std::min)(a,b);int i=a;while(i>0&&s[i-1]!='\n')i--;vector<int> L={i};for(int k=i;k<b-(b>a);k++)if(s[k]=='\n')L.push_back(k+1);
+  bool all=true;for(int k:L)all&=isBox(s,k);int e=b;for(int q=(int)L.size()-1;q>=0;q--){int k=L[q];if(all){edPut(h,k,k+2,u"");e-=2;if(!q)a=(std::max)(k,a-2);}else if(!isBox(s,k)){int d=!s.compare(k,2,DOT)?2:0;edPut(h,k,k+d,BOX);e+=2-d;if(!q)a+=2-d;}}edSet(h,(std::max)(0,a),(std::max)((std::max)(0,a),e));}
+static bool edEnter(HWND h){auto s=edText(h);int a,b;edSel(h,a,b);if(a!=b||a>(int)s.size())return false;int i=a;while(i>0&&s[i-1]!='\n')i--;bool dot=!s.compare(i,2,DOT),box=isBox(s,i);if((!dot&&!box)||a<i+2)return false;int e=i;while(e<(int)s.size()&&s[e]!='\n')e++;if(e==i+2)edPut(h,i,e,u"");else edPut(h,a,a,u"\n"+(dot?DOT:BOX));return true;}
 static void phoPick(Note*n);
-static void noteFmt(Note*n,int k){if(k==5&&!n->st){if((int)n->ph.size()<PHO_N)phoPick(n);return;}if(!n->he||n->st||n->pick)return;SetFocus(n->he);if(k==4)edList(n->he);else edToggle(n->he,1<<k);noteTouch();InvalidateRect(n->hw,0,FALSE);}
+static void noteFmt(Note*n,int k){if(k==6&&!n->st){if((int)n->ph.size()<PHO_N)phoPick(n);return;}if(!n->he||n->st||n->pick)return;SetFocus(n->he);if(k==4)edList(n->he);else if(k==5)edBox(n->he);else edToggle(n->he,1<<k);noteTouch();InvalidateRect(n->hw,0,FALSE);}
 static void noteSync(Note*n){if(!n->he)return;int k=GetWindowTextLengthW(n->he);vector<wchar_t> b(k+2);GetWindowTextW(n->he,b.data(),k+1);wstring s;for(wchar_t*p=b.data();*p;p++)if(*p!='\r')s+=*p;std::string f=runStr(edRuns(n->he));if(s!=n->text||f!=n->fmt){n->text=s;n->fmt=f;noteTouch();}}
 // ekran birimi: Windows'ta piksel, macOS'ta nokta
 static int noteS(const Note*n,int v){
@@ -95,7 +100,7 @@ static void phoDraw(Note*n,int i,u32 paper){auto&p=n->ph[i];int u=U(),w=p.r.righ
   if(phoLoad(p,(std::max)(p.im.right-p.im.left,p.im.bottom-p.im.top)))picDraw(p.th,p.im);else fr(p.im.left,p.im.top,p.im.right-p.im.left,p.im.bottom-p.im.top,0xd8cfba);
   if(!blank(p.cap))text(p.cap,x+P(3),p.im.bottom,w-P(6),y+h-p.im.bottom,12,0x3a2210,0,DT_CENTER);int T=P(26),t=P(9);fl();for(int b=y-t/2;b<y+t/2;b++)for(int a=x+(w-T)/2;a<x+(w+T)/2;a++)if(a>=cl.left&&a<cl.right&&b>=cl.top&&b<cl.bottom){u32&q=cv->px[b*cv->w+a];q=mix(q,0xf0d27c,(a-x-(w-T)/2)/u%5==0?120:170);}} // bant
 static void noteShape(Note*n){RECT r;GetClientRect(n->hw,&r);int o=dpi;dpi=GetDpiForWindow(n->hw);int w=r.right,h=r.bottom;
-  bool bar_=n->act&&!n->st&&!n->pick;n->rBar={P(10),h-P(70),P(10)+6*P(25),h-P(44)};n->rBody={P(12),P(30),w-P(10),h-(bar_?P(74):P(42))};
+  bool bar_=n->act&&!n->st&&!n->pick;n->rBar={P(10),h-P(70),P(10)+7*P(22),h-P(44)};n->rBody={P(12),P(30),w-P(10),h-(bar_?P(74):P(42))};
   n->rPh={};if(!n->ph.empty()&&!n->st&&!n->pick){RECT&b=n->rBody;int H=b.bottom-b.top,q=blank(n->text)&&!n->act?H:(std::min)(H,(std::max)(P(60),(std::min)(P(220),H*58/100)));n->rPh={b.left-P(4),b.top,b.right,b.top+q};b.top+=q;phoLay(n);}SetWindowPos(n->he,0,n->rBody.left,n->rBody.top,n->rBody.right-n->rBody.left,n->rBody.bottom-n->rBody.top,SWP_NOZORDER|SWP_NOACTIVATE);
 #ifndef __APPLE__
   int u=U(),f=fold();HRGN g=CreateRectRgn(u,0,w-u,u),q;for(int y=u;y<h-u;){int k=(h-1-y)/u,c=(std::max)(0,f/u-1-k)*u,e=h-f-u;int b=y<e?e:y+1;q=CreateRectRgn(0,y,w-(y<e?0:c),b);CombineRgn(g,g,q,RGN_OR);DeleteObject(q);y=b;}q=CreateRectRgn(u,h-u,w-f+u,h);CombineRgn(g,g,q,RGN_OR);DeleteObject(q);SetWindowRgn(n->hw,g,TRUE);
@@ -113,6 +118,7 @@ static void drawNote(Note*n,int w,int h){
   // kivrik kose: tutup boyutlandirilir
   for(int j=0;j<f/u;j++)for(int i=0;i<f/u;i++){int x=w-f+i*u,y=h-f+j*u,d=i+j,k=f/u;if(d<k-1)fr(x,y,u,u,d==k-2||!i||!j?e:mix(p,n->hot==N_GRIP?0xffffff:0x8a5a2c,n->hot==N_GRIP?110:80));else fr(x,y,u,u,d==k-1?e:p);}
   bool on=(n->hov||n->act)&&!n->st;pin(w/2,n->act?0xd8573f:0xb8452f);
+  {int tm[2];if(!n->st&&::noteTimes(n->text,tm,1)){int X=w/2+P(12),Y=P(6);u32 c=n->ring?0xe0a020:soft;fr(X+u,Y,3*u,u,c);fr(X,Y+u,5*u,3*u,c);fr(X-u,Y+4*u,7*u,u,c);fr(X+2*u,Y+5*u,u,u,c);}} // saatli not: kucuk can
   if(on){int b=P(16)/u*u;n->rCol={P(8),P(6),P(8)+b,P(6)+b};fr(P(8),P(6),b,b,n->hot==N_COL?ink:e);fr(P(8)+u,P(6)+u,b-2*u,b-2*u,PAPER[(n->col+1)%PAPER_N]);
     int X=w-P(8)-7*u,Y=P(6);n->rDel={X-P(4),Y-P(4),X+7*u+P(4),Y+7*u+P(4)};u32 c=n->hot==N_DEL?0xb02a1cu:soft;for(int k=0;k<6;k++){fr(X+k*u,Y+k*u,2*u,u,c);fr(X+(5-k)*u,Y+k*u,2*u,u,c);}}
   RECT B=n->rBody;int bw=B.right-B.left,bh=B.bottom-B.top;
@@ -125,8 +131,8 @@ static void drawNote(Note*n,int w,int h){
   else if(!noteEdit(n)&&bh>=P(20))text(T_(L"Buraya yaz…",L"Write here…"),B.left+P(3),B.top,bw,P(22),15,soft);
   // bicim cubugu: yazarken gorunur
   if(!n->st&&!n->pick)for(size_t i=0;i<n->ph.size();i++)phoDraw(n,(int)i,p);
-  if(n->act&&!n->st&&!n->pick){static const char*const G[6]={"#####..##..##.##..##.#####..##..##.##..##.#####..","..####....##.....##....##.....##....##....####...","##..##.##..##.##..##.##..##..####.........######.",".#####.##......###...#######...###......##.#####..",".......##.####.......##.####.......##.####.......","########.....##.#...##...#.##.#.####.##############"};int s=edStyle(n->he);
-    for(int k=0;k<6;k++){int x=n->rBar.left+k*P(25),y=n->rBar.top,W_=P(23),H_=n->rBar.bottom-y;bool on_=k<4&&(s>>k&1),o=n->hot==N_FMT+k;pbox(x,y,W_,H_,on_?0x7a5033:mix(p,o?0xffffff:0x9a6a34,o?120:44),on_?0x2c1a10:mix(p,0x4a2c14,o?150:90),on_);int X=x+(W_-7*u)/2,Y_=y+(H_-7*u)/2;for(int j=0;j<49;j++)if(G[k][j]=='#')fr(X+j%7*u,Y_+j/7*u,u,u,on_?0xfff6dd:ink);}}
+  if(n->act&&!n->st&&!n->pick){static const char*const G[7]={"#####..##..##.##..##.#####..##..##.##..##.#####..","..####....##.....##....##.....##....##....####...","##..##.##..##.##..##.##..##..####.........######.",".#####.##......###...#######...###......##.#####..",".......##.####.......##.####.......##.####.......","########.....##....###...#.###.#..##.#...########","########.....##.#...##...#.##.#.####.##############"};int s=edStyle(n->he);
+    for(int k=0;k<7;k++){int x=n->rBar.left+k*P(22),y=n->rBar.top,W_=P(20),H_=n->rBar.bottom-y;bool on_=k<4&&(s>>k&1),o=n->hot==N_FMT+k;pbox(x,y,W_,H_,on_?0x7a5033:mix(p,o?0xffffff:0x9a6a34,o?120:44),on_?0x2c1a10:mix(p,0x4a2c14,o?150:90),on_);int X=x+(W_-7*u)/2,Y_=y+(H_-7*u)/2;for(int j=0;j<49;j++)if(G[k][j]=='#')fr(X+j%7*u,Y_+j/7*u,u,u,on_?0xfff6dd:ink);}}
   int H=P(28),Y=h-P(8)-H;
   if(n->pick){n->rOk={};n->rTag={};text(T_(L"Hangi inşaata emek gitsin?",L"Which building gets the effort?"),P(14),Y,w-P(36),H,13,soft);return;}
   const wchar_t*t=n->st?T_(L"Geri al",L"Undo"):T_(L"Tamamla",L"Done");int ic=n->st?0:8*u+P(6),W_=measure(t,13,1)+P(22)+ic;n->rOk={P(10),Y,P(10)+W_,Y+H};bool o=n->hot==N_OK;u32 c=n->st?0x7a5033:0x5f8a3e;pbox(P(10),Y,W_,H,mix(c,0xfff0c0,o?50:0),0x2c1a10);
@@ -134,7 +140,7 @@ static void drawNote(Note*n,int w,int h){
   text(t,P(10)+ic,Y,W_-ic,H,13,0xfff6dd,1,DT_CENTER);
   n->rTag={};if(!n->st){int X=P(10)+W_+P(8),q=w-f-P(6)-X;if(q>P(44)){int g=measure(tagOf(n),13)+P(16);g=(std::min)(g,q);n->rTag={X,Y,X+g,Y+H};bool k=n->hot==N_TAG;pbox(X,Y+P(2),g,H-P(4),k?mix(p,0xffffff,110):mix(p,0x9a6a34,44),mix(p,0x4a2c14,k?150:90),false);text(tagOf(n),X+P(6),Y,g-P(12),H,13,k?ink:soft,0,DT_CENTER);}}}
 static int notePart(Note*n,int x,int y){RECT r;GetClientRect(n->hw,&r);POINT p={x,y};int o=dpi;dpi=GetDpiForWindow(n->hw);int k=N_DRAG,f=fold(),w=r.right,h=r.bottom;
-  if(!n->st&&(n->hov||n->act)&&PtInRect(&n->rDel,p))k=N_DEL;else if(!n->st&&(n->hov||n->act)&&PtInRect(&n->rCol,p))k=N_COL;else if(n->act&&!n->st&&!n->pick&&PtInRect(&n->rBar,p))k=N_FMT+(std::min)(5,(x-(int)n->rBar.left)/P(25));else if(PtInRect(&n->rOk,p))k=N_OK;else if(PtInRect(&n->rTag,p))k=N_TAG;else if(x>=w-f&&y>=h-f)k=N_GRIP;else if(x>=w-P(6))k=N_RIGHT;else if(y>=h-P(6))k=N_BOTTOM;
+  if(!n->st&&(n->hov||n->act)&&PtInRect(&n->rDel,p))k=N_DEL;else if(!n->st&&(n->hov||n->act)&&PtInRect(&n->rCol,p))k=N_COL;else if(n->act&&!n->st&&!n->pick&&PtInRect(&n->rBar,p))k=N_FMT+(std::min)(6,(x-(int)n->rBar.left)/P(22));else if(PtInRect(&n->rOk,p))k=N_OK;else if(PtInRect(&n->rTag,p))k=N_TAG;else if(x>=w-f&&y>=h-f)k=N_GRIP;else if(x>=w-P(6))k=N_RIGHT;else if(y>=h-P(6))k=N_BOTTOM;
   else if(PtInRect(&n->rBody,p)&&!n->st){k=N_BODY;if(n->pick){int i=n->top+(y-n->rBody.top)/P(26);if(i<(int)noteList().size()&&(i-n->top+1)*P(26)<=n->rBody.bottom-n->rBody.top)k=N_ROW+i;}}if(k==N_DRAG&&!n->st&&!n->pick&&PtInRect(&n->rPh,p)){k=N_BODY;for(size_t i=0;i<n->ph.size();i++)if(PtInRect(&n->ph[i].r,p))k=N_PHO+(int)i;}dpi=o;return k;}
 }
 static void phoWipe(Note*n){for(auto&p:n->ph)DeleteFileW(phoPath(p.id).c_str());n->ph.clear();}
@@ -156,7 +162,7 @@ static void bigShow(Note*n,int i);
 static void noteDone(Note*n,int st){noteSync(n);if(noteEmpty(n)){n->st=3;ShowWindow(n->hw,SW_HIDE);}else{n->st=st;n->t0=GetTickCount64();n->pick=false;n->hot=0;SetFocus(n->hw);ui::noteRepaint(n);}noteTouch();}
 // emek: gunde N_CAP nota kadar; secilen projenin insaatina da islenir
 static void notePay(Note*n,bool quit){if(nDay!=today()){nDay=today();nToday=0;}nTotal++;int p=nToday<N_CAP?N_PTS:0;nToday++;Repo*r=noteRepo(n);wstring s=r?r->name+T_(L" · not tamam",L" · note done"):wstring(T_(L"Not tamam",L"Note done"));if(p)s+=L"  +"+std::to_wstring(p);
-  if(p&&r)give(*r,p);if(quit){G.pts+=p;G.total+=p;return;}if(fState!=1)cheerT=2.6f;floatMsg(s,0xffe27a);if(p){if(r)rankRepos();award(p);}}
+  if(p&&r)give(*r,p);if(quit){G.pts+=p;G.total+=p;return;}petJump();if(fState!=1)cheerT=2.6f;floatMsg(s,0xffe27a);if(p){if(r)rankRepos();award(p);}}
 static void notePlace(Note*n){int w=noteS(n,n->w),h=noteS(n,n->h),x=n->x,y=n->y;bool in;RECT a=workAt({x+w/2,y+(std::min)(h/2,60)},in);if(!in){x=(std::max)((int)a.left,(std::min)(x,(int)a.right-w));y=(std::max)((int)a.top,(std::min)(y,(int)a.bottom-h));}SetWindowPos(n->hw,0,x,y,w,h,SWP_NOZORDER|SWP_NOACTIVATE);ui::noteShape(n);}
 static void noteFix(){for(auto*n:notes)if(n->hw&&n->st<3)notePlace(n);} // ekran duzeni degisti: kayitli yer korunur, gorunmeyen not yakina gelir
 static void noteDead(Note*n){phoWipe(n);HWND h=n->hw;n->hw=0;n->he=0;if(h)DestroyWindow(h);delete n;}
@@ -185,7 +191,7 @@ static LRESULT CALLBACK nProc(HWND h,UINT m,WPARAM w,LPARAM l){Note*n=noteOf(h);
     SetCursor(LoadCursorW(0,k==N_COL||k==N_DEL||k==N_OK||k==N_TAG||k>=N_FMT?IDC_HAND:k==N_GRIP?IDC_SIZENWSE:k==N_RIGHT?IDC_SIZEWE:k==N_BOTTOM?IDC_SIZENS:k==N_BODY?IDC_IBEAM:IDC_ARROW));return TRUE;}
   case WM_LBUTTONDOWN:{int k=ui::notePart(n,(short)LOWORD(l),(short)HIWORD(l));
     if(k==N_COL){n->col=(n->col+1)%PAPER_N;noteTouch();edPaper(n);ui::noteRepaint(n);}
-    else if(k>=N_FMT&&k<N_FMT+6)noteFmt(n,k-N_FMT);else if(k>=N_PHO&&k<N_PHO+PHO_N)bigShow(n,k-N_PHO);
+    else if(k>=N_FMT&&k<N_FMT+7)noteFmt(n,k-N_FMT);else if(k>=N_PHO&&k<N_PHO+PHO_N)bigShow(n,k-N_PHO);
     else if(k==N_DEL)noteDone(n,2);else if(k==N_OK){if(n->st){n->st=0;noteTouch();ui::noteRepaint(n);SetFocus(n->he);}else noteDone(n,1);}
     else if(k==N_TAG){noteSync(n);n->pick=true;n->top=0;SetFocus(h);ui::noteRepaint(n);}
     else if(k>=N_ROW){auto v=ui::noteList();if(k-N_ROW<(int)v.size())n->repo=v[k-N_ROW];n->pick=false;noteTouch();ui::noteRepaint(n);}
@@ -358,6 +364,7 @@ static void edMenu(Note*n){HMENU m=CreatePopupMenu();int a,b;edSel(n->he,a,b);UI
 #endif
 static bool noteKey(const MSG&m){
 #ifndef __APPLE__
+  if(m.message==WM_LBUTTONDOWN)for(auto*n:notes)if(m.hwnd==n->he&&!n->st){POINTL p={(short)LOWORD(m.lParam),(short)HIWORD(m.lParam)};int i=(int)SendMessageW(n->he,EM_CHARFROMPOS,0,(LPARAM)&p);auto s=edText(n->he);for(int k:{i,i-1})if(k>=0&&(k==0||s[k-1]=='\n')&&isBox(s,k)){edPut(n->he,k,k+1,std::u16string(1,s[k]==0x2610?0x2611:0x2610));noteTouch();return true;}}
   if(m.message==WM_RBUTTONUP)for(auto*n:notes)if(m.hwnd==n->he){edMenu(n);return true;}
 #endif
   if(m.message!=WM_KEYDOWN)return false;if(hG&&(m.hwnd==hG||m.hwnd==hGe)&&(m.wParam==VK_ESCAPE||m.wParam==VK_RETURN)){DestroyWindow(hG);return true;}for(auto*n:notes)if(m.hwnd==n->he){if(m.wParam==VK_ESCAPE){noteSync(n);SetFocus(n->hw);return true;}
