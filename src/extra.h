@@ -6,17 +6,22 @@ static float clockHour();
 // --- ajanlar -------------------------------------------------------------------------------
 static vector<std::pair<unsigned long long,ULONGLONG>> sideT;
 static void sideSeen(unsigned long long id){ULONGLONG n=GetTickCount64();for(auto&s:sideT)if(s.first==id){s.second=n;return;}if(sideT.size()>40)sideT.erase(sideT.begin());sideT.push_back({id,n});}
-static void sideCheck(const wstring&p,const std::string&s,unsigned long long id){size_t k=p.find(L"\\subagents\\");if(k!=wstring::npos&&k>0){size_t a=p.rfind(L'\\',k-1);if(a!=wstring::npos)sideSeen(hs(p.substr(a+1,k-a-1)));return;}if(s.find("\"isSidechain\":true")!=std::string::npos)sideSeen(id);}
+// ajanin son araci: okuma, komut ya da duzenleme
+static vector<std::pair<unsigned long long,int>> jobs;
+static void jobSeen(unsigned long long id,const std::string&s){size_t i=s.rfind("\"type\":\"tool_use\"");if(i==std::string::npos)return;size_t k=s.find("\"name\":\"",i);if(k==std::string::npos||k-i>400)return;k+=8;size_t e=s.find('"',k);if(e==std::string::npos)return;std::string n=s.substr(k,e-k);
+  int j=n=="Read"||n=="Grep"||n=="Glob"||n=="WebFetch"||n=="WebSearch"||n=="LS"?1:n=="Bash"||n=="PowerShell"||n=="BashOutput"?2:0;for(auto&q:jobs)if(q.first==id){q.second=j;return;}if(jobs.size()>40)jobs.erase(jobs.begin());jobs.push_back({id,j});}
+static int jobOf(unsigned long long id){for(auto&q:jobs)if(q.first==id)return q.second;return 0;}
+static void sideCheck(const wstring&p,const std::string&s,unsigned long long id){if(p.find(L"\\subagents\\")==wstring::npos)jobSeen(id,s);size_t k=p.find(L"\\subagents\\");if(k!=wstring::npos&&k>0){size_t a=p.rfind(L'\\',k-1);if(a!=wstring::npos)sideSeen(hs(p.substr(a+1,k-a-1)));return;}if(s.find("\"isSidechain\":true")!=std::string::npos)sideSeen(id);}
 static int agX(const wstring&dir){int h=houseOf(repoOf(dir));if(h>=0)return houses[h].x;for(auto&o:objs)if(o.spr==S_board)return o.x;return siteOn?siteX:hearthX;}
 static void agentPoll(){if(!agentsOn||RG){if(!agents.empty()){agents.clear();agentSync();}return;}vector<Ag> v;ULONGLONG now=GetTickCount64();
-  auto put=[&](unsigned long long id,const wstring&dir,int st,int tool,const wstring&who){if(v.size()>=6)return;for(auto&q:v)if(q.id==id)return;Ag a;a.id=id;a.x=dir.empty()?(siteOn?siteX:hearthX):agX(dir);a.st=st;a.tool=tool;a.who=who;int r=dir.empty()?-1:repoOf(dir);a.proj=r>=0?repos[r].name:dir.empty()?L"":dir.substr(dir.find_last_of(L"\\/")+1);a.side=false;a.ring=0;v.push_back(a);};
+  auto put=[&](unsigned long long id,const wstring&dir,int st,int tool,const wstring&who){if(v.size()>=6)return;for(auto&q:v)if(q.id==id)return;Ag a;a.id=id;a.x=dir.empty()?(siteOn?siteX:hearthX):agX(dir);a.st=st;a.tool=tool;a.who=who;int r=dir.empty()?-1:repoOf(dir);a.proj=r>=0?repos[r].name:dir.empty()?L"":dir.substr(dir.find_last_of(L"\\/")+1);a.side=false;a.ring=0;a.job=jobOf(id);v.push_back(a);};
   for(auto&s:sess){if(!s.id||s.dir.empty())continue;const Wait*w=0;for(auto&q:waits)if(q.id==s.id)w=&q;int st=s.st==1?1:s.st==3?2:w?3:0;if(st)put(s.id,s.dir,st,0,L"Claude Code");}
   for(auto&w:waits)put(w.id,w.dir,w.kind==2?2:3,!wcscmp(w.tool,L"Codex")?1:0,w.tool);
   for(auto&s:seen)if(s.last&&now-s.last<75000){bool cc=!wcscmp(s.name,L"Claude Code");if(cc&&!sess.empty())continue;bool have=false;for(auto&q:v)if(q.who==s.name)have=true;if(!have)put(hs(s.name)|1,L"",1,cc?0:!wcscmp(s.name,L"Codex")?1:2,s.name);}
   size_t n=v.size();for(size_t i=0;i<n;i++)if(v[i].st==1)for(auto&q:sideT)if(q.first==v[i].id&&now-q.second<45000&&v.size()<9){Ag a=v[i];a.id^=0x5151;a.side=true;a.who=T_(L"Çırak",L"Apprentice");v.push_back(a);}
-  bool ch=v.size()!=agents.size();for(auto&a:v){Ag*o=agOf(a.id);if(!o){ch=true;continue;}a.ring=o->ring;if(o->st!=a.st){ch=true;if(a.st>=2)a.ring=3.5f;}if(o->x!=a.x)ch=true;}
-  if(!ch)return;vector<unsigned long long> moved;for(auto&a:v){Ag*o=agOf(a.id);if(o&&(o->st!=a.st||o->x!=a.x))moved.push_back(a.id);}agents.swap(v);agentSync();for(auto&q:npc)if(q.own>=3&&std::find(moved.begin(),moved.end(),q.aid)!=moved.end())q.t=(std::min)(q.t,.2f);}
-static wstring agText(const Ag&a){wstring s=a.who+(a.proj.empty()?L"":L" · "+a.proj)+L"\n";if(a.side)return s+T_(L"Ustasına yardım ediyor",L"Helping out");return s+(a.st==1?T_(L"Çalışıyor",L"Working"):a.st==2?T_(L"Onayını bekliyor",L"Needs your approval"):T_(L"İşini bitirdi",L"Finished"));}
+  bool ch=v.size()!=agents.size();for(auto&a:v){Ag*o=agOf(a.id);if(!o){ch=true;continue;}a.ring=o->ring;if(o->st!=a.st){ch=true;if(a.st>=2)a.ring=3.5f;}if(o->x!=a.x||o->job!=a.job)ch=true;}
+  if(!ch)return;vector<unsigned long long> moved;for(auto&a:v){Ag*o=agOf(a.id);if(o&&(o->st!=a.st||o->x!=a.x||o->job!=a.job))moved.push_back(a.id);}agents.swap(v);agentSync();for(auto&q:npc)if(q.own>=3&&std::find(moved.begin(),moved.end(),q.aid)!=moved.end())q.t=(std::min)(q.t,.2f);}
+static wstring agText(const Ag&a){wstring s=a.who+(a.proj.empty()?L"":L" · "+a.proj)+L"\n";if(a.side)return s+T_(L"Ustasına yardım ediyor",L"Helping out");return s+(a.st==1?a.job==1?T_(L"Dosyaları okuyor",L"Reading files"):a.job==2?T_(L"Atölyede komut çalıştırıyor",L"Running commands in the workshop"):T_(L"Projesini inşa ediyor",L"Building the project"):a.st==2?T_(L"Onayını bekliyor",L"Needs your approval"):T_(L"İşini bitirdi",L"Finished"));}
 // --- evcil hayvan ve sus yerlestirme: ikisi de fareyi kisa sure koye alir -----------------------
 static bool lbDown(){
 #ifdef __APPLE__
@@ -132,9 +137,9 @@ static void xTick(ULONGLONG now){static ULONGLONG s1=0,s60=0;if(now-s1<250)retur
   if(wxOn&&!wxCity.empty()&&now>=wxNext)wxFetch();}
 // --- kayit ------------------------------------------------------------------------------
 static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
-  for(auto&d:udeco)o+="sus "+std::to_string(d.k)+" "+std::to_string(d.x)+"\n";return o;}
+  for(auto&d:udeco)o+="susle "+std::to_string(d.k)+" "+std::to_string(d.x)+"\n";return o;}
 static bool xLoad(const std::string&l){int v[6];if(!l.compare(0,5,"ek34 ")){if(sscanf(l.c_str()+5,"%d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5)==6){agentsOn=v[0]!=0;hillOn=v[1]!=0;edgeOpt=v[2]==1;brkMin=v[3]==30||v[3]==45||v[3]==60||v[3]==90?v[3]:0;qhOn=v[4]!=0;wxOn=v[5]!=0;}return true;}
   if(!l.compare(0,5,"hava ")){wxCity=u16(l.substr(5));if(wxCity.size()>40)wxCity.resize(40);return true;}
   if(!l.compare(0,7,"gunluk ")){if(sscanf(l.c_str()+7,"%d %d %d %d",v,v+1,v+2,v+3)==4){dDay=v[0];dCommits=(std::max)(0,v[1]);dStart=(std::max)(0,v[2]);dShown=v[3]!=0;}return true;}
-  if(!l.compare(0,4,"sus ")){if(sscanf(l.c_str()+4,"%d %d",v,v+1)==2&&v[0]>=0&&v[0]<DI_N&&v[1]>0&&v[1]<8000&&udeco.size()<40)udeco.push_back({v[0],v[1]});return true;}
+  if(!l.compare(0,6,"susle ")){if(sscanf(l.c_str()+6,"%d %d",v,v+1)==2&&v[0]>=0&&v[0]<DI_N&&v[1]>0&&v[1]<8000&&udeco.size()<40)udeco.push_back({v[0],v[1]});return true;}
   return false;}
