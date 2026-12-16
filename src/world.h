@@ -126,8 +126,9 @@ static bool doneS(int spr){for(int i=0;i<STAGE_N;i++)if(ST[i].spr==spr)return do
 static float progress(){return (std::min)(1.f,G.pts/(float)nextCost());}
 
 // --- mevsim ve kisisellestirme ----------------------------------------------
-static bool hillOn=true; static int moonX=0; static float moonP=-1; static float fogA=0,fogTo=0,flashT=0,stormA=0; static int wxReal=-1; // wxReal: -1 kapali 0 acik 1 yagmur 2 firtina 3 sis 4 kar 5 bulutlu
+static bool hillOn=true; static bool skyOn=true; static int moonX=0; static float moonP=-1; static float fogA=0,fogTo=0,flashT=0,stormA=0; static int wxReal=-1; // wxReal: -1 kapali 0 acik 1 yagmur 2 firtina 3 sis 4 kar 5 bulutlu
 static void hills(std::vector<u32>&); static void userDeco();
+static void roofCat();
 static int season=2,month=7; static bool xmas=false; // 0 kis 1 ilkbahar 2 yaz 3 sonbahar
 static void setSeason(int m,int force){month=m;season=force>0?force-1:(m%12)/3;xmas=season==0&&(m==12||m==1||force==1);}
 struct Look{int body=0,hair=0,hairC=2,shirt=3,pants=6,skin=0,pet=0;} look; // pet: 0-1 kedi 2-3 kopek 4 yok
@@ -248,7 +249,7 @@ static void buildWorld(){
   if(doneS(S_topi))for(int x:{78,148,372,590,800,1020,1200,1300,1600,1790,1970,2150})if(x<EXT-30)add(x%3?S_topi:S_pottree,x,9);
   // sicak koseler: kucuk ates, kisin suslu cam ve kardan adam
   if(doneS(S_pool)&&EXT>960){add(S_fire0,904,6,1);lights.push_back({904,HH-14,60,1.f});poi.push_back(888);poi.push_back(922);}
-  userDeco();
+  userDeco();roofCat();
   }if(season==0&&!RG&&done(6)){int tx=doneS(S_mfount)?302:170;if(xmas){add(S_p_b,tx,9,6,1,5);lights.push_back({tx,HH-40,50,.8f});poi.push_back(tx);}add(S_snowman,doneS(S_pool)?262:330,9);}
   if(season){auto deco=[&](int id,int x,int dy){if(x>24&&x<EXT-40&&(!seaL||x<seaL-30)&&(RG!=1||dy<12)){add(S_fl1,x,dy,8,1,(u32)id);}};
     for(size_t i=0;i<houses.size();i++){auto&h=houses[i];int w=SPR[h.spr].w/2,sd=h.plot==P_TAN?1:-1,x=h.x+sd*(w-6);

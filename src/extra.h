@@ -109,7 +109,7 @@ static void wxFetch(){if(!wxOn||wxCity.empty()){wxReal=-1;return;}if(Interlocked
 static void wxGot(int c){if(c==-2){wxSt=2;wxReal=-1;}else if(c<0)wxSt=3;else{wxSt=1;wxReal=c<=1?0:c<=3?5:c==45||c==48?3:(c>=51&&c<=67)||(c>=80&&c<=82)?1:(c>=71&&c<=77)||c==85||c==86?4:c>=95?2:0;}full=true;ui::dirty_();}
 static void wxChanged(){wxGeo.clear();wxSt=0;wxReal=-1;wxFetch();}
 // --- ay, kayan yildiz geceleri, bayramlar --------------------------------------------------
-static void skyTick(){SYSTEMTIME s;GetLocalTime(&s);double d=(time(0)-947182440)/86400.0;double p=fmod(d/29.530588853,1.0);if(p<0)p+=1;moonP=(float)p;moonX=vX+vW*3/4;
+static void skyTick(){SYSTEMTIME s;GetLocalTime(&s);double d=(time(0)-947182440)/86400.0;double p=fmod(d/29.530588853,1.0);if(p<0)p+=1;moonP=(float)p;moonX=vX+vW*3/4;skL=vX;skW=vW;
   int md=s.wMonth*100+s.wDay;float h=s.wHour+s.wMinute/60.f;meteorN=(md>=811&&md<=813)||(md>=1212&&md<=1215)||(md>=103&&md<=104);fireN=(md==1231&&h>=20)||(md==101&&h<3)||(TR&&md==1029&&h>=19);
   int ymd=s.wYear*10000+md;static const int B[][2]={{20260320,20260322},{20260527,20260530},{20270309,20270311},{20270516,20270519},{20280226,20280228},{20280504,20280507},{20290214,20290216},{20290423,20290426}};
   bool bay=false;for(auto&b:B)if(ymd>=b[0]&&ymd<=b[1])bay=true;bool cum=md==1029||md==423||md==519||md==830;bool nb=TR&&(bay||cum);if(nb!=bunting||redWhite!=cum){bunting=nb;redWhite=cum;full=true;}}
@@ -136,9 +136,9 @@ static void xTick(ULONGLONG now){static ULONGLONG s1=0,s60=0;if(now-s1<250)retur
     if(!dShown&&clockHour()>=18&&!covered&&!paused&&hV&&fState!=1&&!tucked){dShown=1;showPaper();save();}}
   if(wxOn&&!wxCity.empty()&&now>=wxNext)wxFetch();}
 // --- kayit ------------------------------------------------------------------------------
-static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
+static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+" "+std::to_string(skyOn)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
   for(auto&d:udeco)o+="susle "+std::to_string(d.k)+" "+std::to_string(d.x)+"\n";return o;}
-static bool xLoad(const std::string&l){int v[6];if(!l.compare(0,5,"ek34 ")){if(sscanf(l.c_str()+5,"%d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5)==6){agentsOn=v[0]!=0;hillOn=v[1]!=0;edgeOpt=v[2]==1;brkMin=v[3]==30||v[3]==45||v[3]==60||v[3]==90?v[3]:0;qhOn=v[4]!=0;wxOn=v[5]!=0;}return true;}
+static bool xLoad(const std::string&l){int v[7];if(!l.compare(0,5,"ek34 ")){v[6]=1;if(sscanf(l.c_str()+5,"%d %d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5,v+6)>=6){skyOn=v[6]!=0;agentsOn=v[0]!=0;hillOn=v[1]!=0;edgeOpt=v[2]==1;brkMin=v[3]==30||v[3]==45||v[3]==60||v[3]==90?v[3]:0;qhOn=v[4]!=0;wxOn=v[5]!=0;}return true;}
   if(!l.compare(0,5,"hava ")){wxCity=u16(l.substr(5));if(wxCity.size()>40)wxCity.resize(40);return true;}
   if(!l.compare(0,7,"gunluk ")){if(sscanf(l.c_str()+7,"%d %d %d %d",v,v+1,v+2,v+3)==4){dDay=v[0];dCommits=(std::max)(0,v[1]);dStart=(std::max)(0,v[2]);dShown=v[3]!=0;}return true;}
   if(!l.compare(0,6,"susle ")){if(sscanf(l.c_str()+6,"%d %d",v,v+1)==2&&v[0]>=0&&v[0]<DI_N&&v[1]>0&&v[1]<8000&&udeco.size()<40)udeco.push_back({v[0],v[1]});return true;}
