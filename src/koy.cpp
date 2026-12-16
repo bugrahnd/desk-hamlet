@@ -30,7 +30,7 @@ static bool aiOn=true; static int langOpt=0; /* 0 otomatik 1 tr 2 en */ static v
   PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_TURKISH;}
 #endif
 static int fpsOpt=OS_(2,1); static const int FPS_[3]={15,30,60}; static double qms(){static LARGE_INTEGER f={};LARGE_INTEGER n;if(!f.QuadPart)QueryPerformanceFrequency(&f);QueryPerformanceCounter(&n);return n.QuadPart*1000.0/f.QuadPart;}
-static int noteOpen_(); static void phoFile(int,const wstring&); static int brkMin=0; static bool qhOn=true; static int useMin=0; static bool wxOn=false; static wstring wxGeo; static double wxLat=0,wxLon=0; static volatile LONG wxBusy=0; static ULONGLONG wxNext=0; static int wxSt=0; static int edgeOpt=0; static wstring wxCity; static ULONGLONG placeT=0; static void showPaper(),gifStart(),startPlace(int),placeStop(),wxChanged(),decoRemove(int),viewClick(int),dayCount(int),dayNews(const wstring&),sideCheck(const wstring&,const std::string&,unsigned long long),sayNow(int),agentPoll(); static std::string xSave(); static bool xLoad(const std::string&); static wstring agText(const Ag&); static int noteTimes(const wstring&,int*,int); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
+static int noteOpen_(); static void phoFile(int,const wstring&); static int brkMin=0; static bool qhOn=true; static int useMin=0; static bool wxOn=false; static wstring wxGeo; static double wxLat=0,wxLon=0; static volatile LONG wxBusy=0; static ULONGLONG wxNext=0; static int wxSt=0; static int edgeOpt=0; static wstring wxCity; static ULONGLONG placeT=0; static void showPaper(),gifStart(),startPlace(int),placeStop(),wxChanged(),decoRemove(int),viewClick(int),dayCount(int),dayNews(const wstring&),sideCheck(const wstring&,const std::string&,unsigned long long),sayNow(int),agentPoll(); static std::string xSave(); static bool xLoad(const std::string&); static wstring agText(const Ag&); static int noteTimes(const wstring&,int*,int); static int hoverIt(int,int,wstring&); static void birdsNear(int,int,bool); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
 
 // --- metin ----------------------------------------------------------------
 static Txt mkText(const wstring&s,bool tiny=false){Txt t;HDC dc=CreateCompatibleDC(0);static HFONT fs=CreateFontW(-10,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma"),fb_=CreateFontW(-11,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma");
@@ -269,12 +269,13 @@ static void hover(float dt){static POINT lp={-1,-1};static float still=0;static 
     else for(auto&o:objs)if(o.spr==S_board&&abs(x-o.x)<17&&y<o.y&&y>o.y-(waitAt(-1)?58:32)){key=10000+G.total;if(auto*q=waitAt(-1)){gh=-2;t=q->name+L"\n"+waitText(*q)+T_(OS_(L"\nCtrl+tık: git",L"\n⌘+tık: git"),OS_(L"\nCtrl+click: go there",L"\nCmd+click: go there"));break;}t=wstring(T_(L"KÖY PANOSU\n",L"VILLAGE BOARD\n"))+stageLine()+T_(L"\nToplam emek: ",L"\nTotal effort: ")+std::to_wstring(G.total)+(G.built<STAGE_N?wstring(T_(L"\nSıradaki: ",L"\nNext: "))+stName(G.built)+L" %"+std::to_wstring((int)(progress()*100)):L"")+T_(L"\nBugün yapay zekâ: ",L"\nAI today: ")+std::to_wstring(dayAI)+L"/200";if(int n=noteOpen_())t+=T_(L"\nBekleyen not: ",L"\nOpen notes: ")+std::to_wstring(n);}
     if(key<0)for(size_t i=houses.size();i-->0;){auto&h=houses[i];const Spr&s=SPR[h.spr];if(abs(x-h.x)<s.w/2-6&&y>HH-13-s.h+(waitAt((int)i)?-18:8)){key=(int)i;auto*q=waitAt(key);if(q||(openBy!=L"off"&&h.repo>=0))gh=key;t=stName(h.stage);if(h.repo>=0){auto&r=repos[h.repo];t=lotTip(r);wstring g=markOn?gitText(r):L"";if(!g.empty())t+=L"\n"+g;if(markOn&&vined(r))t+=T_(L"\nBir süredir uğramadın",L"\nYou have not been here for a while");}if(q)t+=L"\n"+waitText(*q);if(gh>=0)t+=q?wstring(T_(OS_(L"\nCtrl+tık: git",L"\n⌘+tık: git"),OS_(L"\nCtrl+click: go there",L"\nCmd+click: go there"))):T_(OS_(L"\nCtrl+tık: aç · ",L"\n⌘+tık: aç · "),OS_(L"\nCtrl+click: open · ",L"\nCmd+click: open · "))+ops[opNow()].name;break;}}}
   if(ct&&in&&!petDrag&&placing<0)for(auto&n:npc)if(n.own==2&&abs(x-(int)n.x)<13&&y<=n.y+2&&y>n.y-24){gh=-3;key=20009;t=pName+T_(L"\nTut, sürükle, bırak",L"\nGrab, drag and drop");}
+  int it=-1;{wstring itT;if(!ct&&in&&!petDrag&&placing<0)it=hoverIt(x,y,itT);birdsNear(x,y,in);if(it!=-1&&key<0&&still>.45f){key=50000-it*97+itN%97;t=itT;}if(petFollowT>60&&in&&!petDrag)petFollowX=(float)x;}
   if(placing>=0){bool cancel=GetTickCount64()-placeT>60000;
 #ifndef __APPLE__
     cancel=cancel||GetAsyncKeyState(VK_ESCAPE)<0||GetAsyncKeyState(VK_RBUTTON)<0;
 #endif
     ghostX=in?(std::max)(20,(std::min)(W-20,x)):-1;key=-1;hit=false;if(cancel)placeStop();else setGrab(in?-4:-1);}
-  else if(petDrag)setGrab(-1);else{if(ct&&gh==-1)key=-1;setGrab(ct?gh:-1);}
+  else if(petDrag)setGrab(-1);else{if(ct&&gh==-1)key=-1;setGrab(ct?gh:it);}
   if(key>=0&&(key!=lk||t!=lt)){tip=mkText(t);lt=t;full=true;}tipOn=key>=0;lk=key;if(tipOn){tipX=(std::max)(vX+8,(std::min)(vX+vW-tip.w-10,x-tip.w/2));tipY=(std::max)(6,y-tip.h-18);}
   fadeTo=tucked?0.f:tipOn||!hit?1.f:.35f;float d=fadeTo-fade,m=dt*5;fade+=d>m?m:d<-m?-m:d;}
 // "Aşama 12/17", "Çiftlik 3/12" ya da "Süsleme 4"
@@ -404,6 +405,15 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
 #endif
 #ifdef KOYTEST
     if(const char*q=getenv("KOYYENI")){std::string k=q;if(k.find('g')!=std::string::npos){dDay=today();dCommits=3;dStart=G.total-145;nDay=today();nToday=2;fDay=today();fMin=75;dayKey=today();dayAI=46;dNews=T_(L"desk-hamlet: Kuleli ev bitti!",L"desk-hamlet: Gabled house is done!");showPaper();paperLeft=20;}if(k.find('m')!=std::string::npos){sayNow(0);for(auto&n:npc)if(n.own==1){n.x=(float)(hearthX+60);n.act=A_IDLE;n.t=99;}}for(int i=0;i<4;i++){sim(.05f);frame();}}
+#endif
+#ifdef KOYTEST
+    if(const char*q=getenv("KOYYENI")){std::string k=q;if(k.find('i')!=std::string::npos){int seen[32]={0};wstring tt;for(int y=HH-260;y<HH;y+=2)for(int x=0;x<W;x+=2){int c=hoverIt(x,y,tt);if(c<=-10&&c>-32)seen[-c]++;}
+        FILE*f=fopen("etkilesim.txt","w");for(int c=10;c<22;c++)fprintf(f,"%d %d\n",-c,seen[c]);fclose(f);
+        if(houses.size()>2)pigeonSend(houses[2].x,L"Claude Code \u00b7 desk-hamlet\nFinished, waiting for you");for(int s=0;s<200;s++){sim(.05f);frame();}
+        for(size_t i=0;i<npc.size();i++)if(npc[i].own==0&&npc[i].kind==0&&npc[i].act!=A_HOME&&npc[i].x>300&&npc[i].x<1100){itN=(int)i;interact(-10);break;}
+        for(auto&o:objs)if(isTree(o.spr)&&o.x>1300&&o.x<1700){itN=o.x;interact(-20);break;}
+        interact(-17);interact(-18);interact(-19);itN=1;interact(-16);itN=0;interact(-21);catSt=3;catRx=(float)(W/2+380);catRy=HH-1.f;
+        for(int s=0;s<14;s++){sim(.05f);frame();}}}
 #endif
 #ifdef KOYTEST
     if(const char*q=getenv("KOYGIF")){gifX0=vX+(vW-(std::min)(vW,800))/2;gifW=(std::min)(vW,800);gifH=176;gifY0=HH-gifH;gifN=0;gifT=0;ULONGLONG t=1000;while(gifN>=0){sim(1/15.f);frame();t+=67;if(gifN==59){gifN=-1;auto*j=new GifJob{std::move(gifF),gifW,gifH,u16(q)};gifThread(j);break;}gifTick(t);}}

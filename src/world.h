@@ -128,7 +128,7 @@ static float progress(){return (std::min)(1.f,G.pts/(float)nextCost());}
 // --- mevsim ve kisisellestirme ----------------------------------------------
 static bool hillOn=true; static bool skyOn=true; static int moonX=0; static float moonP=-1; static float fogA=0,fogTo=0,flashT=0,stormA=0; static int wxReal=-1; // wxReal: -1 kapali 0 acik 1 yagmur 2 firtina 3 sis 4 kar 5 bulutlu
 static void hills(std::vector<u32>&); static void userDeco();
-static void roofCat();
+static void roofCat(); static float cloudRain[16]={0}; static int itN=0,petFed=0,logDay=0,logN=0,vendDay=0; static bool vendDisc=false;
 static int season=2,month=7; static bool xmas=false; // 0 kis 1 ilkbahar 2 yaz 3 sonbahar
 static void setSeason(int m,int force){month=m;season=force>0?force-1:(m%12)/3;xmas=season==0&&(m==12||m==1||force==1);}
 struct Look{int body=0,hair=0,hairC=2,shirt=3,pants=6,skin=0,pet=0;} look; // pet: 0-1 kedi 2-3 kopek 4 yok
@@ -539,7 +539,7 @@ static void frame(){
   static float slow=0;bool step=full||simT-slow>.028f||simT<slow;if(step)slow=simT;
   for(auto&p:parts)if((p.type==6||p.type==1)&&(step||p.lx==-9999)){int x=(int)p.x,y=(int)p.y,k=p.type==1?(int)(p.t*5+p.vy)&3:(int)((std::min)(1.f,p.t*.8f)*8);if(x==p.lx&&y==p.ly&&k==p.lk)continue;if(p.lx!=-9999)mark(p.lx-4,p.ly-4,8,8);mark(x-4,y-4,8,8);p.lx=x;p.ly=y;p.lk=k;}
   dNow.swap(dX);
-  for(auto&p:parts)if(p.type!=6&&p.type!=1){int r=p.type==13?22:p.type==15?9:p.type==10?11:p.type==12?5:p.type==4?9:p.type==0?9:p.type==7?5:p.type==9?5:4;mark((int)p.x-r,(int)p.y-r,r*2,r*2);} for(auto&q:floats)mark((int)q.x-2,(int)q.y-2,q.t.w+4,q.t.h+4); if(tipOn)mark(tipX-8,tipY-6,tip.w+16,tip.h+12);xMark();
+  for(auto&p:parts)if(p.type!=6&&p.type!=1){int r=p.type==13?22:p.type==15?9:p.type==10?11:p.type==12?5:p.type==4?9:p.type==0?9:p.type==7?5:p.type==9?5:p.type==17?7:p.type==18?9:4;mark((int)p.x-r,(int)p.y-r,r*2,r*2);} for(auto&q:floats)mark((int)q.x-2,(int)q.y-2,q.t.w+4,q.t.h+4); if(tipOn)mark(tipX-8,tipY-6,tip.w+16,tip.h+12);xMark();
   std::sort(ds.begin(),ds.end(),[](const D&a,const D&b){return a.y<b.y;});
   for(size_t i=0;i<dX.size();i++)dPrev[i]|=dX[i];
   dirty.clear(); if(full)dirty.push_back({0,0,W,HH}); else for(int j=0;j<BH;j++)for(int i=0;i<BW;i++)if(dNow[j*BW+i]||dPrev[j*BW+i]){int k=i;while(k<BW&&(dNow[j*BW+k]||dPrev[j*BW+k]))k++;Rc r={i*32,j*32,(std::min)(W,k*32),(std::min)(HH,j*32+32)};if(!dirty.empty()&&dirty.back().l==r.l&&dirty.back().r==r.r&&dirty.back().b==r.t)dirty.back().b=r.b;else dirty.push_back(r);i=k;}

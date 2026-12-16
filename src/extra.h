@@ -19,7 +19,7 @@ static void agentPoll(){if(!agentsOn||RG){if(!agents.empty()){agents.clear();age
   for(auto&w:waits)put(w.id,w.dir,w.kind==2?2:3,!wcscmp(w.tool,L"Codex")?1:0,w.tool);
   for(auto&s:seen)if(s.last&&now-s.last<75000){bool cc=!wcscmp(s.name,L"Claude Code");if(cc&&!sess.empty())continue;bool have=false;for(auto&q:v)if(q.who==s.name)have=true;if(!have)put(hs(s.name)|1,L"",1,cc?0:!wcscmp(s.name,L"Codex")?1:2,s.name);}
   size_t n=v.size();for(size_t i=0;i<n;i++)if(v[i].st==1)for(auto&q:sideT)if(q.first==v[i].id&&now-q.second<45000&&v.size()<9){Ag a=v[i];a.id^=0x5151;a.side=true;a.who=T_(L"Çırak",L"Apprentice");v.push_back(a);}
-  bool ch=v.size()!=agents.size();for(auto&a:v){Ag*o=agOf(a.id);if(!o){ch=true;continue;}a.ring=o->ring;if(o->st!=a.st){ch=true;if(a.st>=2)a.ring=3.5f;}if(o->x!=a.x||o->job!=a.job)ch=true;}
+  bool ch=v.size()!=agents.size();for(auto&a:v){Ag*o=agOf(a.id);if(!o){ch=true;continue;}a.ring=o->ring;if(o->st!=a.st){ch=true;if(a.st>=2)a.ring=3.5f;if(a.st==3&&!a.side)pigeonSend(a.x,a.who+(a.proj.empty()?wstring():L" · "+a.proj)+T_(L"\nİşini bitirdi, seni bekliyor",L"\nFinished, waiting for you"));}if(o->x!=a.x||o->job!=a.job)ch=true;}
   if(!ch)return;vector<unsigned long long> moved;for(auto&a:v){Ag*o=agOf(a.id);if(o&&(o->st!=a.st||o->x!=a.x||o->job!=a.job))moved.push_back(a.id);}agents.swap(v);agentSync();for(auto&q:npc)if(q.own>=3&&std::find(moved.begin(),moved.end(),q.aid)!=moved.end())q.t=(std::min)(q.t,.2f);}
 static wstring agText(const Ag&a){wstring s=a.who+(a.proj.empty()?L"":L" · "+a.proj)+L"\n";if(a.side)return s+T_(L"Ustasına yardım ediyor",L"Helping out");return s+(a.st==1?a.job==1?T_(L"Dosyaları okuyor",L"Reading files"):a.job==2?T_(L"Atölyede komut çalıştırıyor",L"Running commands in the workshop"):T_(L"Projesini inşa ediyor",L"Building the project"):a.st==2?T_(L"Onayını bekliyor",L"Needs your approval"):T_(L"İşini bitirdi",L"Finished"));}
 // --- evcil hayvan ve sus yerlestirme: ikisi de fareyi kisa sure koye alir -----------------------
@@ -30,7 +30,7 @@ static bool lbDown(){
   return GetAsyncKeyState(VK_LBUTTON)<0;
 #endif
 }
-static void placeStop(){placing=-1;ghostX=-1;full=true;setGrab(-1);
+static void placeStop(){vendDisc=false;placing=-1;ghostX=-1;full=true;setGrab(-1);
 #ifndef __APPLE__
   if(ui::hA&&IsIconic(ui::hA))ShowWindow(ui::hA,SW_RESTORE);
 #endif
@@ -40,9 +40,9 @@ static void startPlace(int k){if(k<0||k>=DI_N||decoTokens()<DIS[k].cost||udeco.s
   if(ui::hA)ShowWindow(ui::hA,SW_MINIMIZE);
 #endif
   floatMsg(T_(L"Koymak istediğin yere tıkla",L"Click where it should go"),0xffe27a);}
-static void placeDrop(){if(placing<0||ghostX<0)return;udeco.push_back({placing,ghostX});placeStop();rebuild();save();floatMsg(T_(L"Süs yerleşti!",L"Placed!"),0xbff08a);ui::dirty_();}
+static void placeDrop(){if(placing<0||ghostX<0)return;if(vendDisc){vendDisc=false;vendDay=today();decoBonus++;}udeco.push_back({placing,ghostX});placeStop();rebuild();save();floatMsg(T_(L"Süs yerleşti!",L"Placed!"),0xbff08a);ui::dirty_();}
 static void decoRemove(int k){for(size_t i=udeco.size();i-->0;)if(udeco[i].k==k){udeco.erase(udeco.begin()+i);rebuild();save();return;}}
-static void viewClick(int q){if(q==-3){if(petNpc()){petDrag=true;petAir=false;}return;}if(q==-4){placeDrop();return;}houseGo(q);}
+static void interact(int);static void viewClick(int q){if(q<=-10){interact(q);return;}if(q==-3){if(petNpc()){petDrag=true;petAir=false;}return;}if(q==-4){placeDrop();return;}houseGo(q);}
 static void petTick(){if(!petDrag)return;Npc*p=petNpc();if(!p||!lbDown()){petDrag=false;if(p){petAir=true;petVy=0;}return;}POINT c;GetCursorPos(&c);float x=(c.x-wp.x)*100.f/z2+vX,y=(c.y-wp.y)*100.f/z2+16;p->x=(std::max)(14.f,(std::min)(W-14.f,x));p->y=(std::max)(30.f,(std::min)(HH-.5f,y));p->act=A_IDLE;p->dir=2;p->t=1;}
 // --- mola balonu --------------------------------------------------------------------------
 static double idleSec(){
@@ -58,7 +58,7 @@ static void sayNow(int k){static const wchar_t*M[][2]={{L"Bir bardak su iç, kö
 static void breakTick(){double id=idleSec();if(id>300){useMin=0;return;}if(id<120)useMin++;if(!brkMin||useMin<brkMin||fState==1||quietNow()||paused||covered)return;useMin=0;static int k=0;sayNow(k++);}
 // --- gunun gazetesi ----------------------------------------------------------------------
 static void dayRoll(){int t=today();if(dDay!=t){dDay=t;dCommits=0;dStart=G.total;dShown=0;dNews.clear();}}
-static void dayCount(int n){dayRoll();dCommits+=n;}
+static void fireworks(int);static void dayCount(int n){dayRoll();dCommits+=n;if(n>0&&night&&skyOn)fireworks((std::min)(5,1+n));}
 static void dayNews(const wstring&s){dayRoll();dNews=s;}
 static void showPaper(){dayRoll();SYSTEMTIME s;GetLocalTime(&s);static const wchar_t*AY[]={L"Ocak",L"Şubat",L"Mart",L"Nisan",L"Mayıs",L"Haziran",L"Temmuz",L"Ağustos",L"Eylül",L"Ekim",L"Kasım",L"Aralık"},*MO[]={L"January",L"February",L"March",L"April",L"May",L"June",L"July",L"August",L"September",L"October",L"November",L"December"};
   wstring h=T_(L"KÖY GAZETESİ · ",L"THE HAMLET GAZETTE · ")+(TR?std::to_wstring(s.wDay)+L" "+AY[s.wMonth-1]:wstring(MO[s.wMonth-1])+L" "+std::to_wstring(s.wDay));
@@ -136,10 +136,55 @@ static void xTick(ULONGLONG now){static ULONGLONG s1=0,s60=0;if(now-s1<250)retur
     if(!dShown&&clockHour()>=18&&!covered&&!paused&&hV&&fState!=1&&!tucked){dShown=1;showPaper();save();}}
   if(wxOn&&!wxCity.empty()&&now>=wxNext)wxFetch();}
 // --- kayit ------------------------------------------------------------------------------
-static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+" "+std::to_string(skyOn)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
+static std::string xSave(){std::string o="ek34 "+std::to_string(agentsOn)+" "+std::to_string(hillOn)+" "+std::to_string(edgeOpt)+" "+std::to_string(brkMin)+" "+std::to_string(qhOn)+" "+std::to_string(wxOn)+" "+std::to_string(skyOn)+"\netk "+std::to_string(petFed)+" "+std::to_string(logDay)+" "+std::to_string(logN)+" "+std::to_string(vendDay)+" "+std::to_string(decoBonus)+"\nhava "+u8s(wxCity)+"\ngunluk "+std::to_string(dDay)+" "+std::to_string(dCommits)+" "+std::to_string(dStart)+" "+std::to_string(dShown)+"\n";
   for(auto&d:udeco)o+="susle "+std::to_string(d.k)+" "+std::to_string(d.x)+"\n";return o;}
 static bool xLoad(const std::string&l){int v[7];if(!l.compare(0,5,"ek34 ")){v[6]=1;if(sscanf(l.c_str()+5,"%d %d %d %d %d %d %d",v,v+1,v+2,v+3,v+4,v+5,v+6)>=6){skyOn=v[6]!=0;agentsOn=v[0]!=0;hillOn=v[1]!=0;edgeOpt=v[2]==1;brkMin=v[3]==30||v[3]==45||v[3]==60||v[3]==90?v[3]:0;qhOn=v[4]!=0;wxOn=v[5]!=0;}return true;}
+  if(!l.compare(0,4,"etk ")){int e[5];if(sscanf(l.c_str()+4,"%d %d %d %d %d",e,e+1,e+2,e+3,e+4)==5){petFed=e[0];logDay=e[1];logN=(std::max)(0,(std::min)(3,e[2]));vendDay=e[3];decoBonus=(std::max)(0,(std::min)(500,e[4]));}return true;}
   if(!l.compare(0,5,"hava ")){wxCity=u16(l.substr(5));if(wxCity.size()>40)wxCity.resize(40);return true;}
   if(!l.compare(0,7,"gunluk ")){if(sscanf(l.c_str()+7,"%d %d %d %d",v,v+1,v+2,v+3)==4){dDay=v[0];dCommits=(std::max)(0,v[1]);dStart=(std::max)(0,v[2]);dShown=v[3]!=0;}return true;}
   if(!l.compare(0,6,"susle ")){if(sscanf(l.c_str()+6,"%d %d",v,v+1)==2&&v[0]>=0&&v[0]<DI_N&&v[1]>0&&v[1]<8000&&udeco.size()<40)udeco.push_back({v[0],v[1]});return true;}
   return false;}
+
+// --- koyle etkilesim: fare bir seyin ustune gelince koy o tiklamayi alir
+static const wchar_t*LINES[][2]={{L"Merhaba!",L"Hello!"},{L"Güzel bir gün, değil mi?",L"Lovely day, isn't it?"},{L"Commit'lerin köyü büyütüyor",L"Your commits grow the hamlet"},{L"Ocak sıcak, gel otur biraz",L"The fire is warm, sit a while"},{L"Bugün çok çalıştın",L"You worked hard today"},{L"Tepedeki kaleyi gördün mü?",L"Seen the castle on the hill?"},{L"Değirmen bugün çok hızlı",L"The mill is busy today"},{L"Su içmeyi unutma",L"Remember to drink water"},{L"Yeni bir ev mi geliyor?",L"Is a new house coming?"},{L"Kedi yine çatıda uyuyor",L"The cat is asleep on the roof again"}};
+static void sayNpc(int n,const wstring&s,float sec){if(says.size()>4)says.erase(says.begin());Say q;q.n=n;q.x=0;q.y=0;q.t=mkText(s);q.left=sec;says.push_back(std::move(q));}
+static void sayXY(float x,float y,const wstring&s,float sec){if(says.size()>4)says.erase(says.begin());Say q;q.n=-1;q.x=x;q.y=y;q.t=mkText(s);q.left=sec;says.push_back(std::move(q));}
+static void hopNpc(int i){for(auto&h:hops)if(h.n==i)return;if(i>=0&&i<(int)npc.size())hops.push_back({i,0,npc[i].y});}
+static int vendItem(){return (int)(hsh(today(),17)%DI_N);}
+static bool treeAt(int x,int y,int&tx,int&ty){for(size_t i=objs.size();i-->0;){auto&o=objs[i];if(!isTree(o.spr))continue;const Spr&s=SPR[o.spr];int l=o.x-s.ax,t=o.y-s.ay;if(x>=l+4&&x<l+s.w-4&&y>=t+4&&y<o.y-16){tx=o.x;ty=t+s.h/3;return true;}}return false;}
+static int hoverIt(int x,int y,wstring&t){if(RG)return -1;
+  for(size_t i=0;i<pigs.size();i++){auto&p=pigs[i];if(p.st==1&&abs(x-(int)p.x)<10&&y>p.y-16&&y<p.y+4){itN=(int)i;t=T_(L"Güvercin postası\nTıkla: mektubu oku",L"Pigeon post\nClick: read the letter");return -21;}}
+  for(size_t i=0;i<npc.size();i++){auto&n=npc[i];if(n.act==A_HOME)continue;if(n.own==5&&x>n.x-10&&x<n.x+44&&y<=n.y+1&&y>n.y-40){itN=(int)i;int k=vendItem();t=wstring(T_(L"Gezgin satıcı\nBugün: ",L"Travelling vendor\nToday: "))+T_(DIS[k].tr,DIS[k].en)+T_(L" · 1 jeton indirim",L" · 1 token off");return -14;}
+    if(abs(x-(int)n.x)>=11||y>n.y+1||y<=n.y-(n.own==2?22:40))continue;itN=(int)i;
+    if(n.own>=3&&n.own<=4){if(Ag*a=agOf(n.aid)){t=agText(*a)+T_(L"\nTıkla: projeyi aç",L"\nClick: open the project");return -11;}}
+    if(n.own==2){t=pName+(petFed==today()?wstring(T_(L"\nTıkla: sev",L"\nClick: pet")):wstring(T_(L"\nTıkla: sev ve mama ver",L"\nClick: pet and feed")));return -12;}
+    if(n.own==1||n.own==0){t=(n.own==1?hName:wstring(T_(L"Köylü",L"Villager")))+T_(L"\nTıkla: selam ver",L"\nClick: say hello");return -10;}}
+  if(catSt==0&&catX>=0&&!night&&abs(x-catX)<11&&y<catY+2&&y>catY-16){t=T_(L"Çatıdaki kedi\nTıkla: uyandır",L"Cat on the roof\nClick: wake it up");return -13;}
+  if(night&&moonP>=0&&!RG&&(x-moonX)*(x-moonX)+(y-(HH-226))*(y-(HH-226))<144){t=T_(L"Ay\nTıkla: havai fişek",L"The moon\nClick: fireworks");return -15;}
+  if(skyOn)for(size_t i=0;i<clouds.size()&&i<16;i++){int s;if(cloudPix(clouds[i],x,y,s)){itN=(int)i;t=T_(L"Bulut\nTıkla: yağmur yağdır",L"Cloud\nClick: make it rain");return -16;}}
+  if(abs(x-hearthX)<10&&y>HH-34&&y<HH-4){t=T_(L"Ocak\nTıkla: odun at",L"Fire\nClick: add a log");return -17;}
+  if(hillOn&&wmX>=0&&abs(x-wmX)<24&&y>wmY-26&&y<wmY+16&&(fb[y*W+x]>>24)>60){t=T_(L"Yel değirmeni\nTıkla: hızlandır",L"Windmill\nClick: speed it up");return -18;}
+  if(hillOn&&cbX>=0&&abs(x-cbX)<38&&y>cbY-76&&y<cbY-24&&(fb[y*W+x]>>24)>60){t=T_(L"Tepedeki kale\nTıkla: bayrak ve boru",L"Castle on the hill\nClick: flag and horn");return -19;}
+  {int tx,ty;if(treeAt(x,y,tx,ty)){itN=tx;t=season==0?T_(L"Ağaç\nTıkla: karı silkele",L"Tree\nClick: shake off the snow"):T_(L"Ağaç\nTıkla: salla",L"Tree\nClick: shake it");return -20;}}
+  return -1;}
+static void birdsNear(int x,int y,bool in){if(!in)return;for(auto&b:perches)if(b.away<=0&&abs(x-b.x)<34&&abs(y-b.y)<30){b.away=60+rf()*60;for(int k=0;k<1;k++)part(4,(float)b.x,(float)(b.y-4),x<b.x?40.f:-40.f,-22,(W+40)/40.f);}}
+static void fireworks(int n){for(int k=0;k<n;k++)part(15,(float)ri(skL+40,(std::max)(skL+60,skL+(skW?skW:W)-40)),(float)(HH-20),rf()*10-5,-150-rf()*30,.9f+rf()*.3f,0xffe8b0);}
+static void interact(int q){int i=itN;switch(q){
+  case -10:if(i<(int)npc.size()){hopNpc(i);static int k=0;k=(k+1+(int)(rnd()%3))%10;Npc&n=npc[i];n.act=A_IDLE;n.dir=2;n.t=4;sayNpc(i,T_(LINES[k][0],LINES[k][1]),3.5f);}break;
+  case -11:if(i<(int)npc.size()){Ag*a=agOf(npc[i].aid);if(a){int hi=-1;for(size_t h=0;h<houses.size();h++)if(houses[h].x==a->x)hi=(int)h;if(hi>=0)houseGo(hi);else sayNpc(i,agText(*a),4);}}break;
+  case -12:if(Npc*p=petNpc()){for(int k=0;k<3;k++)part(7,p->x+ri(-6,6),p->y-20-k*4,rf()*10-5,-10,1.6f,0xff6f8e);petJump();if(petFed!=today()){petFed=today();petFollowT=120;int pi=(int)(p-&npc[0]);sayNpc(pi,T_(L"Mama! Bir süre peşinden ayrılmaz",L"Food! It will follow you for a while"),4);save();}}break;
+  case -13:if(catSt==0){catSt=1;catT=.7f;}break;
+  case -14:if(i<(int)npc.size()){Npc&n=npc[i];n.act=A_IDLE;n.t=6;n.dir=2;int k=vendItem();if(vendDay==today()){sayNpc(i,T_(L"Bugünlük indirim bitti, yarın gel!",L"That's today's deal, come back tomorrow!"),4);break;}
+      int cost=(std::max)(1,DIS[k].cost-1);if(decoTokens()<cost){sayNpc(i,wstring(T_(L"Jetonun yetmiyor: ",L"Not enough tokens: "))+std::to_wstring(cost)+T_(L" gerekli",L" needed"),4);break;}
+      sayNpc(i,wstring(T_(L"Al bakalım: ",L"Here you go: "))+T_(DIS[k].tr,DIS[k].en)+T_(L"! Yerini göster",L"! Show me where"),4);vendDisc=true;placing=k;placeT=GetTickCount64();}break;
+  case -15:fireworks(4);break;
+  case -16:if(i<16)cloudRain[i]=8;full=true;break;
+  case -17:fireT=6;if(fState==1){if(logDay!=today()){logDay=today();logN=0;}if(logN<3){logN++;award(1);floatMsg(T_(L"+1 emek: ocak harlandı",L"+1 effort: the fire roars"),0xffc45a);save();}}break;
+  case -18:wmBoost=6;break;
+  case -19:castT=4;chime(true,true);for(int k=0;k<4;k++)part(18,(float)(cbX+ri(-10,10)),(float)(cbY-60),rf()*12-6,-14,2.2f,0x3a2a1c);break;
+  case -20:{int tx=i,ty=HH-80;for(auto&o:objs)if(isTree(o.spr)&&o.x==tx){ty=o.y-SPR[o.spr].ay+SPR[o.spr].h/3;break;}
+      for(int k=0;k<10;k++){u32 c=season==0?0xf4f8fc:season==3?(rnd()%2?0xe0722c:0xd9a520):season==1?(rnd()%2?0xf7b6cc:0x86b83a):0x6a9a2a;part(season==0?6:1,(float)(tx+ri(-16,16)),(float)(ty+ri(-12,12)),rf()*14-7,12+rf()*10,3.5f,c);}
+      if(season>=2)for(int k=0;k<ri(1,3);k++)part(5,(float)(tx+ri(-12,12)),(float)(ty+ri(0,10)),rf()*16-8,-10,1.2f,0xd8302a);
+      if(season>=2){int bi=-1;float bd=1e9f;for(size_t j=0;j<npc.size();j++){auto&n=npc[j];if(n.own||n.kind||n.act==A_HOME||n.act==A_SIT)continue;float d=fabsf(n.x-tx);if(d<bd){bd=d;bi=(int)j;}}if(bi>=0&&bd<260){go(npc[bi],(float)tx+8,HH-2.f,A_IDLE,2);sayNpc(bi,T_(L"Elma!",L"Apples!"),2.5f);}}
+      break;}
+  case -21:if(i<(int)pigs.size()){auto&p=pigs[i];sayXY(p.x,p.y-18,p.msg,7);p.st=2;p.t=0;}break;}}
