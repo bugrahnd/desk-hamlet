@@ -6,7 +6,7 @@ Desk Hamlet, include this folder, and keep modified art under the same licence.
 
 - Buildings, square, trees, plants, terrain: `CREDITS-*.txt`
 - Villagers (Universal LPC Spritesheet Character Generator): `CREDITS-characters.csv`
-- Holiday elves: the same generator, with the Christmas hat and elf trim from https://opengameart.org/content/lpc-santa (bluecarrot16, JaidynReiman, OGA-BY 3.0 / GPL 3.0) and elven ears (JaidynReiman, bluecarrot16 and others, GPL 3.0 / CC-BY-SA 3.0); rows in `CREDITS-characters.csv`
+- Holiday elves and Santa: the same generator, with the Santa coat, Christmas hat, Santa and elf trims from https://opengameart.org/content/lpc-santa (bluecarrot16, JaidynReiman, OGA-BY 3.0 / GPL 3.0) and elven ears (JaidynReiman, bluecarrot16 and others, GPL 3.0 / CC-BY-SA 3.0); rows in `CREDITS-characters.csv`
 - Cats and dogs: https://opengameart.org/content/lpc-cats-and-dogs (bluecarrot16, CC-BY-SA 3.0)
 - Birds: https://opengameart.org/content/lpc-birds (bluecarrot16, CC-BY-SA 3.0 / 4.0)
 - Thatched cottages: https://opengameart.org/content/lpc-thatched-roof-cottage (bluecarrot16, CC-BY-SA 3.0)

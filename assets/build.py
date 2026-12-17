@@ -224,6 +224,22 @@ def main():
                     for f in range(6):
                         o=bg.crop((f*128,d*128,f*128+128,d*128+128)); o.alpha_composite(a.crop((f*64,d*64,f*64+64,d*64+64)),(32,32)); o.alpha_composite(fg.crop((f*128,d*128,f*128+128,d*128+128)))
                         put(f'{tool}{k}_{d0}_{f}',o,64,93,True,NPCK,True)
+    # Noel Baba: LPC Santa kabani, kis sakali, Noel sapkasi ve kenari
+    def santa(anim):
+        s=SZ[anim]; o=Image.new('RGBA',s)
+        sh=layer('shadow/adult',anim,s)
+        if sh.size==s: o.alpha_composite(sh)
+        def add(p,m=None,c=None):
+            i=layer(p,anim,s)
+            if c: i=recolor(i,m,c)
+            o.alpha_composite(i.crop((0,0)+s))
+        add('body/bodies/male','body','light'); add(BO.format(leg='male'),'cloth','black'); add(PA.format(leg='male'),'cloth','red')
+        add('torso/jacket/santa_red/male'); add('head/heads/human/male_plump','body','light'); add('eyes/human/adult/default')
+        add('beards/beard/winter/male','hair','white'); add('hat/holiday/christmas_red/adult'); add('hat/holiday/santa_white/adult')
+        return o
+    w=santa('walk')
+    for d in range(4):
+        for f in range(9): put(f'sw_{d}_{f}',w.crop((f*64,d*64,f*64+64,d*64+64)),32,61,True,NPCK*1.04,True)
     for k,(sx,sk,hd,hr,hc,pt,ht) in enumerate(ELF):
         w=elf('walk',sx,sk,hd,hr,hc,pt,ht)
         for d in range(4):

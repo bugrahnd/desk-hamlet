@@ -109,7 +109,11 @@ static void wxFetch(){if(!wxOn||wxCity.empty()){wxReal=-1;return;}if(Interlocked
 static void wxGot(int c){if(c==-2){wxSt=2;wxReal=-1;}else if(c<0)wxSt=3;else{wxSt=1;wxReal=c<=1?0:c<=3?5:c==45||c==48?3:(c>=51&&c<=67)||(c>=80&&c<=82)?1:(c>=71&&c<=77)||c==85||c==86?4:c>=95?2:0;}full=true;ui::dirty_();}
 static void wxChanged(){wxGeo.clear();wxSt=0;wxReal=-1;wxFetch();}
 // --- ay, kayan yildiz geceleri, bayramlar --------------------------------------------------
-static void skyTick(){SYSTEMTIME s;GetLocalTime(&s);{int md_=s.wMonth*100+s.wDay;elfSeason=md_>=1215||md_<=106;}double d=(time(0)-947182440)/86400.0;double p=fmod(d/29.530588853,1.0);if(p<0)p+=1;moonP=(float)p;moonX=vX+vW*3/4;skL=vX;skW=vW;
+static void skyTick(){SYSTEMTIME s;GetLocalTime(&s);{int md_=s.wMonth*100+s.wDay;elfSeason=md_>=1215||md_<=106;
+    wstring ny;if(elfSeason&&elfOn&&skyOn){if(md_==1231&&s.wHour>=18){int left=(24-s.wHour)*60-s.wMinute;ny=left>=60?wstring(T_(L"Yeni yıla ",L"New Year in "))+std::to_wstring(left/60)+T_(L" sa ",L" h ")+std::to_wstring(left%60)+T_(L" dk",L" min"):wstring(T_(L"Yeni yıla ",L"New Year in "))+std::to_wstring(left)+T_(L" dakika!",L" minutes!");}
+      else if(md_==101&&s.wHour<2)ny=wstring(T_(L"Mutlu yıllar ",L"Happy New Year "))+std::to_wstring(s.wYear)+L"!";}
+    nyBoom=elfSeason&&elfOn&&md_==101&&s.wHour==0&&s.wMinute<15;
+    static wstring lny=L"-";if(ny!=lny){lny=ny;nyT=ny.empty()?Txt():mkText(ny);nyV++;}}double d=(time(0)-947182440)/86400.0;double p=fmod(d/29.530588853,1.0);if(p<0)p+=1;moonP=(float)p;moonX=vX+vW*3/4;skL=vX;skW=vW;
   int md=s.wMonth*100+s.wDay;float h=s.wHour+s.wMinute/60.f;meteorN=(md>=811&&md<=813)||(md>=1212&&md<=1215)||(md>=103&&md<=104);fireN=(md==1231&&h>=20)||(md==101&&h<3)||(TR&&md==1029&&h>=19);
   int ymd=s.wYear*10000+md;static const int B[][2]={{20260320,20260322},{20260527,20260530},{20270309,20270311},{20270516,20270519},{20280226,20280228},{20280504,20280507},{20290214,20290216},{20290423,20290426}};
   bool bay=false;for(auto&b:B)if(ymd>=b[0]&&ymd<=b[1])bay=true;bool cum=md==1029||md==423||md==519||md==830;bool nb=TR&&(bay||cum);if(nb!=bunting||redWhite!=cum){bunting=nb;redWhite=cum;full=true;}}
@@ -157,9 +161,11 @@ static int hoverIt(int x,int y,wstring&t){if(RG)return -1;
   for(size_t i=0;i<npc.size();i++){auto&n=npc[i];if(n.act==A_HOME)continue;if(n.own==5&&x>n.x-10&&x<n.x+44&&y<=n.y+1&&y>n.y-40){itN=(int)i;int k=vendItem();t=wstring(T_(L"Gezgin satıcı\nBugün: ",L"Travelling vendor\nToday: "))+T_(DIS[k].tr,DIS[k].en)+T_(L" · 1 jeton indirim",L" · 1 token off");return -14;}
     if(abs(x-(int)n.x)>=11||y>n.y+1||y<=n.y-(n.own==2?22:40))continue;itN=(int)i;
     if(n.own>=3&&n.own<=4){if(Ag*a=agOf(n.aid)){t=agText(*a)+T_(L"\nTıkla: projeyi aç",L"\nClick: open the project");return -11;}}
+    if(n.own==7){t=T_(L"Noel Baba\nTıkla: dilek tut",L"Santa Claus\nClick: make a wish");return -24;}
     if(n.own==6){t=T_(L"Yılbaşı elfi\nTıkla: selam ver",L"Holiday elf\nClick: say hello");return -22;}
     if(n.own==2){t=pName+(petFed==today()?wstring(T_(L"\nTıkla: sev",L"\nClick: pet")):wstring(T_(L"\nTıkla: sev ve mama ver",L"\nClick: pet and feed")));return -12;}
     if(n.own==1||n.own==0){t=(n.own==1?hName:wstring(T_(L"Köylü",L"Villager")))+T_(L"\nTıkla: selam ver",L"\nClick: say hello");return -10;}}
+  if(fly.on&&x>fly.x-96&&x<fly.x+12&&y>fly.y-16&&y<fly.y+10){t=T_(L"Ren geyikli kızak\nTıkla: hediye at",L"Santa's sleigh\nClick: drop a present");return -25;}
   for(size_t i=0;i<gifts.size();i++){auto&g=gifts[i];if(!g.open&&abs(x-g.x)<6&&y<=g.y+1&&y>g.y-10){itN=(int)i;t=T_(L"Hediye paketi\nTıkla: aç",L"A present\nClick: open it");return -23;}}
   if(catSt==0&&catX>=0&&!night&&abs(x-catX)<11&&y<catY+2&&y>catY-16){t=T_(L"Çatıdaki kedi\nTıkla: uyandır",L"Cat on the roof\nClick: wake it up");return -13;}
   if(night&&moonP>=0&&!RG&&(x-moonX)*(x-moonX)+(y-(HH-226))*(y-(HH-226))<144){t=T_(L"Ay\nTıkla: havai fişek",L"The moon\nClick: fireworks");return -15;}
@@ -190,6 +196,9 @@ static void interact(int q){int i=itN;switch(q){
       if(season>=2){int bi=-1;float bd=1e9f;for(size_t j=0;j<npc.size();j++){auto&n=npc[j];if(n.own||n.kind||n.act==A_HOME||n.act==A_SIT)continue;float d=fabsf(n.x-tx);if(d<bd){bd=d;bi=(int)j;}}if(bi>=0&&bd<260){go(npc[bi],(float)tx+8,HH-2.f,A_IDLE,2);sayNpc(bi,T_(L"Elma!",L"Apples!"),2.5f);}}
       break;}
   case -22:if(i<(int)npc.size()){static const wchar_t*EL[][2]={{L"Mutlu yıllar!",L"Happy New Year!"},{L"Hediyen yolda!",L"Your present is on its way!"},{L"Bu yıl uslu durdun mu?",L"Have you been good this year?"},{L"Kızak dolu, iş çok!",L"The sleigh is full, so much to do!"},{L"Listede adın var!",L"Your name is on the list!"},{L"Ho ho ho! Şaka, ben elfim",L"Ho ho ho! Just kidding, I'm an elf"}};static int k=0;k=(k+1+(int)(rnd()%2))%6;hopNpc(i);sayNpc(i,T_(EL[k][0],EL[k][1]),3.5f);for(int q=0;q<6;q++)part(2,npc[i].x+ri(-8,8),npc[i].y-ri(18,30),rf()*30-15,-20-rf()*20,.7f,q&1?0xffe08a:0xf2f2ee);}break;
+  case -24:if(i<(int)npc.size()){static const wchar_t*SL[][2]={{L"Ho ho ho! Mutlu yıllar!",L"Ho ho ho! Merry Christmas!"},{L"Dileğin listeye yazıldı",L"Your wish is on the list"},{L"Bu yıl çok çalıştın, aferin!",L"You worked hard this year, well done!"},{L"Elflerim iyi iş çıkarıyor",L"My elves are doing great work"},{L"Commit'lerin hediye listemde",L"Your commits are on my list"},{L"Rudolf'un burnu bu gece parlak",L"Rudolph's nose is bright tonight"}};static int k=0;k=(k+1+(int)(rnd()%2))%6;Npc&n=npc[i];n.act=A_IDLE;n.t=5;n.dir=2;sayNpc(i,T_(SL[k][0],SL[k][1]),4);for(int q=0;q<10;q++)part(2,n.x+ri(-10,10),n.y-ri(30,50),rf()*40-20,-20-rf()*30,.9f,q&1?0xffe08a:0xffffff);
+      bool has=false;for(auto&g:gifts)if(abs(g.x-(int)n.x-12)<8)has=true;if(!has&&gifts.size()<16){gifts.push_back({(int)n.x+12,HH-3,0xd8402a,false});giftV++;}}break;
+  case -25:if(drops.size()<4){static const u32 GC[4]={0xd8402a,0x3f7fd0,0x4aa84e,0xe8b53a};drops.push_back({fly.x-58,fly.y+6,GC[rnd()%4]});sayXY(fly.x-60,fly.y-14,L"Ho ho ho!",2.5f);}break;
   case -23:if(i<(int)gifts.size()){auto&g=gifts[i];g.open=true;giftV++;for(int q=0;q<14;q++)part(5,(float)g.x+ri(-3,3),(float)(g.y-6),rf()*50-25,-40-rf()*40,1.2f,q%3==0?0xe8c04a:q%3==1?0xd8402a:0x4aa84e);
       static int gd=0,gn=0;if(gd!=today()){gd=today();gn=0;}if(gn<1){gn++;decoBonus++;sayXY((float)g.x,(float)(g.y-16),T_(L"Hediye: 1 süs jetonu!",L"A present: 1 decoration token!"),4);save();}else sayXY((float)g.x,(float)(g.y-16),T_(L"İçinden kar tanesi çıktı",L"A snowflake was inside"),3);}break;
   case -21:if(i<(int)pigs.size()){auto&p=pigs[i];sayXY(p.x,p.y-18,p.msg,7);p.st=2;p.t=0;}break;}}
