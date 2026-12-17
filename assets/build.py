@@ -74,6 +74,28 @@ NPC=[ # ilk ucu isci
  ('male','olive','male','bedhead','chestnut',[(SH,'black'),(PA,'bluegray'),(LS,'green')],None),
  ('female','light','female','page','blonde',[(SH,'maroon'),(PA,'navy'),(LS,'pink')],None),
 ]
+ELF=[ # yilbasi elfleri: LPC elf kulagi + Noel sapkasi (yesil/kirmizi) + elf kenari; kis beresi icin isaretlenmez
+ ('male','light','male','bedhead','ginger',[(BO,'red'),(PA,'red'),(LS,'green'),(SU,'brown')],'green'),
+ ('female','olive','female','pigtails','blonde',[(SH,'green'),(SK,'red'),(LS,'forest')],'red'),
+ ('male','bronze','male','curly_short','black',[(BO,'brown'),(PA,'forest'),(LS,'red'),(SU,'walnut')],'green'),
+ ('female','light','female','bob','redhead',[(SH,'red'),(PA,'red'),(LS,'green'),(OV,'forest')],'red'),
+]
+ELFK=float(os.environ.get('ELFK','.6'))
+def elf(anim,sex,skin,head,hair,hc,parts,hat):
+    s=SZ[anim]; o=Image.new('RGBA',s); leg='male' if sex=='male' else 'thin'
+    sh=layer('shadow/adult',anim,s)
+    if sh.size==s: o.alpha_composite(sh)
+    def add(p,m=None,c=None):
+        i=layer(p,anim,s)
+        if c: i=recolor(i,m,c)
+        o.alpha_composite(i.crop((0,0)+s))
+    add(f'body/bodies/{sex}','body',skin)
+    for p,c in parts: add(p.format(sex=sex,leg=leg),'cloth',c)
+    add(f'head/heads/human/{head}','body',skin); add('eyes/human/adult/default')
+    if hair: add(f'hair/{hair}/adult','hair',hc)
+    add('head/ears/elven/adult','body',skin)
+    add(f'hat/holiday/christmas_{hat}/adult'); add('hat/holiday/elf_white/adult')
+    return o
 SPR=[]; IDX={}
 HEROHAIR=['messy1','parted','curly_short','bedhead','bob','long','bangs_bun','pigtails']
 HAIRC=['black','dark_brown','chestnut','blonde','ginger','redhead','white','gray','pink','purple','blue','green']
@@ -202,6 +224,15 @@ def main():
                     for f in range(6):
                         o=bg.crop((f*128,d*128,f*128+128,d*128+128)); o.alpha_composite(a.crop((f*64,d*64,f*64+64,d*64+64)),(32,32)); o.alpha_composite(fg.crop((f*128,d*128,f*128+128,d*128+128)))
                         put(f'{tool}{k}_{d0}_{f}',o,64,93,True,NPCK,True)
+    for k,(sx,sk,hd,hr,hc,pt,ht) in enumerate(ELF):
+        w=elf('walk',sx,sk,hd,hr,hc,pt,ht)
+        for d in range(4):
+            for f in range(9): put(f'ew{k}_{d}_{f}',w.crop((f*64,d*64,f*64+64,d*64+64)),32,61,True,ELFK,True)
+        a=elf('slash',sx,sk,hd,hr,hc,pt,ht); bg,fg=(Image.open(G+f'tools/hammer/{z}.png').convert('RGBA') for z in('bg','fg'))
+        for d0 in range(4):
+            for f in range(6):
+                o=bg.crop((f*128,0,f*128+128,128)); o.alpha_composite(a.crop((f*64,0,f*64+64,64)),(32,32)); o.alpha_composite(fg.crop((f*128,0,f*128+128,128)))
+                put(f'eh{k}_{d0}_{f}',o,64,93,True,ELFK,True)
     # --- senin koylun: katmanlar gri rampa olarak saklanir, renk oyunda secilir ---
     def gray(i,mat):
         a=[rgb(c) for c in PAL[mat][BASE[mat]]]; i=i.copy(); p=i.load()

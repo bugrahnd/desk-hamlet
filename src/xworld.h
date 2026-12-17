@@ -10,7 +10,32 @@ static void agentSync(){if(!agentsOn)agents.clear();
   for(auto&a:agents){bool h=false;for(auto&q:npc)if(q.own>=3&&q.aid==a.id)h=true;if(h)continue;Npc q;q.kind=0;q.own=a.side?4:3;q.aid=a.id;q.v=a.side?3+(int)(a.id%9):(int)(a.id%3);
     q.x=(float)(std::max)(16,(std::min)(W-16,a.x+(a.id&1?-70:70)));q.y=HH-4.f;q.spd=a.side?40.f:34.f;q.act=A_IDLE;q.t=.1f;npc.push_back(q);}
   full=true;}
-static void agentThink(Npc&n){if(n.own==5){n.spd=24;go(n,W-14.f,HH-2.f,A_IDLE,3);return;}Ag*a=agOf(n.aid);if(!a){n.act=A_IDLE;n.t=2;return;}int off=(int)(n.aid%5)*9-18;
+// ---- yilbasi elfleri: 15 Aralik - 6 Ocak arasi, kizaktan hediye alip evlerin kapisina birakirlar
+struct Gift{int x,y;u32 c;bool open;}; static std::vector<Gift> gifts; static int giftV=0,sleighX=-1,elfDay=-1;
+static void giftBox(int x,int y,u32 c,bool lit){auto L=[&](u32 k,int px,int py){return lit?litC(k,px,py):k;};
+  rect(x-4,y-7,9,8,L(0x2b1a10,x,y));rect(x-3,y-6,7,6,L(c,x,y));rect(x,y-6,1,6,L(0xf2d36a,x,y));rect(x-3,y-4,7,1,L(0xf2d36a,x,y));rect(x-2,y-8,2,2,L(0xf2d36a,x,y));rect(x+1,y-8,2,2,L(0xf2d36a,x,y));}
+static void elfDraw(const Npc&n,int x,int y){blit(fb,npcSpr(n),x,y,1,false,0);if(n.carry&&n.act!=A_HAMMER)giftBox(x+(n.dir==1?-3:n.dir==3?3:0),y-9,n.v&1?0x3f7fd0:0xd8402a,false);}
+static void elfBase(){sleighX=-1;if(RG)return;int best=-1,bd=-1;for(int k=0;k<40;k++){int c=W/2+((k&1)?-1:1)*(k/2)*24;if(c<80||c>W-80)continue;int d=1<<30;for(auto&h:houses){const Spr&s=SPR[h.spr];int l=h.x-s.ax,r=l+s.w;int dd=c<l?l-c:c>r?c-r:0;d=(std::min)(d,dd);}if(c>hearthX-50&&c<hearthX+50)d=0;if(d>bd){bd=d;best=c;}if(d>=40){best=c;break;}}sleighX=best;}
+static void elfThink(Npc&n){n.spd=34;if(sleighX<0)elfBase();int bx=sleighX<0?W/2:sleighX;
+  // insaat varsa elflerin yarisi ustalara yardima gider, cekicle calisir
+  if(siteOn&&!sites.empty()&&!n.carry&&(n.v%2==0||coding)&&rnd()%3){const Site&q=sites[(size_t)n.v%sites.size()];int sp=(std::max)(104,q.r.r-q.r.l);go(n,(float)(q.x+(int)((((n.v/2)%3)*.3f-.3f+.15f)*sp)+ri(-3,3)),HH-4.f,A_HAMMER,0);return;}
+  if(n.carry&&n.x1>0&&fabsf(n.x-n.x1)<2){n.carry=false;bool has=false;for(auto&g:gifts)if(abs(g.x-n.x1)<6)has=true;if(!has&&gifts.size()<14){static const u32 GC[4]={0xd8402a,0x3f7fd0,0x4aa84e,0xe8b53a};gifts.push_back({n.x1,HH-3,GC[hsh(n.x1,today())%4],false});giftV++;}n.x1=0;n.act=A_IDLE;n.t=.8f+rf();n.dir=2;return;}
+  if(n.carry){go(n,(float)n.x1,HH-3.f,A_IDLE,2);return;}
+  if(fabsf(n.x-(bx-24+n.v*9))<3){if(houses.empty()){n.act=A_IDLE;n.t=3;return;}auto&h=houses[rnd()%houses.size()];n.x1=h.x+((rnd()&1)?16:-16);n.x1=(std::max)(20,(std::min)(W-20,n.x1));n.carry=true;n.act=A_IDLE;n.t=.6f+rf()*.8f;n.dir=2;return;}
+  go(n,(float)(bx-24+n.v*9),HH-3.f,A_IDLE,2);}
+static void sleighDraw(const Rc&r){if(sleighX<0||sleighX+36<r.l||sleighX-36>r.r)return;int x=sleighX,y=HH-4;auto P=[&](int px,int py,int w,int h,u32 c){rect(px,py,w,h,litC(c,px,py));};
+  const u32 O=0x2b1a10,RD=0xc8302a,RH=0xe0503e,RS=0x8e1f1c,GD=0xe8c04a,GS=0xb8902a;
+  P(x-26,y,47,2,O);P(x-25,y,45,1,0x9aa4b0);P(x-28,y-2,3,2,O);P(x+20,y-1,3,1,O);P(x+22,y-4,2,3,O);P(x+23,y-8,2,4,O);P(x+21,y-10,3,2,O);P(x+20,y-9,2,2,O);
+  for(int sx:{-18,-4,10})P(x+sx,y-5,2,5,O);
+  for(int k=0;k<14;k++){int yy=y-5-k,l=k>=10?-23:-22,rr=k<8?17:(std::min)(22,17+(k-7));P(x+l,yy,rr-l+1,1,O);}
+  for(int k=0;k<6;k++)P(x-23,y-19-k,9,1,O);
+  for(int k=1;k<13;k++){int yy=y-5-k,l=k>=10?-22:-21,rr=(std::min)(21,k<8?16:16+(k-7));P(x+l,yy,rr-l+1,1,k>9?RH:k<3?RS:RD);}
+  for(int k=0;k<6;k++)P(x-22,y-19-k,7,1,k==5?RH:RD);P(x-22,y-25,7,1,O);
+  P(x-21,y-11,38,1,GD);P(x-21,y-10,38,1,GS);P(x+17,y-18,5,1,GD);P(x+20,y-16,2,4,GD);P(x-21,y-22,6,1,GD);
+  for(int j=0;j<14;j++){float q=(j-7)/7.5f;int hw=(int)(10*sqrtf((std::max)(0.f,1-q*q)))+1;P(x-4-hw,y-30+j,hw*2+1,1,O);if(hw>1)P(x-3-hw,y-30+j,hw*2-1,1,j<4?0xb88450:j>10?0x7a5230:0x9a6a3a);}
+  P(x-7,y-31,7,2,O);P(x-6,y-31,5,1,0xc89a60);
+  giftBox(x-10,y-30,0x3f7fd0,true);giftBox(x+1,y-31,0x4aa84e,true);giftBox(x+5,y-27,0xd8402a,true);}
+static void agentThink(Npc&n){if(n.own==6){elfThink(n);return;}if(n.own==5){n.spd=24;go(n,W-14.f,HH-2.f,A_IDLE,3);return;}Ag*a=agOf(n.aid);if(!a){n.act=A_IDLE;n.t=2;return;}int off=(int)(n.aid%5)*9-18;
   if(n.own==4){Ag*p=0;for(auto&q:agents)if(!q.side&&(q.id^0x5151)==a->id)p=&q;int X=(p?p->x:a->x)+(rnd()&1?-26:26)+ri(-6,6);go(n,(float)X,HH-2.f-ri(0,3),A_IDLE,2);return;}
   if(a->st==1&&a->job==1){int X=a->x+off+34;if(fabsf(n.x-X)<4){n.act=A_IDLE;n.dir=2;n.t=4+rf()*3;return;}go(n,(float)X,HH-3.f,A_IDLE,2);return;}
   if(a->st==1&&a->job==2){int X=a->x+off-30;if(fabsf(n.x-X)<4&&n.act!=A_HAMMER){n.act=A_HAMMER;n.an=0;n.dir=3;n.t=5+rf()*4;return;}go(n,(float)X,HH-3.f,A_HAMMER,3);return;}
@@ -124,7 +149,7 @@ static float fireT=0; static int catSt=0; static float catT=0,catRx=0,catRy=0,ca
 static void roofSpots(std::vector<std::pair<int,int>>&out){out.clear();if(RG)return;for(size_t k=0;k<houses.size();k++){auto&h=houses[k];const Spr&s=SPR[h.spr];int oy=HH-13;for(auto&o:objs)if(o.spr==h.spr&&o.x==h.x){oy=o.y;break;}
     int best=0,bi=-1,bt=0,run=0,rt=-1;for(int i=4;i<s.w-4;i++){int t=-1;for(int j=0;j<s.h;j++)if((ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250){t=j;break;}if(t>=0&&t==rt)run++;else{run=1;rt=t;}if(run>best&&t>=0&&t<s.h/2){best=run;bi=i-run/2;bt=t;}}
     if(best>=12)out.push_back({h.x-s.ax+bi,oy-s.ay+bt});else{int i=s.w/2,t=0;for(int j=0;j<s.h;j++)if((ATL[(s.y+j)*ATLAS_W+s.x+i]>>24)>=250){t=j;break;}out.push_back({h.x-s.ax+i,oy-s.ay+t});}}}
-static void perchSetup(){perches.clear();std::vector<std::pair<int,int>> sp;roofSpots(sp);if(sp.size()<2)return;for(size_t k=0;k<sp.size()&&perches.size()<4;k++){if(sp[k].first>=catX-30&&sp[k].first<=catX+30)continue;if(hsh((int)k,77)%3==0)continue;perches.push_back({sp[k].first+(int)(hsh((int)k,5)%9)-4,sp[k].second,0});}}
+static void perchSetup(){perches.clear();full=true;std::vector<std::pair<int,int>> sp;roofSpots(sp);if(sp.size()<2)return;for(size_t k=0;k<sp.size()&&perches.size()<4;k++){if(sp[k].first>=catX-30&&sp[k].first<=catX+30)continue;if(hsh((int)k,77)%3==0)continue;perches.push_back({sp[k].first+(int)(hsh((int)k,5)%9)-4,sp[k].second,0});}}
 static void pigeonSend(int hx,const std::wstring&msg){std::vector<std::pair<int,int>> sp;roofSpots(sp);int tx=hx,ty=HH-150,bd=1<<30;for(auto&p:sp){int d=abs(p.first-hx);if(d<bd){bd=d;tx=p.first;ty=p.second;}}if(pigs.size()>=3)pigs.erase(pigs.begin());pigs.push_back({(float)(skL-12),(float)(HH-230),(float)tx+6,(float)ty,0,msg,0});}
 static void xInter(float dt){
   for(size_t i=says.size();i-->0;){says[i].left-=dt;if(says[i].left<=0){if(says[i].lx!=-9999)mark(says[i].lx-4,says[i].ly-4,says[i].t.w+16,says[i].t.h+20);says.erase(says.begin()+i);}}
@@ -144,7 +169,8 @@ static void xInterMark(){for(auto&s:says){int x,y;if(s.n>=0&&s.n<(int)npc.size()
   {static float la[8]={0};for(size_t i=0;i<perches.size()&&i<8;i++){bool on=perches[i].away<=0;if(on!=(la[i]<=0)){mark(perches[i].x-8,perches[i].y-10,18,14);}la[i]=perches[i].away;}}
   if(fireT>0)mark(hearthX-16,HH-52,32,50);if(catSt>=1&&catSt<=3)mark((int)catRx-16,(int)catRy-26,34,30);if(catSt>=1)mark(catX-14,catY-24,30,28);
   if(castT>0&&cbX>=0)mark(cbX-4,cbY-80,20,20);}
-static void xInterDraw(const Rc&r){
+static void xInterDraw(const Rc&r){sleighDraw(r);for(auto&g:gifts)if(g.x+8>r.l&&g.x-8<r.r){if(g.open){rect(g.x-4,g.y-3,9,4,litC(0x2b1a10,g.x,g.y));rect(g.x-3,g.y-2,7,2,litC(g.c,g.x,g.y));rect(g.x-5,g.y-9,4,2,litC(g.c,g.x,g.y));}else giftBox(g.x,g.y,g.c,true);}
+
   for(auto&b:perches)if(b.away<=0&&b.x+8>r.l&&b.x-8<r.r){blit(fb,S_bird0_0,b.x,b.y-1,1,false);}
   for(auto&p:pigs){int x=(int)p.x,y=(int)p.y;if(x+12<r.l||x-12>r.r)continue;int f=p.st==1?0:((int)(p.t*10))%3;static const int F[3]={S_bird0_0,S_bird0_1,S_bird0_2};
     // guvercin: beyaz-gri kus, ayakta iken kucuk zarf
@@ -157,7 +183,12 @@ static void xInterDraw(const Rc&r){
   for(auto&p:parts)if(p.type==17){int x=(int)p.x,y=(int)p.y;rect(x,y,1,5,0x4a6c96,230,true);rect(x,y+1,1,3,0x7ea4cc,255,true);}
   for(auto&p:parts)if(p.type==18){int x=(int)p.x,y=(int)p.y;rect(x,y-6,1,6,0x2a1c10,230,true);rect(x-3,y-1,4,3,0x2a1c10,230,true);rect(x+1,y-6,3,1,0x2a1c10,230,true);}
   for(auto&s:says){if(s.lx==-9999)continue;int x=s.lx+6+s.t.w/2,y=s.ly+s.t.h+8;drawText(s.t,s.lx+6,s.ly+4,0x3a2414,true);rect(x-2,y+1,5,2,0x2b1a10,255,true);rect(x-1,y+3,3,2,0x2b1a10,255,true);rect(x-1,y+1,3,1,0xf1dfb4,255,true);}}
-static void xSim(float dt){travTick(dt);xInter(dt);{static size_t hc=0;static int cx=-2;if(hc!=houses.size()||cx!=catX){hc=houses.size();cx=catX;perchSetup();}}
+static void elfTick(float dt){static float t=0;t-=dt;if(t>0)return;t=1;if(elfDay!=today()){elfDay=today();if(!gifts.empty()){gifts.clear();giftV++;full=true;}}
+  int want=(elfSeason&&elfOn&&!RG)?(std::min)(6,3+(int)houses.size()/3):0,have=0;for(auto&q:npc)if(q.own==6)have++;
+  if(!want&&!gifts.empty()){gifts.clear();giftV++;}if(want&&sleighX<0)elfBase();if(!want)sleighX=-1;
+  if(have>want){for(size_t i=npc.size();i-->0&&have>want;)if(npc[i].own==6){mark((int)npc[i].x-20,(int)npc[i].y-40,40,44);npc.erase(npc.begin()+i);have--;}full=true;}
+  while(have<want){Npc q;q.kind=0;q.own=6;q.v=have;q.x=(float)((sleighX<0?W/2:sleighX)-24+have*9);q.y=HH-3.f;q.spd=34;q.dir=2;q.act=A_IDLE;q.t=.3f+have*.7f;npc.push_back(q);have++;if(have==1)full=true;}}
+static void xSim(float dt){travTick(dt);elfTick(dt);if(fireN&&elfSeason&&elfOn&&sleighX>=0){static float ft=0;ft-=dt;if(ft<0){ft=2.5f+rf()*3;part(15,(float)(sleighX+ri(-20,20)),(float)(HH-20),rf()*10-5,-150-rf()*30,.9f+rf()*.3f,0xffe8b0);}}xInter(dt);{static size_t hc=0;static int cx=-2;if(hc!=houses.size()||cx!=catX){hc=houses.size();cx=catX;perchSetup();}}
   if(flashT>0){flashT-=dt;if(flashT<=0)full=true;}
   skyTickW();cloudSim(dt);if(wmBoost>0)wmBoost-=dt;wmA+=dt*(wmBoost>0?3.f:1.f)*(stormA>.5f?1.4f:rain>.1f?.8f:.45f);if(wmA>6.2831853f)wmA-=6.2831853f;
   if(stormA>.5f&&flashT<=0&&rnd()%(int)(9/(std::max)(dt,.005f)+1)==0){flashT=.22f;full=true;bolt.clear();int x=ri(40,(std::max)(60,W-40)),y=HH-250;while(y<HH-120){bolt.push_back({x,y});y++;if(rnd()%3==0)x+=ri(-1,1);if(rnd()%26==0)for(int q=0,xx=x,yy=y;q<18;q++){bolt.push_back({xx,yy});xx+=1;yy+=1;}}}
@@ -169,7 +200,7 @@ static void xSim(float dt){travTick(dt);xInter(dt);{static size_t hc=0;static in
   for(auto&a:agents)if(a.ring>0)a.ring-=dt;
   if(sayLeft>0)sayLeft-=dt;if(paperLeft>0){paperLeft-=dt;if(paperLeft<=0)full=true;}if(petFollowT>0)petFollowT-=dt;
   if(petAir&&!petDrag){Npc*p=petNpc();if(!p)petAir=false;else{petVy+=620*dt;p->y+=petVy*dt;if(p->y>=HH-.5f){p->y=HH-.5f;if(petVy>140){petVy=-petVy*.38f;for(int k=0;k<3;k++)part(5,p->x+ri(-6,6),p->y-2,rf()*30-15,-20-rf()*20,.5f,0xc8a070);}else{petAir=false;petVy=0;p->act=A_IDLE;p->t=.6f;part(7,p->x,p->y-20,0,-8,1.6f,0xff6f8e);}}}}}
-static void xMark(){{static int lv=-1,lw=-1;if(edL!=lv||edW!=lw){lv=edL;lw=edW;full=true;}}xInterMark();{static int ck=-1;int k=(int)(simT*4);if(catX>=0&&k!=ck)mark(catX-14,catY-24,30,28);ck=k;}for(auto&n:npc)if(n.own==5)mark((int)n.x-4,(int)n.y-36,50,40);for(auto&n:npc)if(n.own>=3&&n.act!=A_HOME)mark((int)n.x-16,(int)n.y-66,40,32),mark((int)n.x-10,(int)n.y-30,36,32);if(sayLeft>0||sayT.w){for(auto&n:npc)if(n.own==1)mark((int)n.x-sayT.w/2-10,(int)n.y-90,sayT.w+20,44);if(sayLeft<=0)sayT=Txt();}
+static void xMark(){{static int gv=-1;if(gv!=giftV){gv=giftV;for(auto&g:gifts)mark(g.x-8,g.y-12,16,14);}}{static int lv=-1,lw=-1;if(edL!=lv||edW!=lw){lv=edL;lw=edW;full=true;}}xInterMark();if(catX>=0&&catSt==0)mark(catX-14,catY-24,30,28);for(auto&n:npc)if(n.own==5)mark((int)n.x-4,(int)n.y-36,50,40);for(auto&n:npc)if(n.own>=3&&n.act!=A_HOME)mark((int)n.x-16,(int)n.y-66,40,32),mark((int)n.x-10,(int)n.y-30,36,32);if(sayLeft>0||sayT.w){for(auto&n:npc)if(n.own==1)mark((int)n.x-sayT.w/2-10,(int)n.y-90,sayT.w+20,44);if(sayLeft<=0)sayT=Txt();}
   if(paperLeft>0)mark(paperX-6,HH-176,(std::max)(paperH.w,paperB.w)+40,(paperH.h+paperB.h)+40);for(auto&p:parts)if(p.type==14)mark((int)p.x-14,(int)p.y-4,30,30);if(ghostX>=0&&placing>=0){static int lg=-1;if(lg>=0)mark(lg-50,HH-120,100,120);mark(ghostX-50,HH-120,100,120);lg=ghostX;}
   if(flashT>0)mark(0,HH-256,W,256);
   for(auto&c:clouds){int x=(int)c.x;if(x!=c.lx){if(c.lx!=-9999)mark(c.lx-1,c.y-14,c.w+4,28);mark(x-1,c.y-14,c.w+4,28);c.lx=x;}}

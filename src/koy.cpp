@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.4.1"
+#define VER L"3.5.0"
 #ifdef __APPLE__
 #define BETA L" beta 8"
 #else
@@ -390,6 +390,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
     fillLots();buildWorld();buildLight(hourNow);syncNpc();
 #ifdef KOYTEST
     if(const char*q=getenv("KOYYENI")){std::string k=q;vX=0;vW=W;skyTick();if(const char*m=getenv("KOYAY"))moonP=(float)atof(m);
+      if(k.find('e')!=std::string::npos){elfSeason=true;for(int s=0;s<20;s++){sim(.05f);}for(int s=0;s<1800;s++)sim(.05f);if(k.find('n')!=std::string::npos)fireN=true;if(getenv("KOYDBG")){FILE*f=fopen("etkilesim.txt","w");for(auto&b:perches)fprintf(f,"perch %d %d %.1f\n",b.x,b.y,b.away);for(auto&p:pigs)fprintf(f,"pig %.0f %.0f %d\n",p.x,p.y,p.st);for(auto&q:npc)if(q.own==6)fprintf(f,"elf %.0f %.0f act%d\n",q.x,q.y,q.act);fprintf(f,"cat %d %d st%d\n",catX,catY,catSt);fclose(f);}}
       if(k.find('d')!=std::string::npos){udeco={{0,560},{1,600},{6,520},{14,640},{11,700},{2,470},{7,500},{17,760},{16,420}};buildWorld();buildLight(hourNow);syncNpc();}
       if(k.find('a')!=std::string::npos&&houses.size()>2){agents.push_back({101,houses[0].x,1,0,L"Claude Code",L"desk-hamlet",false,0});agents.push_back({102,houses[1].x,2,1,L"Codex",L"web-shop",false,0});if(houses.size()>4){agents.push_back({104,houses[3].x,1,0,L"Claude Code",L"api",false,0,1});agents.push_back({105,houses[4].x,1,1,L"Codex",L"cli",false,0,2});}agents.push_back({103,houses[2].x,3,0,L"Claude Code",L"notes",false,0});agents.push_back({101^0x5151,houses[0].x,1,0,L"Çırak",L"desk-hamlet",true,0});agentSync();}
       if(k.find('f')!=std::string::npos){fireN=true;bunting=true;meteorN=true;}if(k.find('r')!=std::string::npos){bunting=true;redWhite=true;}

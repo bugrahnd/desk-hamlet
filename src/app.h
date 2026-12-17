@@ -4,7 +4,7 @@ static bool noteOn=true; static void noteTray(),noteTouch();
 namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
 enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,OPEN_,HOW,PROJ,HIDE_,REG_,EDGE_,BRK_,SHOP_,SHOPRM_};
-enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET,W_NOTE,W_AGENT,W_HILL,W_QH,W_WX,W_SKY};
+enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET,W_NOTE,W_AGENT,W_HILL,W_QH,W_WX,W_SKY,W_ELF};
 enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD,B_QUIET,B_RM,B_RMYES,B_RMNO};
 static HWND hA=0,hP=0,hE[4]={0};
 static int page=0,sy=0,maxY=0,dpi=96,cw=960,ch=744;
@@ -321,10 +321,11 @@ static void draw(){
     {int sw_=stepW()-P(44);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Küçültünce ekranda daha az yer kaplar",L"Smaller takes up less of your screen"),H,sw_);step(2,R-pad-stepW(),y+(H-P(40))/2,L"");y+=H;stitch(x+pad,y,w-2*pad);}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;
-    y+=P(16);{const wchar_t*E_[]={T_(L"Altta",L"Bottom"),T_(L"Üstte",L"Top")};int H2=P(78),ew=segW(E_,2);panel(x,y,w,4*H2+(wxOn?P(76):0));
+    y+=P(16);{const wchar_t*E_[]={T_(L"Altta",L"Bottom"),T_(L"Üstte",L"Top")};int H2=P(78),ew=segW(E_,2);panel(x,y,w,5*H2+(wxOn?P(76):0));
       rowT(I_PIN,T_(L"Kenar",L"Edge"),T_(L"Köy ekranın altında ya da üstünde dursun",L"Keep the hamlet at the bottom or the top of the screen"),H2,ew);seg(E_,2,edgeOpt,EDGE_,R-pad-ew,y+(H2-P(34))/2);y+=H2;stitch(x+pad,y,w-2*pad);
       rowT(I_SUN,T_(L"Dağlar, kale ve değirmen",L"Hills, castle and windmill"),T_(L"Uzakta dağlar, tepede kale, dönen yel değirmeni, balonlar",L"Distant hills, a castle, a turning windmill, balloons"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,hillOn,W_HILL);y+=H2;stitch(x+pad,y,w-2*pad);
       rowT(I_SUN,T_(L"Boyalı gökyüzü",L"Painted sky"),T_(L"Saate göre renk değiştiren gök, güneş, bulutlar ve yıldızlar",L"A sky that follows the hour: sun, clouds and stars"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,skyOn,W_SKY);y+=H2;stitch(x+pad,y,w-2*pad);
+      rowT(I_SNOW,T_(L"Yılbaşı elfleri",L"Holiday elves"),T_(L"15 Aralık - 6 Ocak arası elfler hediye dağıtır, inşaata yardım eder",L"15 December to 6 January: elves deliver presents and help with the building"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,elfOn,W_ELF);y+=H2;stitch(x+pad,y,w-2*pad);
       rowT(I_LEAF,T_(L"Gerçek hava durumu",L"Real weather"),wxOn&&wxSt==2?T_(L"Bu şehir bulunamadı, adını kontrol et",L"Could not find this city"):wxOn&&wxSt==3?T_(L"Hava bilgisine şu an ulaşılamadı",L"Could not reach the weather service"):T_(L"Yağmur, sis, kar ve fırtına şehrindeki gibi olur. Yalnızca şehrin adı Open-Meteo'ya gider.",L"Rain, fog, snow and storms follow your city. Only the city name goes to Open-Meteo."),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,wxOn,W_WX);y+=H2;
       if(wxOn){field(3,T_(L"Şehir",L"City"),x+pad,y-P(4),w-2*pad);y+=P(76);}}}
   else if(page==3){
@@ -427,7 +428,7 @@ static void act(int id,int a){
     case FPS:fpsOpt=a;break;case REG_:setRegion(a);break;case EDGE_:edgeOpt=a;place();break;case BRK_:{static const int V[5]={0,30,45,60,90};brkMin=V[a];useMin=0;break;}case SHOP_:if(placing==a)placeStop();else startPlace(a);break;case SHOPRM_:decoRemove(a);break;
     case FSTEP:{int i=a/2,d=a&1?1:-1;if(i==2){sizeBy(d);break;}if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
     case LANG_:langOpt=a;setLang();ops.clear();tray(NIM_MODIFY);break;
-    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else if(a==W_NOTE){noteOn=!noteOn;noteTouch();}else if(a==W_AGENT){agentsOn=!agentsOn;agentPoll();}else if(a==W_HILL){hillOn=!hillOn;redo=true;}else if(a==W_SKY){skyOn=!skyOn;skQ=-1;full=true;}else if(a==W_QH)qhOn=!qhOn;else if(a==W_WX){wxOn=!wxOn;wxChanged();}else if(a==W_QUIET){qOpt=!qOpt;qErr=false;quietSync();}else aiOn=!aiOn;break;
+    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else if(a==W_NOTE){noteOn=!noteOn;noteTouch();}else if(a==W_AGENT){agentsOn=!agentsOn;agentPoll();}else if(a==W_ELF){elfOn=!elfOn;full=true;}else if(a==W_HILL){hillOn=!hillOn;redo=true;}else if(a==W_SKY){skyOn=!skyOn;skQ=-1;full=true;}else if(a==W_QH)qhOn=!qhOn;else if(a==W_WX){wxOn=!wxOn;wxChanged();}else if(a==W_QUIET){qOpt=!qOpt;qErr=false;quietSync();}else aiOn=!aiOn;break;
     case BTN:if(a==B_RANDOM){look={ri(0,1),ri(0,HAIR_N-1),ri(0,11),ri(0,11),ri(0,11),ri(0,5),look.pet};redo=true;}
       else if(a>=1000){if(a-1000<(int)waits.size())waitGo(waits[a-1000].id);}else if(a==B_UPD){if(updSt==2||(updSt==4&&!updVer.empty()))updGet();else updCheck(true);}
       else if(a==B_FSTART)focusStart();else if(a==B_FSTOP)focusStop();else if(a==B_FHOLD)focusHold();
