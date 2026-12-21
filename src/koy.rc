@@ -7,15 +7,15 @@
 14 RCDATA "../build/reg4.bin"
 1 24 "koy.manifest"
 1 VERSIONINFO
-FILEVERSION 3,6,0,0
-PRODUCTVERSION 3,6,0,0
+FILEVERSION 3,7,0,0
+PRODUCTVERSION 3,7,0,0
 BEGIN
  BLOCK "StringFileInfo" BEGIN BLOCK "040904b0" BEGIN
   VALUE "FileDescription", "Desk Hamlet"
   VALUE "ProductName", "Desk Hamlet"
   VALUE "CompanyName", "bugrahnd"
-  VALUE "FileVersion", "3.6.0"
-  VALUE "ProductVersion", "3.6.0"
+  VALUE "FileVersion", "3.7.0"
+  VALUE "ProductVersion", "3.7.0"
   VALUE "OriginalFilename", "DeskHamlet.exe"
   VALUE "LegalCopyright", "Code: MIT, (c) 2026 bugrahnd. Art: see credits."
  END END

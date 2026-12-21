@@ -67,7 +67,7 @@ The Mac version does the same things, with a few differences: hold <kbd>⌘</kbd
 - **Reminds you of forgotten work.** A small mark on the sign means commits you have not pushed, or changes left uncommitted for a couple of hours. After 30 quiet days ivy grows on the house and its lights go out. Commit again and the villagers clean it up.
 - **Lives on any monitor.** Move it to another screen from the tray menu or the Display page. If that screen is unplugged, the village waits on the main one and goes back when it returns. Set its size from 75% to 300%; each screen remembers its own.
 - **Updates in one click.** It tells you when a new version is out and installs it when you say so.
-- **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house or rest the mouse on something you can click, the village fades when the mouse crosses it, and it hides when another app is full screen.
+- **Stays out of the way.** Clicks pass through unless you hold Ctrl over a house or rest the mouse on something you can click, the village fades when the mouse crosses it, and it hides when another app is full screen. On Windows, triple-click a window (or press `Ctrl+Alt+H`) to bring that window over the hamlet temporarily, and do it again to put the hamlet back on top.
 - **Tiny.** Plain C++ and Win32, one exe of about 2 MB, roughly 10-20 MB of RAM. Only the region on screen is loaded.
 
 Each house has a small sign with the repository it stands for; rest the mouse on it for details. Click the tray icon for the menu, or start `DeskHamlet.exe` again to open the app window:
@@ -97,7 +97,7 @@ Choose **Done** when you finish one: the village gets 20 effort. Click the label
 - **My hamlet:** live view, progress to the next building, totals
 - **Personalize:** names, your villager, your pet
 - **Focus:** light the fire, set focus (5 to 180 minutes) and break (1 to 60 minutes) times, see today's rounds and your streak, and silence other apps' notifications during a round (Windows)
-- **Display:** season, position, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
+- **Display:** season, position, edge (bottom or top), vertical offset, monitor, size, smoothness (15, 30 or 60 frames per second), project signs, triple-click window to front (Windows), and whether the hamlet is always visible or only on the desktop (it hides when a window covers its spot)
 - **Projects:** every repository found, with its house, what it builds next, its effort, commits since you installed the app and unsent work; add a repository from anywhere, or take one off the list; choose what Ctrl + click opens
 - **AI tools:** what is waiting for you, how to be told, what is tracked today, and a switch to turn tracking off
 - **Settings:** hide the hamlet, start with Windows, update checks, language (English or Turkish)

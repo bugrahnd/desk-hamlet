@@ -282,7 +282,7 @@ static bool deskPicked(HWND r){HWND d=FindWindowExW(r,0,L"SHELLDLL_DefView",0),v
 static void signPoll(){static bool rw=false,lw=false;static int arm=0;static POINT dp;static HWND dr;static ULONGLONG up=0;bool sw=GetSystemMetrics(SM_SWAPBUTTON)!=0;SHORT r=GetAsyncKeyState(sw?VK_LBUTTON:VK_RBUTTON),l=GetAsyncKeyState(sw?VK_RBUTTON:VK_LBUTTON);bool rd=r<0,ld=l<0;
   if(!rw&&(rd||r&1)){POINT p;GetCursorPos(&p);if(hT)signHide();arm=0;if(noteOn&&(dr=deskAt(p))){arm=1;dp=p;up=0;}}
   if(arm&&!rd){ULONGLONG n=GetTickCount64();if(!up){up=n;POINT p;GetCursorPos(&p);if(abs(p.x-dp.x)+abs(p.y-dp.y)>24)arm=0;}else if(n-up>=40){arm=0;if(!deskPicked(dr))signShow(dp);}}
-  if(hT&&!lw&&(ld||l&1)){POINT p;GetCursorPos(&p);RECT q;GetWindowRect(hT,&q);if(!PtInRect(&q,p))signHide();}rw=rd;lw=ld;}
+  if(!lw&&(ld||l&1)){POINT p;GetCursorPos(&p);if(hT){RECT q;GetWindowRect(hT,&q);if(!PtInRect(&q,p))signHide();}onLeftClick(p);}rw=rd;lw=ld;}
 // Win+D masaustunu her seyin ustune cikarir; notlar da onunla yukselir, baska pencereye gecilince yine alta iner
 static void noteZ(){HWND f=GetForegroundWindow();if(notes.empty()||!f)return;bool d=isDesk(f);auto all=[](HWND z){for(auto*n:notes)if(n->hw)SetWindowPos(n->hw,z,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);};
   if(!nUp&&d){HWND h=notes[0]->hw;bool below=false;for(int k=0;h&&k<400&&!below;k++){h=GetWindow(h,GW_HWNDNEXT);below=h&&isDesk(h)&&FindWindowExW(h,0,L"SHELLDLL_DefView",0);}if(!below){nUp=true;all(HWND_TOPMOST);}}

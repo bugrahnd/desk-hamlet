@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <time.h>
 #include <stdio.h>
-#define VER L"3.6.0"
+#define VER L"3.7.0"
 #ifdef __APPLE__
 #define BETA L" beta 8"
 #else
@@ -30,7 +30,7 @@ static bool aiOn=true; static int langOpt=0; /* 0 otomatik 1 tr 2 en */ static v
   PRIMARYLANGID(GetUserDefaultUILanguage())==LANG_TURKISH;}
 #endif
 static int fpsOpt=OS_(2,1); static const int FPS_[3]={15,30,60}; static double qms(){static LARGE_INTEGER f={};LARGE_INTEGER n;if(!f.QuadPart)QueryPerformanceFrequency(&f);QueryPerformanceCounter(&n);return n.QuadPart*1000.0/f.QuadPart;}
-static int noteOpen_(); static void phoFile(int,const wstring&); static int brkMin=0; static bool qhOn=true; static int useMin=0; static bool wxOn=false; static wstring wxGeo; static double wxLat=0,wxLon=0; static volatile LONG wxBusy=0; static ULONGLONG wxNext=0; static int wxSt=0; static int edgeOpt=0; static wstring wxCity; static ULONGLONG placeT=0; static void showPaper(),gifStart(),startPlace(int),placeStop(),wxChanged(),decoRemove(int),viewClick(int),dayCount(int),dayNews(const wstring&),sideCheck(const wstring&,const std::string&,unsigned long long),sayNow(int),agentPoll(); static std::string xSave(); static bool xLoad(const std::string&); static wstring agText(const Ag&); static int noteTimes(const wstring&,int*,int); static int hoverIt(int,int,wstring&); static void birdsNear(int,int,bool); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
+static int noteOpen_(); static void phoFile(int,const wstring&); static int brkMin=0; static bool qhOn=true; static int useMin=0; static bool wxOn=false; static wstring wxGeo; static double wxLat=0,wxLon=0; static volatile LONG wxBusy=0; static ULONGLONG wxNext=0; static int wxSt=0; static int edgeOpt=0,vOff=0; static bool tripleOn=true; static HWND frontWin=0; static ULONGLONG clickT=0; static void onLeftClick(POINT),clearFront(); static wstring wxCity; static ULONGLONG placeT=0; static void showPaper(),gifStart(),startPlace(int),placeStop(),wxChanged(),decoRemove(int),viewClick(int),dayCount(int),dayNews(const wstring&),sideCheck(const wstring&,const std::string&,unsigned long long),sayNow(int),agentPoll(); static std::string xSave(); static bool xLoad(const std::string&); static wstring agText(const Ag&); static int noteTimes(const wstring&,int*,int); static int hoverIt(int,int,wstring&); static void birdsNear(int,int,bool); static bool deskOnly=false,tucked=false,away=false; static int shotN=-1; static float hourForce=-1;
 
 // --- metin ----------------------------------------------------------------
 static Txt mkText(const wstring&s,bool tiny=false){Txt t;HDC dc=CreateCompatibleDC(0);static HFONT fs=CreateFontW(-10,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma"),fb_=CreateFontW(-11,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,NONANTIALIASED_QUALITY,0,L"Tahoma");
@@ -182,6 +182,27 @@ static void place(); static void findMon(){mons.clear();EnumDisplayMonitors(0,0,
   monNow=0;monLost=!monId.empty();for(size_t i=0;i<mons.size();i++)if(mons[i].prim)monNow=(int)i;if(monLost)for(size_t i=0;i<mons.size();i++)if(mons[i].id==monId){monNow=(int)i;monLost=false;break;}}
 static int sizeOf(const Mon&m){for(auto&q:monZ)if(q.id==m.id)return q.z;return m.all.bottom-m.all.top>=2000?150:100;} // 4K ekranda orta boy ile baslar
 static void setSize(int z){if(mons.empty())findMon();const wstring&id=mons[monNow].id;for(auto&q:monZ)if(q.id==id){q.z=z;place();return;}monZ.push_back({id,z});place();}
+// gorev cubugunun gercek ust/alt kenarini bul (Windhawk/ozel gorev cubuklari dahil); gizliyse calisma alanina don
+#ifndef __APPLE__
+static int barY(const Mon&m,bool top){
+  struct Ctx{RECT all;bool top;int y;bool found;} ctx={m.all,top,top?m.work.top:m.work.bottom,false};
+  auto cb=[](HWND h,LPARAM l)->BOOL{
+    auto*c=(Ctx*)l;wchar_t cn[40]=L"";GetClassNameW(h,cn,40);
+    if(wcscmp(cn,L"Shell_TrayWnd")&&wcscmp(cn,L"Shell_SecondaryTrayWnd"))return TRUE;
+    if(!IsWindowVisible(h))return TRUE;
+    int cl=0;if(SUCCEEDED(DwmGetWindowAttribute(h,DWMWA_CLOAKED,&cl,sizeof cl))&&cl)return TRUE;
+    RECT r;if(FAILED(DwmGetWindowAttribute(h,DWMWA_EXTENDED_FRAME_BOUNDS,&r,sizeof r))||r.right<=r.left||r.bottom<=r.top)GetWindowRect(h,&r);
+    int mw=c->all.right-c->all.left,mh=c->all.bottom-c->all.top,rw=r.right-r.left,rh=r.bottom-r.top;
+    POINT mid={(r.left+r.right)/2,(r.top+r.bottom)/2};if(!PtInRect(&c->all,mid))return TRUE;
+    if(rw<mw/6||rh<6||rh>mh/3)return TRUE;
+    if(!c->top&&r.bottom>=c->all.bottom-40&&r.top>(c->all.top+c->all.bottom)/2&&r.top<c->all.bottom-4){c->y=c->found?(std::min)(c->y,(int)r.top):(int)r.top;c->found=true;}
+    else if(c->top&&r.top<=c->all.top+40&&r.bottom<(c->all.top+c->all.bottom)/2&&r.bottom>c->all.top+4){c->y=c->found?(std::max)(c->y,(int)r.bottom):(int)r.bottom;c->found=true;}
+    return TRUE;};
+  EnumWindows(cb,(LPARAM)&ctx);return ctx.found?ctx.y:(top?m.work.top:m.work.bottom);}
+#else
+static int barY(const Mon&m,bool top){return top?m.work.top:m.work.bottom;}
+#endif
+static int lastBarY=-99999;
 static void place(){ if(!hV)return;findMon();z2=sizeOf(mons[monNow]);RECT r=mons[monNow].work;
 #ifdef KOYTEST
   if(const char*q=getenv("KOYDAR"))r.right=r.left+atoi(q);
@@ -189,7 +210,10 @@ static void place(){ if(!hV)return;findMon();z2=sizeOf(mons[monNow]);RECT r=mons
   int rw=r.right-r.left;
   // koy ekrandan genisse yan monitore tasmasin: sigan kismi gosterilir, odakta ates ortalanir
   vW=(std::min)(W,rw*100/z2&~3);vX=vW==W?0:(std::max)(0,(std::min)(W-vW,fState?hearthX-vW/2:pos==0?0:pos==2?W-vW:(W-vW)/2))&~3;edL=vX;edW=vW;
-  int pw=SX(vW),bw=pw,bh=SX(HH);wp.x=pw>rw-16?r.left+(rw-pw)/2:pos==0?r.left+8:pos==2?r.right-pw-8:(r.left+r.right-pw)/2;wp.y=edgeOpt?r.top:r.bottom-bh;
+  int pw=SX(vW),bw=pw,bh=SX(HH);wp.x=pw>rw-16?r.left+(rw-pw)/2:pos==0?r.left+8:pos==2?r.right-pw-8:(r.left+r.right-pw)/2;
+  int by=barY(mons[monNow],edgeOpt!=0);lastBarY=by;
+  int y=(edgeOpt?by:by-bh)-vOff;
+  wp.y=(std::max)((int)mons[monNow].all.top-bh+24,(std::min)((int)mons[monNow].all.bottom-24,y));
 #ifndef __APPLE__
   if(!hM)hM=CreateCompatibleDC(0);if(dW!=bw||dH!=bh){if(hB){DeleteDC(hM);DeleteObject(hB);hM=CreateCompatibleDC(0);}BITMAPINFO b={};b.bmiHeader={sizeof(BITMAPINFOHEADER),bw,-bh,1,32};hB=CreateDIBSection(hM,&b,0,(void**)&dib,0,0);SelectObject(hM,hB);dW=bw;dH=bh;}
 #else
@@ -247,6 +271,31 @@ static BOOL CALLBACK overP(HWND h,LPARAM l){wchar_t c[64]=L"";GetClassNameW(h,c,
   RECT v={wp.x+12,wp.y+SX(HH-150),wp.x+SX(vW)-12,wp.y+SX(HH)-4},o;if(IntersectRect(&o,&r,&v)&&(o.right-o.left)*(o.bottom-o.top)*25LL>(LONGLONG)(v.right-v.left)*(v.bottom-v.top)){*(bool*)l=true;return FALSE;}return TRUE;}
 static int deskOnly_(){return deskOnly;} static void setDesk(int a){deskOnly=a!=0;}
 static bool windowOver(){bool b=false;EnumWindows(overP,(LPARAM)&b);return b;}
+// uclu tik veya Ctrl+Alt+H ile secilen pencereyi gecici olarak koyun ustune al / geri indir
+static bool canFront(HWND r){if(!r||!IsWindow(r)||!IsWindowVisible(r))return false;wchar_t c[64]=L"";GetClassNameW(r,c,64);
+  if(!wcsncmp(c,L"Koy",3)||!wcscmp(c,L"Progman")||!wcscmp(c,L"WorkerW")||!wcscmp(c,L"Shell_TrayWnd")||!wcscmp(c,L"Shell_SecondaryTrayWnd")||!wcscmp(c,L"NotifyIconOverflowWindow"))return false;
+  LONG ex=GetWindowLongW(r,GWL_EXSTYLE);if(ex&(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE))return false;return true;}
+static bool winAbove(HWND a,HWND b){if(!a||!b||a==b)return false;for(HWND h=GetWindow(a,GW_HWNDNEXT);h;h=GetWindow(h,GW_HWNDNEXT))if(h==b)return true;return false;}
+static void syncFront(){if(!hV||paused||covered||away)return;
+  if(frontWin){if(!IsWindow(frontWin)||deskOnly)frontWin=0;
+    else if(IsWindowVisible(frontWin)&&!IsIconic(frontWin)){
+      bool ft=(GetWindowLongW(frontWin,GWL_EXSTYLE)&WS_EX_TOPMOST)!=0,ht=(GetWindowLongW(hV,GWL_EXSTYLE)&WS_EX_TOPMOST)!=0;
+      if(ft!=ht)SetWindowPos(hV,ft?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+      SetWindowPos(hV,frontWin,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);return;}}
+  SetWindowPos(hV,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);}
+static void clearFront(){if(!frontWin)return;frontWin=0;syncFront();}
+static void toggleFront(HWND w){if(!hV||paused||covered||deskOnly)return;HWND r=w?GetAncestor(w,GA_ROOT):0;
+  if(!canFront(r)){if(frontWin){frontWin=0;syncFront();floatMsg(T_(L"Köy üstte",L"Hamlet on top"),0xffe27a);}return;}
+  if(frontWin&&(r==frontWin||winAbove(r,hV))){frontWin=0;syncFront();floatMsg(T_(L"Köy üstte",L"Hamlet on top"),0xffe27a);}
+  else{frontWin=r;syncFront();floatMsg(T_(L"Pencere önde",L"Window on top"),0x9fd8ff);}}
+static void onLeftClick(POINT p){static ULONGLONG cool=0;static POINT lp={};static HWND lw=0;static int cnt=0;
+  if(!tripleOn||deskOnly||paused||covered||!hV||grab){cnt=0;clickT=0;return;}
+  ULONGLONG now=GetTickCount64();if(now-cool<450){cnt=0;clickT=0;return;}
+  HWND hit=WindowFromPoint(p),r=hit?GetAncestor(hit,GA_ROOT):0;
+  if(!canFront(r)){cnt=0;clickT=0;return;}
+  ULONGLONG lim=(std::max)((ULONGLONG)350,(std::min)((ULONGLONG)700,(ULONGLONG)GetDoubleClickTime()));
+  if(cnt>0&&r==lw&&now-clickT<=lim&&abs(p.x-lp.x)<=24&&abs(p.y-lp.y)<=24)cnt++;else cnt=1;
+  lw=r;lp=p;clickT=now;if(cnt>=3){cnt=0;clickT=0;cool=now;toggleFront(r);}}
 // test: fare.txt "x y ctrl" gercek fare yerine gecer
 static bool ctrlOn(POINT&p){GetCursorPos(&p);bool c=GetAsyncKeyState(VK_CONTROL)<0;
 #ifdef KOYTEST
@@ -367,7 +416,15 @@ static void focusTick(double s){if(!fState||fHold)return;
 static void ui_dirty(){ui::dirty_();}
 static void balloon(){if(ballUpd){ballUpd=false;updGet();ui::show(5);}else if(ballId){ULONGLONG i=ballId;ballId=0;waitGo(i);}else ui::show();}
 static float clockHour(){if(hourForce>=0)return hourForce;SYSTEMTIME s;GetLocalTime(&s);return s.wHour+s.wMinute/60.f;}
-static LRESULT CALLBACK mProc(HWND h,UINT m,WPARAM w,LPARAM l){if(WM_TBC&&m==WM_TBC){tray(NIM_ADD);place();return 0;}switch(m){case WM_APP+1:if(LOWORD(l)==WM_RBUTTONUP||LOWORD(l)==WM_LBUTTONUP)ui::popup();else if(LOWORD(l)==WM_USER+5/*bildirime tiklandi*/)balloon();return 0;case WM_APP+4:onGit();return 0;case WM_APP+8:onCode();return 0;case WM_APP+5:onUpd((int)w);return 0;case WM_APP+6:{wstring*d=(wstring*)l;repoAdd(*d);delete d;return 0;}case WM_APP+7:onNet();return 0;case WM_APP+9:{wstring*f=(wstring*)l;phoFile((int)w,*f);delete f;return 0;}case WM_APP+10:{wstring*f=(wstring*)l;gifDone(w!=0,*f);delete f;return 0;}case WM_APP+11:wxGot((int)w-2);return 0;case WM_APP+3:ui::show();return 0;case WM_APP+2:onScan();return 0;case WM_DISPLAYCHANGE:case WM_SETTINGCHANGE:place();ui::dirty_();noteFix();return 0;case WM_ENDSESSION:if(w){quietOff();noteEnd();}save();return 0;case WM_DESTROY:quietOff();noteEnd();save();tray(NIM_DELETE);PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
+static LRESULT CALLBACK mProc(HWND h,UINT m,WPARAM w,LPARAM l){if(WM_TBC&&m==WM_TBC){tray(NIM_ADD);place();return 0;}switch(m){
+#ifndef __APPLE__
+case WM_HOTKEY:if(w==1)toggleFront(GetForegroundWindow());return 0;
+#endif
+case WM_APP+1:if(LOWORD(l)==WM_RBUTTONUP||LOWORD(l)==WM_LBUTTONUP)ui::popup();else if(LOWORD(l)==WM_USER+5/*bildirime tiklandi*/)balloon();return 0;case WM_APP+4:onGit();return 0;case WM_APP+8:onCode();return 0;case WM_APP+5:onUpd((int)w);return 0;case WM_APP+6:{wstring*d=(wstring*)l;repoAdd(*d);delete d;return 0;}case WM_APP+7:onNet();return 0;case WM_APP+9:{wstring*f=(wstring*)l;phoFile((int)w,*f);delete f;return 0;}case WM_APP+10:{wstring*f=(wstring*)l;gifDone(w!=0,*f);delete f;return 0;}case WM_APP+11:wxGot((int)w-2);return 0;case WM_APP+3:ui::show();return 0;case WM_APP+2:onScan();return 0;case WM_DISPLAYCHANGE:case WM_SETTINGCHANGE:place();ui::dirty_();noteFix();return 0;case WM_ENDSESSION:if(w){quietOff();noteEnd();}save();return 0;case WM_DESTROY:
+#ifndef __APPLE__
+UnregisterHotKey(h,1);
+#endif
+quietOff();noteEnd();save();tray(NIM_DELETE);PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
 static void bmp(const wstring&p){BITMAPFILEHEADER f={0x4d42,(DWORD)(54+W*HH*4),0,0,54};BITMAPINFOHEADER b={40,W,-HH,1,32};HANDLE h=CreateFileW(p.c_str(),GENERIC_WRITE,0,0,CREATE_ALWAYS,0,0);DWORD n;WriteFile(h,&f,14,&n,0);WriteFile(h,&b,40,&n,0);WriteFile(h,fb.data(),W*HH*4,&n,0);CloseHandle(h);}
 
 // kayit %LOCALAPPDATA%\\DeskHamlet icinde durur: exe nereye konursa konsun (zip ici, Program Files, yeni surum klasoru) koy kaybolmaz.
@@ -453,6 +510,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
 #else
   WNDCLASSW c={};c.hInstance=hi;c.lpfnWndProc=mProc;c.lpszClassName=L"KoyMain";RegisterClassW(&c);c.lpfnWndProc=vProc;c.lpszClassName=L"KoyView";c.hCursor=LoadCursorW(0,IDC_ARROW);c.hIcon=LoadIconW(hi,MAKEINTRESOURCEW(1));RegisterClassW(&c);ui::reg();noteReg();
   WM_TBC=RegisterWindowMessageW(L"TaskbarCreated");hMain=CreateWindowExW(WS_EX_TOOLWINDOW,L"KoyMain",L"Desk Hamlet",WS_POPUP,0,0,0,0,0,0,hi,0);
+  RegisterHotKey(hMain,1,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,'H');
 #endif
 #ifndef KOYTEST
   if(autoOn())autoSet(true);
@@ -472,7 +530,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
   HANDLE ht=CreateWaitableTimerExW(0,0,2/*HIGH_RESOLUTION*/,TIMER_ALL_ACCESS);if(!ht)ht=CreateWaitableTimerW(0,FALSE,0);
 #endif
   double lastF=qms(),next=lastF;
-  for(;;){bool lv=hV&&!covered&&ui::live();double wait=!lv&&(covered||paused||!hV)?1000:!lv&&away?300:1000.0/FPS_[fpsOpt];if(!covered&&wait>100&&(noteOn||!notes.empty()))wait=(std::min)(wait,60.);if(next>lastF+wait)next=lastF+wait;double left=next-qms();
+  for(;;){bool lv=hV&&!covered&&ui::live();double wait=!lv&&(covered||paused||!hV)?1000:!lv&&away?300:1000.0/FPS_[fpsOpt];if(!covered&&wait>100&&(noteOn||!notes.empty()||(tripleOn&&!deskOnly&&!paused)))wait=(std::min)(wait,60.);if(!covered&&clickT&&GetTickCount64()-clickT<750)wait=(std::min)(wait,25.);if(next>lastF+wait)next=lastF+wait;double left=next-qms();
 #ifdef __APPLE__
     if(left>.05)mac_wait(left/1000);
 #else
@@ -491,7 +549,7 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,LPWSTR cmd,int){hI=hi;wchar_t b[MAX_P
 #endif
       if(c!=covered&&!paused&&hV)ShowWindow(hV,c||away?SW_HIDE:SW_SHOWNOACTIVATE);if(covered&&!c)full=true;covered=c;
 #ifndef __APPLE__
-      if(hV&&!c&&!paused&&!away)SetWindowPos(hV,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+      if(hV&&!c&&!paused&&!away){if(!mons.empty()){int by=barY(mons[monNow],edgeOpt!=0);if(by!=lastBarY)place();}syncFront();}
 #endif
     }
     if(now-tE>3000&&hV&&!covered&&!paused&&!away){tE=now;senseEnv();}

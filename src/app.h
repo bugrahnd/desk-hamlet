@@ -4,7 +4,7 @@ static bool noteOn=true; static void noteTray(),noteTouch();
 namespace ui{
 enum:u32{BG=0x2e1f18,SIDE=0x22160f,BTNC=0x4a3325,EDGE=0x160d08,LINE=0x452f23,WELL=0x1a100b,TEXT=0xfbeed3,SUB=0xd3bb9b,ACC=0xf8bf57,INK=0x3a2210,RED=0xff9480,GREEN=0x9fd67a,WOOD=0x94603a,WOODD=0x5c3c28,WOODE=0x3a2317};
 enum Id{NAV=1,SWITCH,SEASON,POS,VIS,LANG_,BODY,SKIN,HAIR,HAIRCOL,SHIRT,PANTS,PET,BTN,FPS,FSTEP,MON,OPEN_,HOW,PROJ,HIDE_,REG_,EDGE_,BRK_,SHOP_,SHOPRM_};
-enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET,W_NOTE,W_AGENT,W_HILL,W_QH,W_WX,W_SKY,W_ELF};
+enum Sw{W_SIGNS,W_AUTO,W_SHOW,W_AI,W_BELL,W_NT,W_MARK,W_UPD,W_QUIET,W_NOTE,W_AGENT,W_HILL,W_QH,W_WX,W_SKY,W_ELF,W_TRIPLE};
 enum Bt{B_SCAN,B_FOLDER,B_BUG,B_GIT,B_EXIT,B_RANDOM,B_FSTART,B_FSTOP,B_FHOLD,B_UPD,B_ADD,B_QUIET,B_RM,B_RMYES,B_RMNO};
 static HWND hA=0,hP=0,hE[4]={0};
 static int page=0,sy=0,maxY=0,dpi=96,cw=960,ch=744;
@@ -195,15 +195,17 @@ static void preview(int x,int y,int w,int h){
     for(int i=i0;i<i1;i++)d[i]=row[i/q];
     if(ok&&v>=0){const u32*f=&fb[v*W];int l=(std::max)(i0,-sh),r=(std::min)(i1,W-sh);for(int i=l;i<r;i++){u32 c=f[i+sh];if(c>>24==255)d[i]=c&0xffffff;else if(c>>24)d[i]=over(c,0xff000000|d[i])&0xffffff;}}}}
 // dakika ayari: dugmeler odagi 5, molayi 1 dakika degistirir; fare tekerlegi hep 1
-static RECT stR[3]; static void sizeBy(int); static void dirty_();
+static RECT stR[4]; static void sizeBy(int); static void dirty_();
 static int stepW(){return P(178);}
 static int sizeNow(){return sizeOf(mons[monNow]);}
 static void step(int i,int x,int y,const wchar_t*l){int w=stepW(),h=P(40),b=P(34),u=U();text(l,x,y,P(44),h,13,SUB);int X=x+P(44),W_=w-P(44);stR[i]={X,y,X+W_,y+h};pbox(X,y,W_,h,WELL,EDGE,false);
-  for(int k=0;k<2;k++){int a=i*2+k,bx=k?X+W_-b-2*u:X+2*u,by=y+2*u,bh=h-4*u;bool end=i==2?sizeNow()==SZ[k?SZ_N-1:0]:k?fSet[i]>=(i?60:180):fSet[i]<=(i?1:5);float t=heat(FSTEP,a,hit(bx,by,b,bh,FSTEP,a));int d=down(FSTEP,a);fr(bx,by+d,b,bh-d,mix(WOODD,0xffd9a0,end?0:(int)(50*t)));
+  for(int k=0;k<2;k++){int a=i*2+k,bx=k?X+W_-b-2*u:X+2*u,by=y+2*u,bh=h-4*u;bool end=i==3?(k?vOff>=200:vOff<=-200):i==2?sizeNow()==SZ[k?SZ_N-1:0]:k?fSet[i]>=(i?60:180):fSet[i]<=(i?1:5);float t=heat(FSTEP,a,hit(bx,by,b,bh,FSTEP,a));int d=down(FSTEP,a);fr(bx,by+d,b,bh-d,mix(WOODD,0xffd9a0,end?0:(int)(50*t)));
     u32 c=end?0x6b5240:ACC;int cx=bx+b/2,cy=by+d+(bh-d)/2,n=P(5);fr(cx-n,cy-u/2,2*n+u,(std::max)(2,u),c);if(k)fr(cx-u/2+(u&1?0:u/2),cy-n,(std::max)(2,u),2*n+u,c);}
-  text(i==2?TR?L"%"+std::to_wstring(sizeNow()):std::to_wstring(sizeNow())+L"%":std::to_wstring(fSet[i])+T_(L" dk",L" min"),X+b+2*u,y,W_-2*b-4*u,h,15,TEXT,1,DT_CENTER);}
+  if(i==3&&vOff!=0)hit(X+b+2*u,y+2*u,W_-2*b-4*u,h-4*u,FSTEP,8);
+  wstring v=i==3?(vOff>0?L"+"+std::to_wstring(vOff)+L" px":std::to_wstring(vOff)+L" px"):i==2?(TR?L"%"+std::to_wstring(sizeNow()):std::to_wstring(sizeNow())+L"%"):std::to_wstring(fSet[i])+T_(L" dk",L" min");
+  text(v,X+b+2*u,y,W_-2*b-4*u,h,15,i==3&&vOff!=0&&hotId==FSTEP&&hotA==8?(u32)ACC:(u32)TEXT,1,DT_CENTER);}
 static void sizeBy(int d){int k=0;while(k<SZ_N-1&&SZ[k]<sizeNow())k++;int n=(std::max)(0,(std::min)(SZ_N-1,k+d));if(n!=k){setSize(SZ[n]);save();dirty_();}}
-static void stepBy(int i,int d){if(i==2){sizeBy(d);return;}int o=fSet[i];fSet[i]=(std::max)(i?1:5,(std::min)(i?60:180,o+d));if(o!=fSet[i]){save();dirty_();}}
+static void stepBy(int i,int d){if(i==2){sizeBy(d);return;}if(i==3){int o=vOff;vOff=(std::max)(-200,(std::min)(200,o+d));if(o!=vOff){place();save();dirty_();}return;}int o=fSet[i];fSet[i]=(std::max)(i?1:5,(std::min)(i?60:180,o+d));if(o!=fSet[i]){save();dirty_();}}
 // bugunun odunu: kabuk, isikli ust kenar, kesik yuzde halka
 static void log_(int x,int y,bool on){int u=U();u32 e=on?0x1c110b:0x2c1c14,b=on?0x8a5a30:0x48301f,l=on?0xb98254:0x533826,d=on?0x5f3c20:0x3f2a1c,c=on?0xe9c48c:0x5a3f2c,r=on?0xb5834c:0x48301f;
   fr(x+u,y,12*u,8*u,e);fr(x,y+u,14*u,6*u,e);fr(x+u,y+u,9*u,6*u,b);fr(x+u,y+u,9*u,u,l);fr(x+u,y+6*u,9*u,u,d);fr(x+3*u,y+3*u,3*u,u,d);fr(x+6*u,y+5*u,2*u,u,d);
@@ -314,15 +316,17 @@ static void draw(){
     const wchar_t*M[]={T_(L"Otomatik",L"Automatic"),T_(L"Kış",L"Winter"),T_(L"İlkbahar",L"Spring"),T_(L"Yaz",L"Summer"),T_(L"Sonbahar",L"Autumn")},*K[]={T_(L"Solda",L"Left"),T_(L"Ortada",L"Center"),T_(L"Sağda",L"Right")},*Z[]={T_(L"Her zaman",L"Always"),T_(L"Yalnızca masaüstünde",L"Only on the desktop")};
     title(NT[2],T_(L"Köyün nerede, ne zaman ve nasıl görüneceğini seç.",L"Choose where, when and how your hamlet appears."));
     struct{int ic;const wchar_t*t,*s,**l;int n,c,id;}Q[]={{I_EYE,T_(L"Ne zaman görünsün?",L"When to show"),T_(L"Masaüstü seçiliyse, önüne pencere gelince gizlenir",L"On the desktop, it hides behind windows"),Z,2,deskOnly,VIS},{I_PIN,T_(L"Konum",L"Position"),T_(OS_(L"Görev çubuğunun hangi tarafında dursun",L"Ekranın hangi tarafında dursun"),OS_(L"Which side of the taskbar it sits on",L"Which side of the screen it sits on")),K,3,pos,POS},{season?I_SCAN+season:I_SNOW,T_(L"Mevsim",L"Season"),T_(L"Otomatik, takvime uyar",L"Automatic follows the calendar"),M,5,seasonOpt,SEASON}};
-    if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,(nm>1?7:6)*H);
+    if(mons.empty())findMon();int nm=(std::min)(6,(int)mons.size()),H=P(78);panel(x,y,w,((nm>1?7:6)+OS_(1,0))*H);
     for(auto&q:Q){int sw_=segW(q.l,q.n);rowT(q.ic,q.t,q.s,H,sw_);seg(q.l,q.n,q.c,q.id,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);
+      if(q.id==VIS&&OS_(true,false)){rowT(I_SCREEN,T_(L"Üçlü tıkla pencereyi öne al",L"Triple-click window to front"),T_(L"Bir pencereye 3 kez tıklamak (veya Ctrl+Alt+H) onu köyün üstüne alır",L"Triple-click a window (or press Ctrl+Alt+H) to bring it over the hamlet"),H,P(52));toggle(R-pad,y+(H-P(28))/2,tripleOn,W_TRIPLE);y+=H;stitch(x+pad,y,w-2*pad);}
       if(q.id==POS&&nm>1){wstring N_[6];const wchar_t*L[6];for(int i=0;i<nm;i++){N_[i]=(nm<4?wstring(T_(L"Ekran ",L"Screen ")):wstring())+std::to_wstring(i+1)+(mons[i].prim?T_(L" (ana)",L" (main)"):L"");L[i]=N_[i].c_str();}
         int mw=segW(L,nm);rowT(I_SCREEN,T_(L"Monitör",L"Monitor"),monLost?T_(L"Seçtiğin ekran takılı değil, köy ana ekranda bekliyor",L"Your chosen screen is unplugged, so it waits on the main one"):T_(L"Köyün duracağı ekran, soldan sağa",L"The screen it lives on, from left to right"),H,mw);seg(L,nm,monNow,MON,R-pad-mw,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}}
     {int sw_=stepW()-P(44);rowT(I_SCAN,T_(L"Köy boyutu",L"Hamlet size"),nm>1?T_(L"Her ekran kendi boyutunu hatırlar",L"Each screen remembers its own size"):T_(L"Küçültünce ekranda daha az yer kaplar",L"Smaller takes up less of your screen"),H,sw_);step(2,R-pad-stepW(),y+(H-P(40))/2,L"");y+=H;stitch(x+pad,y,w-2*pad);}
     {const wchar_t*F[]={T_(L"Tasarruflu",L"Saver"),T_(L"Dengeli",L"Balanced"),T_(L"Akıcı",L"Smooth")};int sw_=segW(F,3);rowT(I_SCREEN,T_(L"Akıcılık",L"Smoothness"),T_(L"Saniyede 15, 30 veya 60 kare",L"15, 30 or 60 frames per second"),H,sw_);seg(F,3,fpsOpt,FPS,R-pad-sw_,y+(H-P(34))/2);y+=H;stitch(x+pad,y,w-2*pad);}
     rowT(I_SIGN,T_(L"Proje tabelaları",L"Project signs"),T_(L"Evlerin önünde proje adları yazar. Ekran paylaşırken kapatabilirsin.",L"Repo names in front of the houses. Handy to turn off while sharing your screen."),H,P(52));toggle(R-pad,y+(H-P(28))/2,signsOn,W_SIGNS);y+=H;
-    y+=P(16);{const wchar_t*E_[]={T_(L"Altta",L"Bottom"),T_(L"Üstte",L"Top")};int H2=P(78),ew=segW(E_,2);panel(x,y,w,5*H2+(wxOn?P(76):0));
+    y+=P(16);{const wchar_t*E_[]={T_(L"Altta",L"Bottom"),T_(L"Üstte",L"Top")};int H2=P(78),ew=segW(E_,2);panel(x,y,w,6*H2+(wxOn?P(76):0));
       rowT(I_PIN,T_(L"Kenar",L"Edge"),T_(L"Köy ekranın altında ya da üstünde dursun",L"Keep the hamlet at the bottom or the top of the screen"),H2,ew);seg(E_,2,edgeOpt,EDGE_,R-pad-ew,y+(H2-P(34))/2);y+=H2;stitch(x+pad,y,w-2*pad);
+      {int sw_=stepW()-P(44);rowT(I_PIN,T_(L"Dikey kaydırma",L"Vertical offset"),T_(L"Yukarı (+) veya aşağı (-) kaydır. Tekerlekle 1 px, sayıya tıkla: sıfırla",L"Nudge up (+) or down (-). Scroll for 1 px, click value to reset"),H2,sw_);step(3,R-pad-stepW(),y+(H2-P(40))/2,L"");y+=H2;stitch(x+pad,y,w-2*pad);}
       rowT(I_SUN,T_(L"Dağlar, kale ve değirmen",L"Hills, castle and windmill"),T_(L"Uzakta dağlar, tepede kale, dönen yel değirmeni, balonlar",L"Distant hills, a castle, a turning windmill, balloons"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,hillOn,W_HILL);y+=H2;stitch(x+pad,y,w-2*pad);
       rowT(I_SUN,T_(L"Boyalı gökyüzü",L"Painted sky"),T_(L"Saate göre renk değiştiren gök, güneş, bulutlar ve yıldızlar",L"A sky that follows the hour: sun, clouds and stars"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,skyOn,W_SKY);y+=H2;stitch(x+pad,y,w-2*pad);
       rowT(I_SNOW,T_(L"Yılbaşı",L"Holidays"),T_(L"15 Aralık - 6 Ocak: Noel Baba, elfler, uçan kızak, yılbaşı geri sayımı",L"15 December to 6 January: Santa, elves, a flying sleigh, a New Year countdown"),H2,P(52));toggle(R-pad,y+(H2-P(28))/2,elfOn,W_ELF);y+=H2;stitch(x+pad,y,w-2*pad);
@@ -414,7 +418,7 @@ static void commit(int i){
   if(t.empty()&&i<3){SetWindowTextW(hE[i],NAMES[i]->c_str());return;}
   if(t!=*NAMES[i]){*NAMES[i]=t;if(i==3){wxChanged();save();dirty_();return;}applySelf();rebuild();save();}}
 static void open(const wchar_t*u){ShellExecuteW(hA,L"open",u,0,0,SW_SHOWNORMAL);}
-static void setPaused(bool p){paused=p;if(hV)ShowWindow(hV,paused||away?SW_HIDE:SW_SHOWNOACTIVATE);full=true;dirty_();}
+static void setPaused(bool p){paused=p;if(p)clearFront();if(hV)ShowWindow(hV,paused||away?SW_HIDE:SW_SHOWNOACTIVATE);full=true;dirty_();}
 static void act(int id,int a){
   bool redo=false;
   switch(id){
@@ -424,11 +428,11 @@ static void act(int id,int a){
     case POS:pos=a;place();break;
     case MON:moveMon(a);break;
     case OPEN_:openBy=ops[a].id;break;case HOW:ntHow=a;if(a==2)chime(true,true);break;case HIDE_:repoHide(a);break;case PROJ:if(a<(int)rank_.size())openDir(rdir(repos[rank_[a]]));break;
-    case VIS:deskOnly=a!=0;if(!deskOnly)tucked=false;break;
+    case VIS:deskOnly=a!=0;if(!deskOnly)tucked=false;else clearFront();break;
     case FPS:fpsOpt=a;break;case REG_:setRegion(a);break;case EDGE_:edgeOpt=a;place();break;case BRK_:{static const int V[5]={0,30,45,60,90};brkMin=V[a];useMin=0;break;}case SHOP_:if(placing==a)placeStop();else startPlace(a);break;case SHOPRM_:decoRemove(a);break;
-    case FSTEP:{int i=a/2,d=a&1?1:-1;if(i==2){sizeBy(d);break;}if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
+    case FSTEP:{if(a==8){if(vOff){vOff=0;place();}break;}int i=a/2,d=a&1?1:-1;if(i==2){sizeBy(d);break;}if(i==3){int m=((vOff%4)+4)%4;d=d>0?4-m:-(m?m:4);stepBy(3,d);break;}if(!i){int v=fSet[0];d=d>0?5-v%5:-(v%5?v%5:5);}stepBy(i,d);break;}
     case LANG_:langOpt=a;setLang();ops.clear();tray(NIM_MODIFY);break;
-    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else if(a==W_NOTE){noteOn=!noteOn;noteTouch();}else if(a==W_AGENT){agentsOn=!agentsOn;agentPoll();}else if(a==W_ELF){elfOn=!elfOn;full=true;}else if(a==W_HILL){hillOn=!hillOn;redo=true;}else if(a==W_SKY){skyOn=!skyOn;skQ=-1;full=true;}else if(a==W_QH)qhOn=!qhOn;else if(a==W_WX){wxOn=!wxOn;wxChanged();}else if(a==W_QUIET){qOpt=!qOpt;qErr=false;quietSync();}else aiOn=!aiOn;break;
+    case SWITCH:if(a==W_SIGNS){signsOn=!signsOn;redo=true;}else if(a==W_AUTO)autoSet(!autoOn());else if(a==W_SHOW)setPaused(!paused);else if(a==W_BELL){fBell=!fBell;if(fBell)chime(true);else PlaySoundW(0,0,0);}else if(a==W_NT){ntOn=!ntOn;if(!ntOn){waits.clear();sess.clear();}flagsUp();}else if(a==W_MARK){markOn=!markOn;redo=true;}else if(a==W_UPD)updOn=!updOn;else if(a==W_NOTE){noteOn=!noteOn;noteTouch();}else if(a==W_AGENT){agentsOn=!agentsOn;agentPoll();}else if(a==W_ELF){elfOn=!elfOn;full=true;}else if(a==W_HILL){hillOn=!hillOn;redo=true;}else if(a==W_SKY){skyOn=!skyOn;skQ=-1;full=true;}else if(a==W_QH)qhOn=!qhOn;else if(a==W_WX){wxOn=!wxOn;wxChanged();}else if(a==W_QUIET){qOpt=!qOpt;qErr=false;quietSync();}else if(a==W_TRIPLE)tripleOn=!tripleOn;else aiOn=!aiOn;break;
     case BTN:if(a==B_RANDOM){look={ri(0,1),ri(0,HAIR_N-1),ri(0,11),ri(0,11),ri(0,11),ri(0,5),look.pet};redo=true;}
       else if(a>=1000){if(a-1000<(int)waits.size())waitGo(waits[a-1000].id);}else if(a==B_UPD){if(updSt==2||(updSt==4&&!updVer.empty()))updGet();else updCheck(true);}
       else if(a==B_FSTART)focusStart();else if(a==B_FSTOP)focusStop();else if(a==B_FHOLD)focusHold();
@@ -454,7 +458,7 @@ static LRESULT CALLBACK aProc(HWND h,UINT m,WPARAM w,LPARAM l){
   case WM_MOUSELEAVE:hotId=0;dirty_();return 0;
   case WM_SETCURSOR:if(LOWORD(l)==HTCLIENT&&(HWND)w==h){SetCursor(LoadCursorW(0,hotId?IDC_HAND:IDC_ARROW));return TRUE;}break;
   case WM_LBUTTONDOWN:{SetFocus(h);kf=-1;const Hit*q=at((short)LOWORD(l),(short)HIWORD(l));if(q){Hit c=*q;prId=c.id;prA=c.a;prT=GetTickCount64();act(c.id,c.a);}else dirty_();return 0;}
-  case WM_MOUSEWHEEL:{if(page==6||page==2){POINT q={(short)LOWORD(l),(short)HIWORD(l)};ScreenToClient(h,&q);for(int i=page==2?2:0,e=page==2?3:2;i<e;i++)if(PtInRect(&stR[i],q)){stepBy(i,GET_WHEEL_DELTA_WPARAM(w)>0?1:-1);return 0;}}int o=sy;sy=(std::max)(0,(std::min)(maxY,sy-GET_WHEEL_DELTA_WPARAM(w)*P(60)/120));if(o!=sy)dirty_();return 0;}
+  case WM_MOUSEWHEEL:{if(page==6||page==2){POINT q={(short)LOWORD(l),(short)HIWORD(l)};ScreenToClient(h,&q);for(int i=page==2?2:0,e=page==2?4:2;i<e;i++)if(PtInRect(&stR[i],q)){stepBy(i,GET_WHEEL_DELTA_WPARAM(w)>0?1:-1);return 0;}}int o=sy;sy=(std::max)(0,(std::min)(maxY,sy-GET_WHEEL_DELTA_WPARAM(w)*P(60)/120));if(o!=sy)dirty_();return 0;}
   case WM_KEYDOWN:
     if(w==VK_ESCAPE){PostMessageW(h,WM_CLOSE,0,0);return 0;}
     if(w==VK_TAB&&!hits.empty()){int n=(int)hits.size();kf=GetKeyState(VK_SHIFT)<0?(kf<=0?n-1:kf-1):(kf+1)%n;Hit&q=hits[kf];
@@ -491,7 +495,7 @@ static bool key(const MSG&m){
   return false;}
 
 // --- simge menusu: koyu, ikonlu ---
-enum{M_WAIT=20,M_UPD,M_REG,M_NOTE,M_NEWS,M_GIF,M_OPEN=1,M_FOCUS,M_MON,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
+enum{M_WAIT=20,M_UPD,M_REG,M_NOTE,M_NEWS,M_GIF,M_FRONT,M_OPEN=1,M_FOCUS,M_MON,M_PAUSE,M_DESK,M_SELF,M_PROJ,M_SET,M_BUG,M_EXIT};
 struct Item{int ic;u32 col;wstring t;int id;bool on;};
 static vector<Item> items; static int sel=-1;
 static int itemY(int k){int y=P(6);for(int i=0;i<k;i++)y+=!items[i].id?P(11):items[i].id==M_OPEN?P(64):P(36);return y;}
@@ -507,6 +511,7 @@ static void fill(){
     {I_BUG,SUB,T_(L"Hata bildir",L"Report a bug"),M_BUG,false},{I_DOOR,RED,T_(L"Çıkış",L"Exit"),M_EXIT,false}};
   findMon();if(mons.size()>1)items.insert(items.begin()+5,{I_PIN,SUB,mons.size()==2?wstring(T_(L"Diğer ekrana taşı",L"Move to the other screen")):T_(L"Sonraki ekrana taşı · ",L"Move to next screen · ")+std::to_wstring((monNow+1)%mons.size()+1),M_MON,false});
   if(opened(1)){int r=RG+1;if(r>4||!opened(r))r=0;items.insert(items.begin()+4,{I_HOME,SUB,wstring(T_(L"Göster: ",L"Show: "))+rgName(r),M_REG,false});}
+  if(frontWin)items.insert(items.begin()+2,{I_EYE,ACC,T_(L"Köyü öne al",L"Bring hamlet to front"),M_FRONT,false});
   if(updSt==2)items.insert(items.begin()+2,{I_SCAN,GREEN,updVer+T_(L" sürümüne güncelle",L": update now"),M_UPD,false});
   if(!waits.empty()){auto&q=waits.back();wstring n=q.name.size()>12?q.name.substr(0,11)+L"\u2026":q.name;items.insert(items.begin()+2,{I_BELL,q.kind==2?0xf08a2cu:(u32)GREEN,n+(q.kind==2?T_(L" onay bekliyor",L" needs approval"):T_(L" seni bekliyor",L" is ready")),M_WAIT,false});}}
 static void drawPop(int w,int h){
@@ -521,7 +526,7 @@ static void drawPop(int w,int h){
     text(t.t,P(54),y,w-P(92),P(36),14,TEXT);if(t.on){int X=w-P(30),Y=y+P(17);for(int k=0;k<3;k++)fr(X+k*u,Y+k*u,u,2*u,ACC);for(int k=0;k<4;k++)fr(X+(3+k)*u,Y+(1-k)*u,u,2*u,ACC);}}}
 static void choose(int id){
   if(hP)DestroyWindow(hP);
-  switch(id){case M_WAIT:if(!waits.empty())waitGo(waits.back().id);break;case M_UPD:updGet();show(5);break;case M_OPEN:show();break;case M_REG:setRegion(RG+1>4||!opened(RG+1)?0:RG+1);dirty_();break;case M_MON:moveMon((monNow+1)%(int)mons.size());dirty_();break;case M_NOTE:noteTray();break;case M_NEWS:showPaper();break;case M_GIF:gifStart();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
+  switch(id){case M_WAIT:if(!waits.empty())waitGo(waits.back().id);break;case M_UPD:updGet();show(5);break;case M_FRONT:clearFront();break;case M_OPEN:show();break;case M_REG:setRegion(RG+1>4||!opened(RG+1)?0:RG+1);dirty_();break;case M_MON:moveMon((monNow+1)%(int)mons.size());dirty_();break;case M_NOTE:noteTray();break;case M_NEWS:showPaper();break;case M_GIF:gifStart();break;case M_FOCUS:if(fState)focusStop();else focusStart();dirty_();break;case M_PAUSE:setPaused(!paused);break;case M_DESK:act(VIS,!deskOnly);break;case M_SELF:show(1);break;case M_PROJ:show(3);break;case M_SET:show(5);break;case M_BUG:act(BTN,B_BUG);break;case M_EXIT:DestroyWindow(hMain);}}
 static LRESULT CALLBACK pProc(HWND h,UINT m,WPARAM w,LPARAM l){
   switch(m){
   case WM_PAINT:{PAINTSTRUCT p;HDC d=BeginPaint(h,&p);RECT r;GetClientRect(h,&r);UINT o=dpi,q=GetDpiForWindow(h);if(q)dpi=q;drawPop(r.right,r.bottom);dpi=o;BitBlt(d,0,0,r.right,r.bottom,pop.dc,0,0,SRCCOPY);EndPaint(h,&p);return 0;}

@@ -6,6 +6,7 @@ static void senseEnv(){}
 static bool isCovered(){if(mons.empty())findMon();RECT a=mons[monNow].all;return mac_full({a.left,a.top,a.right,a.bottom});}
 static int deskOnly_(){return deskOnly;} static void setDesk(int a){deskOnly=a!=0;}
 static bool windowOver(){return mac_over({wp.x+12,wp.y+SX(HH-150),wp.x+SX(vW)-12,wp.y+SX(HH)-4},.04);}
+static void onLeftClick(POINT){} static void clearFront(){}
 static bool ctrlOn(POINT&p){GetCursorPos(&p);bool c=mac_mod(0);
 #ifdef KOYTEST
   if(FILE*f=fopen("fare.txt","r")){int a,b,d;if(fscanf(f,"%d %d %d",&a,&b,&d)==3){p.x=a;p.y=b;c=d!=0;}fclose(f);}
